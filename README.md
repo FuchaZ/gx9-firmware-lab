@@ -1,7 +1,7 @@
 # gx9-firmware-lab
 
 > **Panasonic Lumix DC-GX9（国行）固件研究与 NOVA 移植准备**
-> 中文主 README · 最后更新 2026-12-08
+> 中文主 README · 最后更新 2026-12-09
 
 ---
 
@@ -33,7 +33,7 @@
 
 ---
 
-## 2. 当前状态（2026-12-08）
+## 2. 当前状态（2026-12-09）
 
 | 项 | 状态 |
 |---|---|
@@ -44,7 +44,33 @@
 | 三键路径 | ✅ 真冷启动可用（真机实测）；待机唤醒不触发 |
 | 黑屏救回 | ✅ `PLAYBACK + Q.MENU` + 插卡（真机验证） |
 | 新卡加载点 `0x8407D030` | ⚠️ 离线包已造 + 审计通过，**真机未刷** |
-| NOVA 移植 | 🚧 逆向/工具阶段，未到可用 UI |
+| NOVA 移植（卡载荷） | ✅ v3 四页真机跑通；v4 六页构建一致待真机；串键/触摸未隔离 |
+
+### 2.1 NOVA 菜单（卡载荷路线，2026-12-09）
+
+**两条线分工**：本仓库是「刷机 / 逆向 / 救回」线；NOVA 菜单的源码与构建在
+[`angelevil-code/gx9-nova-menu`](https://github.com/angelevil-code/gx9-nova-menu)。
+
+| 版本 | 页 / 行 / 值 | 状态 |
+|---|---|---|
+| `NOVAHOLD_ZH` 196,404 B `7a5a43b3…` | 1 / 4 / 76 | ✅ 真机（单页「界面」） |
+| `NOVANAV-EDIT` 199,236 B `104b0b9a…` | 1 / 4 / 76 | ✅ 真机（单页编辑） |
+| `NAVV3` 204,448 B `d8b45b77…` | 4 / 17 / 76 | ✅ **真机四页跑通**（界面/图像质量/曝光/对焦） |
+| `NAVV4` 207,472 B `ee57f176…` | 6 / 28 / 121 | 🚧 构建 + 329 项静态检查通过，**未真机** |
+
+**怎么用**：卡根放 `GX9LDR.BIN` + `NOVALANG.BIN` + `NOVAHOLD.CFG`；取景时热插卡（或开机前插卡），
+3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、`Fn2` 或 `AF/AE LOCK` 退出。
+菜单只保持 60 秒（`HOLD=60000`，上限不可再高）；退出后要拔插一次才会再次触发。
+
+**已知限制（重要）**：
+1. **串键 / 串触摸**：Nova 每帧只 `p_peek32(0x062191A8)`，从不吞键；固件消费走 `key+0x50` 记录 +
+   IPC + raw ADC。所以在 Nova 里按方向键会同时触发相机快捷键（↓ 可能打开自拍/驱动模式），
+   点屏幕会改对焦区域。真正隔离要在固件事件分发层 hook（G9 有先例，GX9 未做）。
+2. 页面 1–5 的「值」目前只改显示，不写相机设置（`nav_pages.c` 的 `cur` 固定，源码注释写明
+   "touches no camera state until a camera-state writer is wired"）。
+3. `NAVV4` 未真机；建议先用 `OSDOFF=0` 跑一遍 v3 动线，再单独试 `OSDOFF=1`。
+4. 干净克隆无法直接构建：上游缺 4 个链接脚本、字体未入库；本地重建与一键命令见该仓库的
+   `BUILD-LOCAL.md`（本地 commit `cbb8dc5`，尚未推送到作者仓库）。
 
 ---
 
@@ -65,10 +91,12 @@
 | 项 | 状态 |
 |---|---|
 | `0x8407D030` 卡加载点 | 静态 + 另一路线真机十几轮；**本机未刷** |
-| 显示冻结探针（P2） | 离线构建通过；**未真机** |
+| 显示冻结（swap 漏斗 `0x0480A442`） | ✅ v3 真机冻结/释放/退出；`NAVV4` 的 `OSDOFF` 仅离线检查 |
 | 「签名全 0 是否放行」 | 双方静态结论冲突，**未定论** |
 | 四核 icache 一致性 | `0x843269A0` 只失效本核，**最大未解风险** |
-| `KEY_SITE` / `touch_hook` / `29:59` / `SRC_SITE0/1` | 未定位 |
+| `KEY_SITE` | ✅ `0x062191A8`（真机实测，UP/DOWN/SET/BACK/AFAE） |
+| `touch_hook` / `29:59` / `SRC_SITE0/1` | 未定位；`29:59` 在 `NAVV4` 只是 Video 页的显示模型，未接真实录像限制 |
+| 串键 / 串触摸隔离 | 未做；Nova 只冻结显示，固件仍消费按键与触摸（见 §2.1） |
 | 样本量 | 单台国行 GX9，不能保证其他区域/批次 |
 
 ### 3.3 数据与隐私
@@ -165,6 +193,7 @@ python tools/gx9_build.py selftest
 | [`out/analysis-swap-probe-plan.md`](out/analysis-swap-probe-plan.md) | 显示冻结探针设计 |
 | [`out/analysis-ecdsa-sigzero-2026-12-08.md`](out/analysis-ecdsa-sigzero-2026-12-08.md) | 签名全 0 复核 |
 | [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md) | 与另一路线交叉验证 |
+| [`angelevil-code/gx9-nova-menu`](https://github.com/angelevil-code/gx9-nova-menu) | NOVA 卡载荷源码 / 构建 / 真机证据（外部仓库） |
 
 ---
 
