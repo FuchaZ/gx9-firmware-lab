@@ -165,6 +165,9 @@ python tools/gx9_build.py selftest
 | [`out/analysis-swap-probe-plan.md`](out/analysis-swap-probe-plan.md) | 显示冻结探针设计 |
 | [`out/analysis-ecdsa-sigzero-2026-12-08.md`](out/analysis-ecdsa-sigzero-2026-12-08.md) | 签名全 0 复核 |
 | [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md) | 与另一路线交叉验证 |
+| [`回信-4.md`](回信-4.md) | 第四轮答复（认证分流：Q1/Q2/Q5/Q17） |
+| [`out/collab-25-addresses.md`](out/collab-25-addresses.md) | 25 条地址表（给对方逐条交叉验证） |
+| [`out/collab-requests.md`](out/collab-requests.md) | 资料互换请求清单（可回填） |
 
 ---
 
