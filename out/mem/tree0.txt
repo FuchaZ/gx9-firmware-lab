@@ -1,0 +1,45 @@
+=== out/mem/rootfs_full.sqfs 目录树 ===
+
+root ino=600 nlink=16
+
+bin/
+  bash  [649,984 B]
+  cat  [17,896 B]
+  chmod -> (symlink)
+  clockdiff -> (symlink)
+  cp -> (symlink)
+  date -> (symlink)
+  dmesg -> (symlink)
+  echo  [14,932 B]
+  free -> (symlink)
+  hostname -> (symlink)
+  login  [26,920 B]
+  ls  [73,344 B]
+  mkdir  [19,024 B]
+  more -> (symlink)
+  mount  [32,600 B]
+  mv -> (symlink)
+  netstat -> (symlink)
+  pgrep -> (symlink)
+  ping -> (symlink)
+  pkill -> (symlink)
+  pmap -> (symlink)
+  ps -> (symlink)
+  pwdx -> (symlink)
+  rm -> (symlink)
+  rmdir -> (symlink)
+  run-parts -> (symlink)
+  sh -> (symlink)
+  slabtop -> (symlink)
+  tar -> (symlink)
+  tload -> (symlink)
+  top -> (symlink)
+  tracepath -> (symlink)
+  traceroute6 -> (symlink)
+  umount  [23,048 B]
+  vmstat -> (symlink)
+  w -> (symlink)
+dev/
+  log -> (symlink)
+  pts/
+  shm/

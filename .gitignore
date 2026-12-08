@@ -1,0 +1,71 @@
+# ============================================================================
+# GX9 项目 .gitignore
+#
+# 原则：代码、文档、小体积分析产物进版本库；大体积二进制不进。
+# 完整工作树（含全部二进制）约 960 MiB，版本库（已纳管文件）约 3.5 MiB。
+# ============================================================================
+
+# ---- 官方固件包（102.5 MiB；连同 zip 共约 193 MiB）----
+# 不进库：体积大，且已有 SHA-256 锚定，可随时重新下载。
+#   下载：python tools/fw15_extract.py 里注释的官方直链
+#   SHA-256: c08354c91d083d74b274c4884ab4f06d3f72e47ea289ea80c9685f2292f5b801
+firmware/
+
+# ---- 解密后的组件明文（97.8 MiB / 102,534,144 B）----
+# 不进库：由 tools/fw15_extract.py 从 firmware/ 确定性重建。
+# 重建命令：python tools/fw15_extract.py
+out/fw15/
+
+# ---- 造出的固件包（6 个包共约 587 MiB，每个 102,538,240 B）----
+# 不进库：由 tools/ 下的造包脚本从 firmware/ 确定性重建。
+#   identical 包：python tools/gx9_build.py identical
+#   改造包：见 tools/gx9_patch.py / tools/gx9_chain.py
+#   读卡载荷包：见 tools/gx9_cbuild.py package
+out/packages/
+
+# ---- 内存 dump（51.0 MiB；其中 *.bin 23.8 MiB，*.okmap 23.7 MiB）----
+# 不进库：需要真机 service mode 才能重新采集，且体积大。
+# okmap（读取位图）与 bin 同量级，同样不进库；文本形式的 tree/listing 已纳管。
+out/mem/*.bin
+out/mem/*.okmap
+out/mem/*.sqfs
+
+# ---- 刷后 EEPROM 快照（约 1.1 MiB，需真机 service mode 重采）----
+# 不进库：二进制快照，可由 usb/gx9_postflash_check.py 重新采集。
+# 文本形式的 out/eep_dump/ 已纳管。
+out/eep_ram/
+
+# ---- EEPROM 文本 dump（2026-12-08 移出）----
+# 不进库：含设备唯一标识/校准数据（序列号类字符串），公开前必须脱敏。
+# 本地保留（out/eep_dump/），但不再纳入版本库。
+out/eep_dump/
+
+# ---- 大体积 UI 数据 ----
+out/gx9_allmenu.xml
+out/gx9_curmenu.xml
+
+# ---- 第三方源码（独立仓库，17.0 MiB）----
+# NOVA 上游：https://github.com/frxncyyy/nova
+.nova-src/
+
+# ---- 工具自带的二进制 ----
+tools/zadig/
+
+# ---- Python 缓存 ----
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ---- 会话/编辑器 ----
+.reasonix/
+.vscode/
+.idea/
+*.swp
+*~
+
+# ---- 临时文件 ----
+*.tmp
+*.orig
+*.rej

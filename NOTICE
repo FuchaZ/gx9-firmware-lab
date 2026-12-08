@@ -1,0 +1,37 @@
+# NOTICE
+
+This repository contains original work (GX9 firmware research, tools, and
+documentation) and files derived from the NOVA project.
+
+## Upstream: NOVA
+
+- Project: NOVA
+- URL: https://github.com/frxncyyy/nova
+- License: MIT License + Commons Clause License Condition v1.0
+- Licensor: frxncyyy
+
+The Commons Clause condition prohibits selling the Software. Any distribution
+of derived files must retain this notice and the upstream license terms.
+
+Files in this repository that are derived from or based on NOVA include
+(not exhaustive):
+
+- `port/gx9_lut.h` — LUT / tone / Photo Style layer; the math and data format
+  are based on NOVA's `lut3d.c` / `pstyle.c`, with GX9-specific addresses.
+- `port/gx9_keys.h` — key layer, written as a GX9 replacement for NOVA's
+  `key_hook` approach (independent implementation, referenced for interface
+  compatibility).
+
+## Not included
+
+This repository does **not** contain:
+
+- Panasonic official firmware images or decrypted components
+- Vendor or project signing keys
+- Signed update packages
+- EEPROM dumps or any device-unique data
+
+## Original work
+
+Original code and documentation in this repository are licensed under the MIT
+License (see LICENSE), except where a file states otherwise.

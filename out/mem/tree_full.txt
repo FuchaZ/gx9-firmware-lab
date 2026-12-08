@@ -1,0 +1,597 @@
+out/mem/rootfs_full.sqfs
+  inodes=600 block=131072 comp=lzo bytes_used=3,619,394
+
+bin/
+  bash  [649,984]
+  cat  [17,896]
+  chmod -> /mnt/rfs2/bin/chmod
+  clockdiff -> /mnt/rfs2/bin/clockdiff
+  cp -> /mnt/rfs2/bin/cp
+  date -> /mnt/rfs2/bin/date
+  dmesg -> /mnt/rfs2/bin/dmesg
+  echo  [14,932]
+  free -> /mnt/rfs2/bin/free
+  hostname -> /mnt/rfs2/bin/hostname
+  login  [26,920]
+  ls  [73,344]
+  mkdir  [19,024]
+  more -> /mnt/rfs2/bin/more
+  mount  [32,600]
+  mv -> /mnt/rfs2/bin/mv
+  netstat -> /mnt/rfs2/bin/netstat
+  pgrep -> /mnt/rfs2/bin/pgrep
+  ping -> /mnt/rfs2/bin/ping
+  pkill -> /mnt/rfs2/bin/pkill
+  pmap -> /mnt/rfs2/bin/pmap
+  ps -> /mnt/rfs2/bin/ps
+  pwdx -> /mnt/rfs2/bin/pwdx
+  rm -> /mnt/rfs2/bin/rm
+  rmdir -> /mnt/rfs2/bin/rmdir
+  run-parts -> /mnt/rfs2/bin/run-parts
+  sh -> /bin/bash
+  slabtop -> /mnt/rfs2/bin/slabtop
+  tar -> /mnt/rfs2/bin/tar
+  tload -> /mnt/rfs2/bin/tload
+  top -> /mnt/rfs2/bin/top
+  tracepath -> /mnt/rfs2/bin/tracepath
+  traceroute6 -> /mnt/rfs2/bin/traceroute6
+  umount  [23,048]
+  vmstat -> /mnt/rfs2/bin/vmstat
+  w -> /mnt/rfs2/bin/w
+  watch -> /mnt/rfs2/bin/watch
+dev/
+  log -> ../tmp/log
+  pts/
+  shm/
+etc/
+  dhcp/
+    dhclient.conf  [1,566]
+    dhcpd.conf  [3,551]
+  dhcpcd.conf  [1,376]
+  fstab  [189]
+  group  [307]
+  hostname  [10]
+  hosts  [40]
+  init.d/
+    S02-mount  [1,262]
+    S03-modules  [1,107]
+    S10-ifup  [135]
+    S20urandom  [1,321]
+    btdevstart  [186]
+    btdevstop  [644]
+    btteststart  [841]
+    btteststop  [456]
+    ifup  [564]
+    lighttpd  [1,625]
+    mount  [1,186]
+    netdevstart  [733]
+    netdevstop  [1,287]
+    netstart  [222]
+    rcK  [423]
+    rcS  [408]
+    wait_if_down  [372]
+    wait_if_up  [366]
+    wait_supp_start  [799]
+    wait_supp_stop  [323]
+    wifidevrestart  [1,476]
+    wifidevstart  [481]
+    wifidevstop  [546]
+  inittab  [748]
+  iproute2/
+  issue  [21]
+  libnl/
+    classid  [1,130]
+    pktloc  [1,532]
+  lighttpd/
+    conf.d/
+      access_log.conf  [742]
+      debug.conf  [1,043]
+      dirlisting.conf  [1,398]
+      mime.conf  [21,589]
+    lighttpd.conf  [13,431]
+    modules.conf  [3,305]
+  lighttpd.conf  [11,746]
+  menuxml/
+    MC282_allmenu.xml  [195,122]
+  modules  [15]
+  mtab -> ../proc/self/mounts
+  network/
+    if-down.d/
+    if-post-down.d/
+    if-pre-up.d/
+      wait_iface  [576]
+    if-up.d/
+    interfaces  [77]
+    run -> /usr/pvc/etc/network/run
+  nsswitch.conf  [230]
+  pam.d/
+    login  [307]
+    other  [120]
+    su  [400]
+    su-l  [400]
+  passwd  [340]
+  profile  [324]
+  profile.d/
+    umask.sh  [10]
+  rc3.d/
+  resolv.conf -> /usr/pvc/etc/resolv.conf
+  security/
+    access.conf  [4,620]
+    group.conf  [3,635]
+    limits.conf  [1,835]
+    limits.d/
+    namespace.conf  [1,440]
+    namespace.d/
+    namespace.init  [1,016]
+    pam_env.conf  [2,972]
+    time.conf  [2,179]
+  shadow  [243]
+  ssl/
+    certs/
+    man/
+      man1/
+      man3/
+      man5/
+      man7/
+    misc/
+      CA.sh  [5,175]
+      c_hash  [119]
+      c_info  [152]
+      c_issuer  [112]
+      c_name  [110]
+    openssl.cnf  [10,835]
+    private/
+  wpa_supplicant/
+    hostapd.conf  [74,203]
+    wpa_supplicant.conf  [81]
+  www/
+    cam.fcgi  [10,384]
+lib/
+  dhcpcd -> /mnt/rfs2/lib/dhcpcd
+  firmware/
+    WIFI -> /tmp/mediatek/WIFI
+    WIFI_RAM_CODE_MT6630 -> /mnt/rfs2/lib/firmware/WIFI_RAM_CODE_MT6630
+    WIFI_org -> /mnt/rfs2/lib/firmware/WIFI_org
+    WMT.cfg -> /mnt/rfs2/lib/firmware/WMT.cfg
+    entropy.bin -> /mnt/rfs2/lib/firmware/entropy.bin
+    mt6630_patch_e3_0_hdr.bin -> /mnt/rfs2/lib/firmware/mt6630_patch_e3_0_hdr.bin
+    mt6630_patch_e3_1_hdr.bin -> /mnt/rfs2/lib/firmware/mt6630_patch_e3_1_hdr.bin
+    wifi.cfg -> /mnt/rfs2/lib/firmware/wifi.cfg
+  ifupdown -> /mnt/rfs2/lib/ifupdown
+  ld-2.23.so  [135,416]
+  ld-linux.so.3 -> ld-2.23.so
+  libatomic.so -> libatomic.so.1.0.0
+  libblkid.so.1 -> libblkid.so.1.1.0
+  libblkid.so.1.1.0  [216,032]
+  libc-2.23.so  [1,246,968]
+  libc.so.6 -> libc-2.23.so
+  libcrypt-2.23.so  [31,636]
+  libcrypt.so.1 -> libcrypt-2.23.so
+  libdl-2.23.so  [11,112]
+  libdl.so.2 -> libdl-2.23.so
+  libgcc_s.so  [132]
+  libgcc_s.so.1  [129,612]
+  libm-2.23.so  [662,440]
+  libm.so.6 -> libm-2.23.so
+  libmount.so.1 -> libmount.so.1.1.0
+  libmount.so.1.1.0  [237,076]
+  libnsl-2.23.so  [72,996]
+  libnsl.so.1 -> libnsl-2.23.so
+  libnss_dns-2.23.so  [17,852]
+  libnss_dns.so.2 -> libnss_dns-2.23.so
+  libnss_files-2.23.so  [38,388]
+  libnss_files.so.2 -> libnss_files-2.23.so
+  libpam.so -> libpam.so.0.84.2
+  libpam.so.0 -> libpam.so.0.84.2
+  libpam.so.0.84.2  [45,404]
+  libpam_misc.so -> libpam_misc.so.0.82.1
+  libpam_misc.so.0 -> libpam_misc.so.0.82.1
+  libpam_misc.so.0.82.1  [9,336]
+  libpamc.so -> libpamc.so.0.82.1
+  libpamc.so.0 -> libpamc.so.0.82.1
+  libpamc.so.0.82.1 -> /mnt/rfs2/lib/libpamc.so.0.82.1
+  libpthread-2.23.so  [94,832]
+  libpthread.so.0 -> libpthread-2.23.so
+  libresolv-2.23.so  [73,592]
+  libresolv.so.2 -> libresolv-2.23.so
+  librt-2.23.so  [28,244]
+  librt.so.1 -> librt-2.23.so
+  libutil-2.23.so  [9,668]
+  libutil.so.1 -> libutil-2.23.so
+  libuuid.so.1 -> libuuid.so.1.3.0
+  libuuid.so.1.3.0  [14,836]
+  modules/
+    3.18.18/
+      extra/
+        common/
+          combo/
+        iccdrv.ko  [16,476]
+        icsmdrv.ko  [7,156]
+        wlan/
+          gen3/
+      kernel/
+        crypto/
+          deflate.ko  [4,372]
+        drivers/
+          mmc/
+        lib/
+          ts_bm.ko  [4,008]
+          ts_fsm.ko  [5,188]
+          ts_kmp.ko  [3,828]
+          zlib_deflate/
+        net/
+          ipv4/
+          netfilter/
+      modules.alias  [3,319]
+      modules.alias.bin  [5,113]
+      modules.builtin  [2,488]
+      modules.builtin.bin  [3,902]
+      modules.dep  [3,063]
+      modules.dep.bin  [5,450]
+      modules.devname  [52]
+      modules.order  [1,893]
+      modules.softdep  [131]
+      modules.symbols  [3,332]
+      modules.symbols.bin  [3,690]
+  security/
+    pam_access.so  [10,832]
+    pam_debug.so  [4,788]
+    pam_deny.so  [2,960]
+    pam_echo.so  [5,004]
+    pam_env.so  [10,256]
+    pam_exec.so  [10,260]
+    pam_faildelay.so  [4,784]
+    pam_filter/
+      upperLOWER  [5,220]
+    pam_filter.so  [10,040]
+    pam_ftp.so  [4,536]
+    pam_group.so  [9,892]
+    pam_issue.so  [6,708]
+    pam_keyinit.so  [5,608]
+    pam_lastlog.so  [10,556]
+    pam_limits.so  [14,060]
+    pam_listfile.so  [7,064]
+    pam_localuser.so  [4,348]
+    pam_loginuid.so  [4,584]
+    pam_mail.so  [7,648]
+    pam_mkhomedir.so  [5,620]
+    pam_motd.so  [3,900]
+    pam_namespace.so  [25,628]
+    pam_nologin.so  [4,576]
+    pam_permit.so  [3,244]
+    pam_pwhistory.so  [10,220]
+    pam_rhosts.so  [4,328]
+    pam_rootok.so  [3,480]
+    pam_securetty.so  [5,660]
+    pam_shells.so  [4,048]
+    pam_stress.so  [9,156]
+    pam_succeed_if.so  [8,648]
+    pam_tally.so  [9,764]
+    pam_tally2.so  [9,768]
+    pam_time.so  [8,408]
+    pam_timestamp.so  [13,404]
+    pam_umask.so  [6,172]
+    pam_unix.so  [36,196]
+    pam_warn.so  [3,872]
+    pam_wheel.so  [5,168]
+    pam_xauth.so  [13,200]
+libexec -> /mnt/rfs2/libexec
+media -> /mnt/rfs2/media
+mnt/
+  CamShare/
+  rfs2/
+opt/
+proc/
+root/
+run/
+sbin/
+  agetty  [46,004]
+  arping -> /mnt/rfs2/sbin/arping
+  depmod -> ../usr/bin/kmod
+  dhclient -> /mnt/rfs2/sbin/dhclient
+  dhclient-script -> /mnt/rfs2/sbin/dhclient-script
+  dhcpcd -> /mnt/rfs2/sbin/dhcpcd
+  getty -> agetty
+  ifconfig -> /mnt/rfs2/sbin/ifconfig
+  ifdown -> /sbin/ifup
+  ifquery -> /sbin/ifup
+  ifup -> /mnt/rfs2/sbin/ifup
+  init  [29,996]
+  insmod -> ../usr/bin/kmod
+  iwconfig -> /mnt/rfs2/sbin/iwconfig
+  iwgetid -> iwconfig
+  iwlist -> iwconfig
+  iwpriv -> iwconfig
+  iwspy -> iwconfig
+  killall5  [14,648]
+  lsmod -> ../usr/bin/kmod
+  modinfo -> ../usr/bin/kmod
+  modprobe -> ../usr/bin/kmod
+  rdisc -> /mnt/rfs2/sbin/rdisc
+  rmmod -> ../usr/bin/kmod
+  route -> /mnt/rfs2/sbin/route
+  sulogin -> /mnt/rfs2/sbin/sulogin
+  sysctl -> /mnt/rfs2/sbin/sysctl
+sys/
+tmp/
+usr/
+  bin/
+    bunzip2 -> /mnt/rfs2/usr/bin/bunzip2
+    bzcat -> /mnt/rfs2/usr/bin/bzcat
+    bzcmp -> bzdiff
+    bzdiff -> /mnt/rfs2/usr/bin/bzdiff
+    bzegrep -> bzgrep
+    bzfgrep -> bzgrep
+    bzgrep -> /mnt/rfs2/usr/bin/bzgrep
+    bzip2 -> /mnt/rfs2/usr/bin/bzip2
+    bzip2recover -> /mnt/rfs2/usr/bin/bzip2recover
+    bzless -> bzmore
+    bzmore -> /mnt/rfs2/usr/bin/bzmore
+    cgi-fcgi -> /mnt/rfs2/usr/bin/cgi-fcgi
+    curl -> /mnt/rfs2/usr/bin/curl
+    egrep -> /mnt/rfs2/usr/bin/egrep
+    fgrep -> /mnt/rfs2/usr/bin/fgrep
+    grep  [88,980]
+    id  [16,412]
+    iperf -> /mnt/rfs2/usr/bin/iperf
+    iptables-xml -> /usr/sbin/xtables-multi
+    kill  [17,428]
+    kmod  [101,212]
+    less -> /mnt/rfs2/usr/bin/less
+    openssl -> /mnt/rfs2/usr/bin/openssl
+    pcregrep -> /mnt/rfs2/usr/bin/pcregrep
+    pcretest -> /mnt/rfs2/usr/bin/pcretest
+    strace -> /mnt/rfs2/usr/bin/strace
+    strace-log-merge -> /mnt/rfs2/usr/bin/strace-log-merge
+    time -> /mnt/rfs2/usr/bin/time
+    uptime -> /mnt/rfs2/usr/bin/uptime
+  lib/
+    engines -> /mnt/rfs2/usr/lib/engines
+    libblkid.so -> ../../lib/libblkid.so.1.1.0
+    libbz2.so -> libbz2.so.1.0.6
+    libbz2.so.1.0 -> libbz2.so.1.0.6
+    libbz2.so.1.0.6 -> /mnt/rfs2/usr/lib/libbz2.so.1.0.6
+    libcrypto.so -> libcrypto.so.1.0.0
+    libcrypto.so.1.0.0 -> /mnt/rfs2/usr/lib/libcrypto.so.1.0.0
+    libcurl.so -> libcurl.so.4.4.0
+    libcurl.so.4 -> libcurl.so.4.4.0
+    libcurl.so.4.4.0 -> /mnt/rfs2/usr/lib/libcurl.so.4.4.0
+    libcurses.so -> libncurses.so.5.9
+    libexpat.so -> libexpat.so.1.6.2
+    libexpat.so.1 -> libexpat.so.1.6.2
+    libexpat.so.1.6.2 -> /mnt/rfs2/usr/lib/libexpat.so.1.6.2
+    libfcgi++.so -> libfcgi++.so.0.0.0
+    libfcgi++.so.0 -> libfcgi++.so.0.0.0
+    libfcgi++.so.0.0.0 -> /mnt/rfs2/usr/lib/libfcgi++.so.0.0.0
+    libfcgi.so -> libfcgi.so.0.0.0
+    libfcgi.so.0 -> libfcgi.so.0.0.0
+    libfcgi.so.0.0.0 -> /mnt/rfs2/usr/lib/libfcgi.so.0.0.0
+    libffi.so -> libffi.so.6.0.4
+    libffi.so.6 -> libffi.so.6.0.4
+    libffi.so.6.0.4 -> /mnt/rfs2/usr/lib/libffi.so.6.0.4
+    libip4tc.so -> libip4tc.so.0.1.0
+    libip4tc.so.0 ->   BB·YÒ        libip4tc.so.0.1.0 ÿ    É¨ZÓ     #   /mnt/rfs2/usr/lib/libip4tc.so.0.1.0 ÿ    BB·YÔ        libip6tc.so.0.1.0 ÿ    BB·YÕ        libip6tc.so.0.1.0 ÿ    É¨ZÖ     #   /mnt/rfs2/usr/lib/libip6tc.so.0.1.0 ÿ    BB·Y×        libiptc.so.0.0.0 ÿ    BB·YØ        libiptc.so.0.0.0 ÿ    É¨ZÙ     "   /mnt/rfs2/usr/lib/libiptc.so.0.0.0 ÿ    ZB·YÚ        libkmod.so.2.3.1 ÿ    ZB·YÛ        libkmod.so.2.3.1 ÿ    É¨ZÜ     "   /mnt/rfs2/usr/lib/libkmod.so.2.3.1 ÿ    VD·YÝ        ../../lib/libmount.so.1.1.0 ÿ    A·YÞ        libncurses.so.5 ÿ    A·Yß        libncurses.so.5.9 í    É¨Zà  [ô$ ÿÿÿÿ    ¬Í õ ap   ÿ    ªB·Yá        libnl-3.so.200.22.0 ÿ    ªB·Yâ        libnl-3.so.200.22.0 ÿ    É¨Zã     %   /mnt/rfs2/usr/lib/libnl-3.so.200.22.0 ÿ    ªB·Yä        libnl-genl-3.so.200.22.0 ÿ    ªB·Yå        libnl-genl-3.so.200.22.0 ÿ    É¨Zæ     *   /mnt/rfs2/usr/lib/libnl-genl-3.so.200.22.0 ÿ    ªB·Yç        libnl-idiag-3.so.200.22.0 ÿ    ªB·Yè        libnl-idiag-3.so.200.22.0 ÿ    É¨Zé     +   /mnt/rfs2/usr/lib/libnl-idiag-3.so.200.22.0 ÿ    ªB·Yê        libnl-nf-3.so.200.22.0 ÿ    ªB·Yë        libnl-nf-3.so.200.22.0 ÿ    É¨Zì     (   /mnt/rfs2/usr/lib/libnl-nf-3.so.200.22.0 ÿ    ªB·Yí        libnl-route-3.so.200.22.0 ÿ    ªB·Yî        libnl-route-3.so.200.22.0 ÿ    É¨Zï     +   /mnt/rfs2/usr/lib/libnl-route-3.so.200.22.0 ÿ    ªB·Yð        libnl-xfrm-3.so.200.22.0 ÿ    ªB·Yñ        libnl-xfrm-3.so.200.22.0 ÿ    É¨Zò     *   /mnt/rfs2/usr/lib/libnl-xfrm-3.so.200.22.0 ÿ    C·Yó        libpcre.so.1.2.8 ÿ    C·Yô        libpcre.so.1.2.8 ÿ    É¨Zõ     "   /mnt/rfs2/usr/lib/libpcre.so.1.2.8 ÿ    C·Yö        libpcrecpp.so.0.0.1 ÿ    C·Y÷        libpcrecpp.so.0.0.1 ÿ    É¨Zø     %   /mnt/rfs2/usr/lib/libpcrecpp.so.0.0.1 ÿ    C·Yù        libpcreposix.so.0.0.4 ÿ    C·Yú        libpcreposix.so.0.0.4 ÿ    É¨Zû     '   /mnt/rfs2/usr/lib/libpcreposix.so.0.0.4 ÿ    ³B·Yü        libpng16.so ÿ    ³B·Yý        libpng16.so.16.28.0 ÿ    ³B·Yþ        libpng16.so.16.28.0 ÿ    É¨Zÿ     %   /mnt/rfs2/usr/lib/libpng16.so.16.28.0 ÿ    ®C·Y         libprocps.so.6.0.0 ÿ    ®C·Y        libprocps.so.6.0.0 ÿ    É¨Z     $   /mnt/rfs2/usr/lib/libprocps.so.6.0.0 ÿ    kA·Y        libssl.so.1.0.0 ÿ    É¨Z     !   /mnt/rfs2/usr/lib/libssl.so.1.0.0 ÿ    ª@·Y        libstdc++.so.6.0.19 ÿ    ª@·Y        libstdc++.so.6.0.19 í    É¨Z  {(( ÿÿÿÿ    Ü,
+ jÍ  `^  Gþ  ZÀ  Ï  Y   ÿ    VD·Y        ../../lib/libuuid.so.1.3.0 ÿ    BB·Y	        libxtables.so.12.0.0 ÿ    BB·Y
+        libxtables.so.12.0.0 ÿ    É¨Z     &   /mnt/rfs2/usr/lib/libxtables.so.12.0.0 ÿ    0A·Y        libz.so.1.2.11 ÿ    0A·Y        libz.so.1.2.11 í    É¨Z             L(  ÿ    É¨Z        /mnt/rfs2/usr/lib/lighttpd ÿ    É¨Z     &   /mnt/rfs2/usr/lib/tc/experimental.dist ÿ    QB·Y        m_xt.so ÿ    É¨Z        /mnt/rfs2/usr/lib/tc/m_xt.so ÿ    É¨Z         /mnt/rfs2/usr/lib/tc/normal.dist ÿ    É¨Z         /mnt/rfs2/usr/lib/tc/pareto.dist ÿ    É¨Z     &   /mnt/rfs2/usr/lib/tc/paretonormal.dist ý    É¨Z          ª¹   ÿ    A·Y        ../share/terminfo ÿ    É¨Z        /mnt/rfs2/usr/lib/xtables ý    É¨Z¹         Í-   ÿ    É¨Z        /mnt/rfs2/usr/local ÿ  É¨Z        /mnt/rfs2/usr/pvc/bin/bt ÿ  É¨Z        /mnt/rfs2/usr/pvc/bin/bt_drv ÿ  É¨Z        /mnt/rfs2/usr/pvc/bin/dlna ÿ  É¨Z        /mnt/rfs2/usr/pvc/bin/get_noise ÿ  É¨Z         /mnt/rfs2/usr/pvc/bin/hci_cmd ÿ  É¨Z!        /mnt/rfs2/usr/pvc/bin/hostapd ÿ  É¨Z"     !   /mnt/rfs2/usr/pvc/bin/hostapd_cli ÿ  É¨Z#        /mnt/rfs2/usr/pvc/bin/ipdiagDup ÿ  É¨Z$        /mnt/rfs2/usr/pvc/bin/link ÿ  É¨Z%        /mnt/rfs2/usr/pvc/bin/lvdp ÿ  É¨Z&        /mnt/rfs2/usr/pvc/bin/mtkbt ÿ  É¨Z'        /mnt/rfs2/usr/pvc/bin/myMsleep ÿ  É¨Z(        /mnt/rfs2/usr/pvc/bin/mySleep ÿ  É¨Z)        /mnt/rfs2/usr/pvc/bin/myTouch ÿ  É¨Z*        /mnt/rfs2/usr/pvc/bin/net ý  É¨Z+         L( Ì6   ÿ  É¨Z,        /mnt/rfs2/usr/pvc/bin/nws ÿ  É¨Z-        /mnt/rfs2/usr/pvc/bin/picm ÿ  É¨Z.        /mnt/rfs2/usr/pvc/bin/psm ÿ  É¨Z/        /mnt/rfs2/usr/pvc/bin/ptpip ÿ  É¨Z0        /mnt/rfs2/usr/pvc/bin/usleep ÿ  É¨Z1        /mnt/rfs2/usr/pvc/bin/wifitest ÿ  É¨Z2     '   /mnt/rfs2/usr/pvc/bin/wmt_launcher_sdio ÿ  É¨Z3        /mnt/rfs2/usr/pvc/bin/wmt_tool ÿ  É¨Z4        /mnt/rfs2/usr/pvc/bin/wpa_cli ÿ  É¨Z5     $   /mnt/rfs2/usr/pvc/bin/wpa_supplicant ý  É¨Z        ÷   ý  L²¨Z6         ~   ÿ  É¨Z8     /   /mnt/rfs2/usr/pvc/lib/libbluetooth.blueangel.so ÿ  É¨Z9     "   /mnt/rfs2/usr/pvc/lib/libbtcust.so ÿ  É¨Z:     &   /mnt/rfs2/usr/pvc/lib/libbtcust_tab.so ÿ  É¨Z;     !   /mnt/rfs2/usr/pvc/lib/libbtdrv.so ÿ  É¨Z<     !   /mnt/rfs2/usr/pvc/lib/libbtstd.so í  É¨Z=         _ ø   í  É¨Z>         { Ü   ÿ  É¨Z?     $   /mnt/rfs2/usr/pvc/lib/libipsearch.so ý  É¨Z@             (m   ÿ  É¨ZA        /mnt/rfs2/usr/pvc/lib/libnfs.so ÿ  É¨ZB     !   /mnt/rfs2/usr/pvc/lib/libpcurl.so ÿ  É¨ZC        /mnt/rfs2/usr/pvc/lib/libpvc.a ÿ  É¨ZD     #   /mnt/rfs2/usr/pvc/lib/libsbc_dec.so ÿ  É¨ZE     #   /mnt/rfs2/usr/pvc/lib/libsbc_enc.so ý  É¨Z7        .~   ÿ  É¨ZF        /mnt/rfs2/usr/pvc/sbin ý  L²¨ZG         ©	   ý  É¨Z        G ©	   ÿ    É¨ZH        /mnt/rfs2/usr/sbin ÿ    É¨ZI        /mnt/rfs2/usr/share ý    É¨Z        b í	X   ÿ    R-YK        ../tmp í    îA·YL         L
+J   í    QB·YN         L
+M   ÿ    C©¨ZO        /tmp/var ÿ    C©¨ZP        /tmp/var ÿ    R-YQ     	   ../../tmp ý    C©¨ZM        C L
+J   ÿ    R-YR        ../tmp ÿ    R-YS        ../tmp ÿ    R-YT        ../run ÿ    R-YU        ../tmp ÿ    R-YV        ../tmp í    ÊB·YW         
+J   ý    C©¨ZJ        v 
+X   ý    É¨ZX        à ÿ
+Y  $                bash4    catT    chmod    clockdiff®    cpÖ    date    dmesg+   echoK   freeu	   hostname£
+   loginÃ   lsã   mkdir   more-   mountM   mvu   netstat¢   pgrepÍ   ping÷   pkill"   pmapL   pst   pwdx   rmÆ   rmdirñ   run-parts    shA   slabtopn   tar   tloadÂ   topë   tracepath   
+ traceroute6K!   umountk"   vmstat#    w¾$   watch'       (   	    console!   icc09   icc1Q   icc10i   icc11   icc12   icc13±   icc14É   icc15á	   icc2ù
+   icc3   icc4)   icc5A   icc6Y   icc7q   icc8   icc9¡   icsm¹   logÛ   memó   mtd0   mtd1#   mtd2;   mtd3S   mtdblock0k   mtdblock1   mtdblock2   mtdblock3³   nullË   ptmxã   pts	   random	    shm;	!   smtS	"   stpbtk	#   stpwmt	$   ttyAMA	%   urandom³	&   wmtWifiË	'   zero       R   
+    dhclient.conf#
+  	 dhcpd.conf       Z       S02-mount#  
+ S03-modulesC   S10-ifupc  	 S20urandom  	 btdevstart£   btdevstopÃ  
+ btteststartã  	 btteststop   ifup#	   lighttpdC
+   mountc  
+ netdevstart  	 netdevstop£   netstartÃ   rcKã   rcS   wait_if_down#  	 wait_if_upC   wait_supp_startc   wait_supp_stop   wifidevrestart£   wifidevstartÃ  
+ wifidevstop       u   c    classid   pktloc       y   Ã    access_log.confã  	 debug.conf   dirlisting.conf#   mime.conf       x   C    conf.dc   lighttpd.conf   modules.conf           ã    MC282_allmenu.xml           ¶   	 wait_iface          v    if-down.d   if-post-down.dÖ  
+ if-pre-up.dö   if-up.d  	 interfaces6   run          ¦    loginÆ   otheræ   su   su-l               umask.sh             
+ access.conf6  	 group.confV  
+ limits.confv   limits.d   namespace.conf¶  
+ namespace.dÖ   namespace.initö   pam_env.conf   time.conf       ¦       man1¶   man3Ö   man5ö   man7       «   6    CA.shV   c_hashv   c_info   c_issuer¶   c_name       ¤   v    certs   manÖ   miscö  
+ openssl.cnf   private       ³   V    hostapd.confv   wpa_supplicant.conf        ¶   ¶    cam.fcgi       Q   C
+    dhcpc
+  
+ dhcpcd.conf
+   fstab£
+   groupÃ
+   hostnameã
+   hostsã   init.d    inittab#!   iproute2C"   issue£#   libnl£&   lighttpdÃ.   lighttpd.conf/   menuxml+1   modulesK2   mtabf3   network;   nsswitch.conf&<   pam.dFA   passwdfB   profile¦C   profile.dÆE   rc3.dæF  
+ resolv.conf6G   securityVQ   shadow6R   ssla   wpa_supplicantÖd   www       º   B    WIFIl   WIFI_RAM_CODE_MT6630¯   WIFI_orgæ   WMT.cfg  
+ entropy.binV   mt6630_patch_e3_0_hdr.bin   mt6630_patch_e3_1_hdr.binæ   wifi.cfg       ò   Ì    mtk_hif_sdio.koì   mtk_stp_bt.ko      ô        mtk_stp_sdio.ko,    mtk_stp_wmt.koX    mtk_wmt_wifi.ko       ñ   x     combo       û   ø     wlan_gen3.ko       ú   4    gen3      ð        common¸    iccdrv.koØ   	 icsmdrv.koT	   wlan       þ      	 deflate.ko         Ô   
+ pvc_sdio.ko         ô    host              mmc         ´    zlib_deflate.ko        T    ts_bm.kot   ts_fsm.ko   ts_kmp.koÔ   zlib_deflate            ipt_CLUSTERIP.ko4  	 ipt_ECN.koT   ipt_REJECT.kot   iptable_mangle.ko   iptable_raw.ko´   nf_reject_ipv4.ko         Ô    netfilter*            nf_conntrack_netlink.ko4   nfnetlink.koT   nfnetlink_log.kot   nfnetlink_queue.ko   xt_CLASSIFY.ko´  	 xt_DSCP.koÔ   xt_HL.koô  
+ xt_NFLOG.ko   xt_NFQUEUE.ko4	   xt_RATEEST.koT
+   xt_TCPMSS.kot   xt_TCPOPTSTRIP.ko   xt_cluster.ko´   xt_comment.koÔ   xt_connbytes.koô   xt_connlimit.ko   xt_connmark.ko4   xt_conntrack.koT  	 xt_dccp.kot  	 xt_dscp.ko   xt_esp.ko´   xt_hashlimit.koÔ   xt_helper.koô   xt_hl.ko   xt_iprange.ko4   xt_length.koT  
+ xt_limit.kot   xt_mac.ko  	 xt_mark.ko´   xt_multiport.koÔ   xt_osf.koô  
+ xt_owner.ko    xt_pkttype.ko4!  
+ xt_quota.koT"   xt_rateest.kot#  
+ xt_realm.ko$   xt_recent.ko´%  
+ xt_state.koÔ&   xt_statistic.koô'   xt_string.ko	(   xt_tcpmss.ko4	)  	 xt_time.koT	*   xt_u32.ko      
+  ô    ipv4t	   netfilter      ý   ´    crypto4   driversô   lib	   net      ï   t    extra´	   kernelÔ	O   modules.aliasô	P   modules.alias.bin
+Q   modules.builtin4
+R   modules.builtin.binT
+S  
+ modules.dept
+T   modules.dep.bin
+U   modules.devname´
+V   modules.orderÔ
+W   modules.softdepô
+X   modules.symbolsY   modules.symbols.bin       î   4    3.18.18       R  T   	 upperLOWER'      J  t    pam_access.so   pam_debug.so´  
+ pam_deny.soÔ  
+ pam_echo.soô  	 pam_env.so  
+ pam_exec.so4   pam_faildelay.sot  	 pam_filter	   pam_filter.so´
+  	 pam_ftp.soÔ   pam_group.soô   pam_issue.so   pam_keyinit.so4   pam_lastlog.soT   pam_limits.sot   pam_listfile.so   pam_localuser.so´   pam_loginuid.soÔ  
+ pam_mail.soô   pam_mkhomedir.so  
+ pam_motd.so4   pam_namespace.soT   pam_nologin.sot   pam_permit.so   pam_pwhistory.so´   pam_rhosts.soÔ   pam_rootok.soô   pam_securetty.so   pam_shells.so4   pam_stress.soT   pam_succeed_if.sot    pam_tally.so!   pam_tally2.so´"  
+ pam_time.soÔ#   pam_timestamp.soô$   pam_umask.so%  
+ pam_unix.so4&  
+ pam_warn.soT'   pam_wheel.sot(   pam_xauth.so,       ¸       dhcpcd   firmware=
+   ifupdownk  	 ld-2.23.so   ld-linux.so.3µ   libatomic.soß   libblkid.so.1   libblkid.so.1.1.00   libc-2.23.sox   libc.so.6   libcrypt-2.23.so¼   libcrypt.so.1ä   libdl-2.23.so  	 libdl.so.2)  
+ libgcc_s.soI   libgcc_s.so.1i   libm-2.23.so¡   libm.so.6Å   libmount.so.1î   libmount.so.1.1.0   libnsl-2.23.so6  
+ libnsl.so.1\   libnss_dns-2.23.so|   libnss_dns.so.2¦    libnss_files-2.23.soÆ!   libnss_files.so.2ò"   libpam.so#  
+ libpam.so.0B$   libpam.so.0.84.2b%   libpam_misc.so&   libpam_misc.so.0¼'   libpam_misc.so.0.82.1Ü(  	 libpamc.so)   libpamc.so.0.*   libpamc.so.0.82.1e+   libpthread-2.23.so,   libpthread.so.0¯-   libresolv-2.23.soÏ.   libresolv.so.2ø/   librt-2.23.so0  	 librt.so.1=1   libutil-2.23.so]2   libutil.so.13   libuuid.so.1¬4   libuuid.so.1.3.0      í   T    modules\   security      v  $    CamShareD   rfs2      }      agetty$   arpingQ   depmodx   dhclient§   dhclient-scriptÝ   dhcpcd
+   getty(   ifconfigW   ifdowny	   ifquery
+   ifupÆ   initæ   insmod   iwconfig<   iwgetid\   iwlist|   iwpriv   iwspy¼   killall5Ü   lsmod   modinfo*   modprobeQ   rdisc}   rmmod¤   routeÐ   suloginþ   sysctl            bunzip2¼   bzcatë   bzcmp	   bzdiff9   bzegrepW   bzfgrepu   bzgrep¥   bzip2Ô   bzip2recover
+	   bzless(
+   bzmoreX   cgi-fcgi   curl¸   egrepç   fgrep   grep6   idV   iperf   iptables-xml´   killÔ   kmodô   less"   opensslS   pcregrep   pcretest·   straceç   strace-log-merge!   timeO   uptime   @    ·    experimental.distõ   m_ipt.so   m_xt.soH  
+ normal.dist  
+ pareto.dist¸   paretonormal.dist      º      enginesÐ  
+ libblkid.so   libbz2.so*   libbz2.so.1.0Q   libbz2.so.1.0.6   libcrypto.so´   libcrypto.so.1.0.0ð  	 libcurl.so   libcurl.so.4@	   libcurl.so.4.4.0z
+   libcurses.so£  
+ libexpat.soÌ   libexpat.so.1õ   libexpat.so.1.6.20   libfcgi++.soZ   libfcgi++.so.0   libfcgi++.so.0.0.0À  	 libfcgi.soè   libfcgi.so.0   libfcgi.so.0.0.0J   libffi.soq  
+ libffi.so.6   libffi.so.6.0.4Ñ  
+ libip4tc.soú   libip4tc.so.0?   @  Ó  #     libip4tc.so.0.1.0^   
+ libip6tc.so    libip6tc.so.0°    libip6tc.so.0.1.0ë   	 libiptc.so   libiptc.so.0;   libiptc.so.0.0.0u  	 libkmod.so   libkmod.so.2Å	   libkmod.so.2.3.1ÿ
+  
+ libmount.so2   libncurses.soY   libncurses.so.5   libncurses.so.5.9ª  	 libnl-3.soÕ   libnl-3.so.200    libnl-3.so.200.22.0=   libnl-genl-3.som   libnl-genl-3.so.200   libnl-genl-3.so.200.22.0ß   libnl-idiag-3.so   libnl-idiag-3.so.200A   libnl-idiag-3.so.200.22.0   libnl-nf-3.so²   libnl-nf-3.so.200à   libnl-nf-3.so.200.22.0    libnl-route-3.soQ   libnl-route-3.so.200   libnl-route-3.so.200.22.0Å   libnl-xfrm-3.soõ   libnl-xfrm-3.so.200%   libnl-xfrm-3.so.200.22.0g   	 libpcre.so!   libpcre.so.1·"   libpcre.so.1.2.8ñ#   libpcrecpp.so$   libpcrecpp.so.0G%   libpcrecpp.so.0.0.1&   libpcreposix.so±'   libpcreposix.so.0Þ(   libpcreposix.so.0.0.4)   libpng.so@*  
+ libpng16.sok+   libpng16.so.16,   libpng16.so.16.28.0Ó-   libprocps.soý.   libprocps.so.6'	/   libprocps.so.6.0.0c	0   libssl.so	1   libssl.so.1.0.0Ã	2   libstdc++.soî	3   libstdc++.so.6
+4   libstdc++.so.6.0.19Q
+5  	 libuuid.so
+6   libxtables.so¯
+7   libxtables.so.12Û
+8   libxtables.so.12.0.09   libz.so?:   libz.so.1e;   libz.so.1.2.11<   lighttpdö=   tcD   terminfo?E   xtables   @    »    btë   bt_drv   dlnaQ   get_noise   hci_cmd½   hostapdò  
+ hostapd_cli+   ipdiagDupb   link	   lvdpÆ
+   mtkbtù   myMsleep/   mySleepd   myTouch   netÊ   nwaê   nws   picmM   psm~   ptpip±   usleepå   wifitest   wmt_launcher_sdioZ   wmt_tool   wpa_cliÅ   wpa_supplicant   @  8  A    libbluetooth.blueangel.so   libbtcust.soÂ   libbtcust_tab.so   
+ libbtdrv.so9  
+ libbtstd.sor   libicc.so  	 libicsm.so²   libipsearch.soî   libnetutil.so	   libnfs.soE
+  
+ libpcurl.so~   libpvc.a´   libsbc_dec.soï   libsbc_enc.so   @        bin!   etc*   libJ+   sbinx,   tmp             bin   @  ¹  p    lib`   locala   pvc¸   sbinâ   share   @  N  k    arpd   dhcp«   lighttpdË   misc   @  K  -    cacheK   dbì   lib   lock*   logH	   runf
+   spool   tmp¢   www          é    binã	&   devöO   etc
+      ·   ´    libÔ¼   libexecý½   mediad¾   mntÁ   opt¤Â   procÄÃ   rootäÄ   run+Å   sbinKá   syskâ   tmp   @        usrÂ°   varc      d      ^z     ¿è      ½Ç     3±      M'     ôÚ      [z$     7      /z.     W¾      Ä5-     í      $     Éf      Pþ+     *¥      øl2     þ      ±y&     ÖÓ      Â0     ¼»      z£,     J      ®ü/     #      ²F4      ¾      Ò5     Æ      8/     (Ä      M#.     âV      @~1     ¸î      ðÊ5     ·Ö      k3     3Û      Ñ0     ³6      
+    libip4tc.so.0.1.0 -> /mnt/rfs2/usr/lib/libip4tc.so.0.1.0
+    libip6tc.so -> libip6tc.so.0.1.0
+    libip6tc.so.0 -> libip6tc.so.0.1.0
+    libip6tc.so.0.1.0 -> /mnt/rfs2/usr/lib/libip6tc.so.0.1.0
+    libiptc.so -> libiptc.so.0.0.0
+    libiptc.so.0 -> libiptc.so.0.0.0
+    libiptc.so.0.0.0 -> /mnt/rfs2/usr/lib/libiptc.so.0.0.0
+    libkmod.so -> libkmod.so.2.3.1
+    libkmod.so.2 -> libkmod.so.2.3.1
+    libkmod.so.2.3.1 -> /mnt/rfs2/usr/lib/libkmod.so.2.3.1
+    libmount.so -> ../../lib/libmount.so.1.1.0
+    libncurses.so -> libncurses.so.5
+    libncurses.so.5 -> libncurses.so.5.9
+    libncurses.so.5.9  [183,724]
+    libnl-3.so -> libnl-3.so.200.22.0
+    libnl-3.so.200 -> libnl-3.so.200.22.0
+    libnl-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-3.so.200.22.0
+    libnl-genl-3.so -> libnl-genl-3.so.200.22.0
+    libnl-genl-3.so.200 -> libnl-genl-3.so.200.22.0
+    libnl-genl-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-genl-3.so.200.22.0
+    libnl-idiag-3.so -> libnl-idiag-3.so.200.22.0
+    libnl-idiag-3.so.200 -> libnl-idiag-3.so.200.22.0
+    libnl-idiag-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-idiag-3.so.200.22.0
+    libnl-nf-3.so -> libnl-nf-3.so.200.22.0
+    libnl-nf-3.so.200 -> libnl-nf-3.so.200.22.0
+    libnl-nf-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-nf-3.so.200.22.0
+    libnl-route-3.so -> libnl-route-3.so.200.22.0
+    libnl-route-3.so.200 -> libnl-route-3.so.200.22.0
+    libnl-route-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-route-3.so.200.22.0
+    libnl-xfrm-3.so -> libnl-xfrm-3.so.200.22.0
+    libnl-xfrm-3.so.200 -> libnl-xfrm-3.so.200.22.0
+    libnl-xfrm-3.so.200.22.0 -> /mnt/rfs2/usr/lib/libnl-xfrm-3.so.200.22.0
+    libpcre.so -> libpcre.so.1.2.8
+    libpcre.so.1 -> libpcre.so.1.2.8
+    libpcre.so.1.2.8 -> /mnt/rfs2/usr/lib/libpcre.so.1.2.8
+    libpcrecpp.so -> libpcrecpp.so.0.0.1
+    libpcrecpp.so.0 -> libpcrecpp.so.0.0.1
+    libpcrecpp.so.0.0.1 -> /mnt/rfs2/usr/lib/libpcrecpp.so.0.0.1
+    libpcreposix.so -> libpcreposix.so.0.0.4
+    libpcreposix.so.0 -> libpcreposix.so.0.0.4
+    libpcreposix.so.0.0.4 -> /mnt/rfs2/usr/lib/libpcreposix.so.0.0.4
+    libpng.so -> libpng16.so
+    libpng16.so -> libpng16.so.16.28.0
+    libpng16.so.16 -> libpng16.so.16.28.0
+    libpng16.so.16.28.0 -> /mnt/rfs2/usr/lib/libpng16.so.16.28.0
+    libprocps.so -> libprocps.so.6.0.0
+    libprocps.so.6 -> libprocps.so.6.0.0
+    libprocps.so.6.0.0 -> /mnt/rfs2/usr/lib/libprocps.so.6.0.0
+    libssl.so -> libssl.so.1.0.0
+    libssl.so.1.0.0 -> /mnt/rfs2/usr/lib/libssl.so.1.0.0
+    libstdc++.so -> libstdc++.so.6.0.19
+    libstdc++.so.6 -> libstdc++.so.6.0.19
+    libstdc++.so.6.0.19  [666,844]
+    libuuid.so -> ../../lib/libuuid.so.1.3.0
+    libxtables.so -> libxtables.so.12.0.0
+    libxtables.so.12 -> libxtables.so.12.0.0
+    libxtables.so.12.0.0 -> /mnt/rfs2/usr/lib/libxtables.so.12.0.0
+    libz.so -> libz.so.1.2.11
+    libz.so.1 -> libz.so.1.2.11
+    libz.so.1.2.11  [75,852]
+    lighttpd -> /mnt/rfs2/usr/lib/lighttpd
+    tc/
+      experimental.dist -> /mnt/rfs2/usr/lib/tc/experimental.dist
+      m_ipt.so -> m_xt.so
+      m_xt.so -> /mnt/rfs2/usr/lib/tc/m_xt.so
+      normal.dist -> /mnt/rfs2/usr/lib/tc/normal.dist
+      pareto.dist -> /mnt/rfs2/usr/lib/tc/pareto.dist
+      paretonormal.dist -> /mnt/rfs2/usr/lib/tc/paretonormal.dist
+    terminfo -> ../share/terminfo
+    xtables -> /mnt/rfs2/usr/lib/xtables
+  local -> /mnt/rfs2/usr/local
+  pvc/
+    bin/
+      bt -> /mnt/rfs2/usr/pvc/bin/bt
+      bt_drv -> /mnt/rfs2/usr/pvc/bin/bt_drv
+      dlna -> /mnt/rfs2/usr/pvc/bin/dlna
+      get_noise -> /mnt/rfs2/usr/pvc/bin/get_noise
+      hci_cmd -> /mnt/rfs2/usr/pvc/bin/hci_cmd
+      hostapd -> /mnt/rfs2/usr/pvc/bin/hostapd
+      hostapd_cli -> /mnt/rfs2/usr/pvc/bin/hostapd_cli
+      ipdiagDup -> /mnt/rfs2/usr/pvc/bin/ipdiagDup
+      link -> /mnt/rfs2/usr/pvc/bin/link
+      lvdp -> /mnt/rfs2/usr/pvc/bin/lvdp
+      mtkbt -> /mnt/rfs2/usr/pvc/bin/mtkbt
+      myMsleep -> /mnt/rfs2/usr/pvc/bin/myMsleep
+      mySleep -> /mnt/rfs2/usr/pvc/bin/mySleep
+      myTouch -> /mnt/rfs2/usr/pvc/bin/myTouch
+      net -> /mnt/rfs2/usr/pvc/bin/net
+      nwa  [14,028]
+      nws -> /mnt/rfs2/usr/pvc/bin/nws
+      picm -> /mnt/rfs2/usr/pvc/bin/picm
+      psm -> /mnt/rfs2/usr/pvc/bin/psm
+      ptpip -> /mnt/rfs2/usr/pvc/bin/ptpip
+      usleep -> /mnt/rfs2/usr/pvc/bin/usleep
+      wifitest -> /mnt/rfs2/usr/pvc/bin/wifitest
+      wmt_launcher_sdio -> /mnt/rfs2/usr/pvc/bin/wmt_launcher_sdio
+      wmt_tool -> /mnt/rfs2/usr/pvc/bin/wmt_tool
+      wpa_cli -> /mnt/rfs2/usr/pvc/bin/wpa_cli
+      wpa_supplicant -> /mnt/rfs2/usr/pvc/bin/wpa_supplicant
+    etc/
+    lib/
+      libbluetooth.blueangel.so -> /mnt/rfs2/usr/pvc/lib/libbluetooth.blueangel.so
+      libbtcust.so -> /mnt/rfs2/usr/pvc/lib/libbtcust.so
+      libbtcust_tab.so -> /mnt/rfs2/usr/pvc/lib/libbtcust_tab.so
+      libbtdrv.so -> /mnt/rfs2/usr/pvc/lib/libbtdrv.so
+      libbtstd.so -> /mnt/rfs2/usr/pvc/lib/libbtstd.so
+      libicc.so  [7,160]
+      libicsm.so  [7,388]
+      libipsearch.so -> /mnt/rfs2/usr/pvc/lib/libipsearch.so
+      libnetutil.so  [27,944]
+      libnfs.so -> /mnt/rfs2/usr/pvc/lib/libnfs.so
+      libpcurl.so -> /mnt/rfs2/usr/pvc/lib/libpcurl.so
+      libpvc.a -> /mnt/rfs2/usr/pvc/lib/libpvc.a
+      libsbc_dec.so -> /mnt/rfs2/usr/pvc/lib/libsbc_dec.so
+      libsbc_enc.so -> /mnt/rfs2/usr/pvc/lib/libsbc_enc.so
+    sbin -> /mnt/rfs2/usr/pvc/sbin
+    tmp/
+  sbin -> /mnt/rfs2/usr/sbin
+  share -> /mnt/rfs2/usr/share
+var/
+  cache -> ../tmp
+  db/
+  lib/
+    arpd/
+    dhcp -> /tmp/var
+    lighttpd -> /tmp/var
+    misc -> ../../tmp
+  lock -> ../tmp
+  log -> ../tmp
+  run -> ../run
+  spool -> ../tmp
+  tmp -> ../tmp
+  www/
