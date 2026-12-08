@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gx9_patch as P  # noqa: E402
 import gx9_build as B  # noqa: E402
 
-VERSION = 0x0153
+DEFAULT_VERSION = 0x0153
 STUB_SLOT = 0x83E9F000
 STATUS_SLOT = 0x83E9F100
 VER_BYTE = 0x83F60002
@@ -43,9 +43,12 @@ def main() -> int:
     if "--stub" not in args:
         print(__doc__)
         return 1
+    version = DEFAULT_VERSION
+    if "--version" in args:
+        version = int(args[args.index("--version") + 1], 0)
     stub_path = Path(args[args.index("--stub") + 1])
     out = (Path(args[0]) if args and not args[0].startswith("--")
-           else P.ROOT / "out" / "packages" / "GX9_minimal_v153.bin")
+           else P.ROOT / "out" / "packages" / f"GX9_minimal_v{version & 0xFF:02x}.bin")
     stub = stub_path.read_bytes()
     if len(stub) < 0x120:
         print(f"⛔ stub 太短：{len(stub)} < 0x120")
@@ -71,7 +74,7 @@ def main() -> int:
     patches = [
         (P.linked(STUB_SLOT), stub[0:0x98], "stub 152 B"),
         (P.linked(STATUS_SLOT), stub[0x100:0x120], "status 32 B"),
-        (P.linked(VER_BYTE), bytes([VERSION & 0xFF]), "version byte"),
+        (P.linked(VER_BYTE), bytes([version & 0xFF]), "version byte"),
         (P.linked(HOOK), hook_new, "hook bl"),
     ]
     for off, nb, _note in patches:
@@ -93,7 +96,7 @@ def main() -> int:
     fw[prog["file_offset"]:prog["file_offset"] + prog["size"]] = new_raw
 
     for o in B.VERSION_OFFSETS:
-        struct.pack_into("<H", fw, o, VERSION)
+        struct.pack_into("<H", fw, o, version)
     fw[B.SIG_OFF:B.SIG_OFF + B.SIG_LEN] = bytes(B.SIG_LEN)
     struct.pack_into("<I", fw, B.CRC_OFF,
                      zlib.crc32(bytes(fw[B.CRC_BODY_OFF:])) & 0xFFFFFFFF)
@@ -102,7 +105,7 @@ def main() -> int:
     out.write_bytes(bytes(fw))
     print(f"✅ {out}  ({len(fw):,} B)")
     print(f"   sha256 {hashlib.sha256(bytes(fw)).hexdigest()}")
-    print(f"   版本 {VERSION:#06x} / 签名区全 0 / hook {hook_new.hex()}")
+    print(f"   版本 {version:#06x} / 签名区全 0 / hook {hook_new.hex()}")
     print("   ⚠️ 仅用于验证「改过 program + 清签名」能否被接受；不要按是之外的操作")
     return 0
 

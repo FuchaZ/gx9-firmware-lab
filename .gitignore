@@ -23,6 +23,9 @@ out/fw15/
 #   读卡载荷包：见 tools/gx9_cbuild.py package
 out/packages/
 
+# ---- 卡包目录（载荷可从上游 artifacts 重新下载，刷机包含 102 MB）----
+out/card-*/
+
 # ---- 内存 dump（51.0 MiB；其中 *.bin 23.8 MiB，*.okmap 23.7 MiB）----
 # 不进库：需要真机 service mode 才能重新采集，且体积大。
 # okmap（读取位图）与 bin 同量级，同样不进库；文本形式的 tree/listing 已纳管。
