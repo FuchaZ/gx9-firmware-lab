@@ -279,23 +279,7 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 | LUT hook 点（**移植选错**） | `0x841BAFC0` | `bl 0x841BA9EC`，原字节 `ff f7 14 fd`；**这是 builder 调用，不是 GX80 那个点** |
 | LUT builder | `0x841BA9EC` | 字段基址 `r4 = r0 + 0xd8`（**不是 `r0+4`**） |
 | **GX80 的真正对应物** | **`0x8405056C(kind, idx)`** | GX80 的 `ip_tramp` hook 的是 `bl 0xf7024`（**取 image 指针**，每次取都生效）；GX9 的等价函数是 `0x8405056C`。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"是**错的**：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC` |
-| LUT 目标 kind | `kind=0 → 0x0738D028`(8 槽) / `kind=1 → 0x0739D888`(164 槽) | `lut3d.h`：**unit 0 = live view**、unit 1 = stills；之前一直写 kind=1，可能写错了目标 |
-
-> **⛔ 2026-12-09 结论：LUT 图像应用已停止尝试，不要再碰这三个点。**
->
-> | # | 做法 | 真机结果 |
-> |---|---|---|
-> | 1 | hook `0x841BAFC0`（builder）| `lutcalls=0`，菜单期间从不触发 |
-> | 2 | 直写 kind=1 image 槽 | 8 个槽全读到垃圾 `0xFF57ECE1`，`lutfind=0xFFFFFFFF` |
-> | 3a | hook `0x8405056C`，trampoline 调 C | **读卡结束后相机自己关机** |
-> | 3b | 同上，trampoline 纯汇编计数 | **读卡过程中死机**（拔电池恢复）|
->
-> 3a/3b 是分层实验：纯汇编版不调 C、不建栈，仍然死机 → `0x8405056C` 的入口替换本身
-> 就会破坏相机（它是多任务/中断共用的取缓冲函数）。中继桩 `0x84758000` 也只在 service
-> mode 验证过可写。
->
-> **保留**：LUT 页（11 页菜单的一部分）可浏览、可选、可存 `NOVAUI.CFG`，**不作用于画面**。
-> **不要再**对 `0x8405056C` / `0x841BAFC0` / image 槽做写入或挂钩。
+| LUT 目标 kind | `kind=0 → 0x0738D028`(8 槽) / `kind=1 → 0x0739D888`(164 槽) | `lut3d.h` 的 **unit 0 = live view、unit 1 = stills** 是 section 字段；`kind` 是 `0x8405056C` 的参数，两者不是同一概念。kind=1 是 builder 自己的 dst |
 | **image 取法** | **`0x8405056C(1, idx)`** | `idx = [[struct+0xd8]+0x2e8]`；`kind=1 → 0x0739D888 + idx*0x210C`（stride **= image 大小**，`2026-12-06` 复核） |
 | LUT section 清零 | `0x8403EB42` | `movw r2,#0x14e4` / `str r0,[r1,r2]` / `bx lr` |
 | **LUT section 结束** | **`0x2104`** | `= 0x14E4 + 0xC20`，固件用 `movw #0x2104` 收尾（**布局决定性证据**） |
@@ -335,6 +319,25 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 | 验签公钥 | `0x84622BAA` | P-256，linked `0x04622BAA`。**相机里现在是项目公钥**（stage1 已刷入） |
 | **版本常量** | **`0x03F60000`** | `program+0xE0000`，官方 1.5 为 `0x0151`。是程序常量，不随刷写变化 |
 | AES key | `0x847502C4` | `27e7c02234c61867935861fe5fb823d0` |
+
+> **⛔ 2026-12-09 结论：LUT 图像应用已停止尝试，不要再碰这三个点。**
+>
+> | # | 做法 | 真机结果 |
+> |---|---|---|
+> | 1 | hook `0x841BAFC0`（builder）| `lutcalls=0`，菜单期间从不触发 |
+> | 2a | 从 swap hook 每帧直写 kind=1 槽 | **菜单没起来**（未走到 `log_final`）；写槽可能致命 |
+> | 2b | 改为只读探针（前 8 槽）| `lutrb=0xFF57ECE1`、`lutfind=0xFFFFFFFF`；地址可读，前 8 槽无合法 mode（kind=1 共 164 槽）|
+> | 3a | hook `0x8405056C`，trampoline 调 C | **读卡结束后相机自己关机** |
+> | 3b | 同上，trampoline 纯汇编计数（不调 C；仍有 16 B `push/pop` + 一个静态计数）| **读卡过程中死机**（拔电池恢复）|
+>
+> 3a/3b 排除了"C 统计函数"这个变量：3b 不调用 C，仍然死机。**入口替换是主要嫌疑**
+> （该函数被多任务、很可能还有中断上下文共用）。但 3b 仍有 16 B 栈使用和一个静态变量写，
+> 也仍经过 `0x84758000` 的 12 字节 relay，这两条没有排除。中继桩的 **8 字节**转发桩在
+> 正常 P 模式完整启动后已被证明可写，但 **12 字节 relay 的运行时可写性**只做过写入回读，
+> 没有验证执行时不被覆盖。
+>
+> **保留**：LUT 页（11 页菜单的一部分）可浏览、可选、可存 `NOVAUI.CFG`，**不作用于画面**。
+> **不要再**对 `0x8405056C` / `0x841BAFC0` / image 槽做写入或挂钩。
 
 ### 2.3 被推翻的旧结论（**别再重复犯错**）
 
