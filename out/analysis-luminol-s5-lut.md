@@ -113,7 +113,69 @@ GX9 的 `cp_patch` 应采用同样原则：**只改单一 BL，不替换函数�
 
 ---
 
-## 5. 下一步实验（只读 / 低风险，按优先级）
+## 5. 2026-12-09 新发现：GX9 的 AVIO apply 路径（优先阅读）
+
+在写本文的下一步时，继续反汇编 GX9 固件，找到了 `lv_lut_apply` 的真正对应物。**GX9 的 LUT 不是“等 builder 每帧跑”，而是 AVIO 输出路径每帧/每次输出时应用。**
+
+### 5.1 完整调用链
+
+```
+0x83F6FA42 / 0x83F6FB14        AVIO 输出任务（通道 0x23 / 0x22）
+  -> 0x8403D77A(chan, ?, avio)  avio_apply
+     -> 0x8403D2A6
+        -> 0x8403D600           读 avio+0x13c / +0x140（kind / idx）
+           -> 0x8403E0B4 / 0x8403E042
+              -> 0x8403EE68(kind, idx, ...)   取 image 并应用
+                 -> 0x8405056C(kind, idx)      image 指针
+                 -> 0x8403E990(image+0x14E4)   ★ LUT apply
+                    -> 0x84040D00 / 0x84040D0C  写 AVIO 控制寄存器
+                    -> 0x8403E87E               检查 unit/mode/signature
+                       -> 0x84040D18
+                          -> 0x84046828        写全局 LUT 表 0x85EEE9FC
+```
+
+### 5.2 AVIO 结构
+
+| 项 | 值 |
+|---|---|
+| AVIO 结构指针 | **`0x86357328`**（运行时；linked `0x06357328`） |
+| `+0x13c` | **kind**（`0x8403E042` 的 `ldrd r1,r2,[r4,#0x13c]`） |
+| `+0x140` | **idx** |
+| 通道 | `0x22` = LCD，`0x23` = HDMI（`0x83F6FB0E` / `0x83F6FA3C`） |
+| 应用函数 | `0x8403D77A` -> `0x8403EE68` -> `0x8403E990` |
+| LUT 全局表 | `0x85EEE9FC`（`0x84046828` 的目标） |
+
+### 5.3 这意味着什么
+
+- **不需要 hook builder，也不需要 hook `0x8405056C` 函数入口。** AVIO 每帧从 image 读 LUT section 并应用。
+- builder 只在 event 0x304 更新 image；但 AVIO 一直使用 image。**只要写对 image 槽，LUT 就会在下一帧生效。**
+- 12-09 的 direct write 失败，最可能的原因是**写错了槽**：`nav_lut_img.c` 用固定 `LUTIDX=0`（或扫前 8 槽），而 AVIO 实际使用的是 `[0x86357328+0x13c/0x140]` 指向的 kind/idx。
+- 写槽导致菜单起不来，可能是写到了 AVIO 正在使用的 image 之外的结构，或者写入时破坏了其他字段；需要先只读确认 kind/idx 和 mode，再写。
+
+### 5.4 下一步（真机只读，低风险）
+
+1. 在菜单里读 `0x86357464`（kind）、`0x86357468`（idx），日志输出 `avkind=` / `avidx=`。
+2. 读 `0x8405056C(kind, idx)` 返回的 image 的 `+0x14E4+8`（mode），日志输出 `avmode=`。
+3. 如果 mode 是合法值（0..0x4D），说明 AVIO 正在使用这个 image；再读 `+0xB70` 的 8 字节签名，确认是不是原厂/自定义。
+4. 写 LUT 时，只写这个 image 的 `0x14E4..0x2104`，写前备份原 section，写后 `dcache_clean` + 读回验证；失败则恢复。
+5. 如果 `avmode` 非法或 `kind/idx` 越界，说明 AVIO 结构偏移不对，需要继续反汇编 `0x8403D600` 的 `r4` 来源。
+
+### 5.5 实现建议
+
+- 在 `nav_lut_img.c` 增加 `nav_lut_apply_avio()`：
+  - 读 `0x86357464` / `0x86357468`；
+  - 校验 `kind < 9`、`idx` 在槽数内；
+  - `image = 0x8405056C(kind, idx)`；
+  - 校验 `image + 0x14E4 + 8` 的 mode 合法；
+  - `nav_lut_apply(image)`；
+  - `dcache_clean(image + 0x14E4, 0xC20)`；
+  - 读回 mode/签名验证。
+- 在 LUT 选择变化时调用一次，不需要每帧写（AVIO 每帧自己读）。
+- 写入前保存原 section（0xC20 字节）到 `.bss`，失败或关闭时恢复。
+
+---
+
+## 6. 下一步实验（旧清单，部分已被第 5 节取代）
 
 1. **只读扫槽**：在现有菜单探针里加 kind=0 的 8 槽 + kind=1 的 164 槽 mode 扫描，日志输出 `lut0..7` / `lutfind`。不改任何相机状态。
 2. **只读反汇编**：`0x8403E882` 的调用者、`0x8403EFC0` 的完整函数、`0x840411xx` / `0x8403D9C0` 的 AVIO 路径，找 `lv_lut_apply` 对应物。
@@ -123,7 +185,7 @@ GX9 的 `cp_patch` 应采用同样原则：**只改单一 BL，不替换函数�
 
 ---
 
-## 6. 边界与风险
+## 7. 边界与风险
 
 - S5 的地址、结构、slot 表**不能直接搬到 GX9**；只能借鉴“层/粒度/时机”的方法。
 - GX9 的 `0x7c02xxxx` 区可能是 AVIO 硬件寄存器，读错/写错可能冻结相机；先只读。
