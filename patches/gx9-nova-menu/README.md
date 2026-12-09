@@ -4,7 +4,7 @@
 > 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
 > 因此这些改动只存在于本地副本与这里。
 
-## 七个补丁（按顺序应用）
+## 八个补丁（按顺序应用）
 
 | 补丁 | 内容 | 本地 commit |
 |---|---|---|
@@ -15,6 +15,7 @@
 | `0005-feat-GX9-trim-drop-the-pages-the-GX9-already-has.patch` | **GX9 裁剪**：删 Exposure/Focus 两页与 GX9 原生已有的行 → **10 页 / 46 行 / 416 值**；`v4-edits.patch` 重算 | `aa4b31d` |
 | `0006-fix-touch-site-signature-the-bl-bearing-word-is-not-an.patch` | **触摸签名修复**：改用入口+邻接+身份字扫描（`0x0102EBA9`），`SIG3` 只进日志；加只读 32 字节探针与 `kswtsig/kswt0..7` | `1b601a9` |
 | `0007-feat-navv4-AWAY-1-keeps-the-hook-installed-and-hidden.patch` | **`AWAY=1` 常驻**：到期不 unhook 而隐藏，`AWAYKEY` 唤起、`AWAYMAX` 兜底；默认 0 行为不变 | `6d18f51` |
+| `0008-feat-avprobe-read-avio-slot-table.patch` | **AVPROBE**：只读 AVIO `0x86357328+0x13c/+0x140`、8 槽状态表 `0x86357f08`/`0x86357f28`、`0x8405056C(1,idx)` 的 mode/签名；`LUT=0` 不装 hook。**普通 diff，用 `git apply`，不是 `git am`** | 工作树（未提交） |
 
 `build_navv4_local.sh` 是本地构建脚本（相对上游 `build_navv4.sh` 的差异）：
 
@@ -28,7 +29,8 @@
 git clone https://github.com/angelevil-code/gx9-nova-menu.git
 cd gx9-nova-menu
 git checkout -b gx9-work 18e93af
-git am ../patches/gx9-nova-menu/000*.patch
+git am ../patches/gx9-nova-menu/000[1-7]*.patch
+git apply ../patches/gx9-nova-menu/0008-feat-avprobe-read-avio-slot-table.patch
 ```
 
 ## 构建前置
@@ -43,8 +45,8 @@ cd port/gx9/navv4
 NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.sh
 ```
 
-产物：`out/GX9LDR_NAVV4.BIN` **211,692 B / sha256 `e4cef72024ccad4e5d0dbf5f7d0b33f9cfec817c0de633d9ab6916601d4ed938`**，
-语言包 `port/gx9/navv4/out/NOVALANG.BIN` 52,660 B。
+产物：`out/GX9LDR_NAVV4.BIN` **215,076 B / sha256 `b1de6217cf60e97345885ce386827e55eb9ace9043519ba77a95b66827d0f570`**（含 AVPROBE），
+语言包 `port/gx9/navv4/out/NOVALANG.BIN` 55,200 B。
 
 ## 许可证
 

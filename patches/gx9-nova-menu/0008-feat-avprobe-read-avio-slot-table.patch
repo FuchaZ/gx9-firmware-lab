@@ -1,0 +1,360 @@
+diff --git a/port/gx9/navv4/nav_lut.h b/port/gx9/navv4/nav_lut.h
+index 6dd990d..6710b7a 100644
+--- a/port/gx9/navv4/nav_lut.h
++++ b/port/gx9/navv4/nav_lut.h
+@@ -70,4 +70,15 @@ unsigned nav_lut_lk_other(void);       /* ... with any other kind
+ unsigned nav_lut_lk_last_kind(void);
+ unsigned nav_lut_lk_last_idx(void);
+ 
++/* ---- AVIO apply probe (read only): kind/idx/mode/signature ---------------- */
++void nav_lut_avio_probe(void);
++unsigned nav_lut_av_idx(void);     /* [avio+0x13c] */
++unsigned nav_lut_av_aux(void);     /* [avio+0x140] */
++unsigned nav_lut_av_img(void);
++unsigned nav_lut_av_mode(void);
++unsigned nav_lut_av_sig0(void);
++unsigned nav_lut_av_sig1(void);
++unsigned nav_lut_av_tab(int i);    /* [0x86357f08 + i*4] */
++unsigned nav_lut_av_tab2(int i);   /* [0x86357f28 + i*2] */
++
+ #endif /* NAV_LUT_H */
+diff --git a/port/gx9/navv4/nav_lut_img.c b/port/gx9/navv4/nav_lut_img.c
+index 2bb6bab..a73432a 100644
+--- a/port/gx9/navv4/nav_lut_img.c
++++ b/port/gx9/navv4/nav_lut_img.c
+@@ -392,3 +392,75 @@ int nav_lut_img_site_ok(void)
+ {
+     return (p_peek32(IP_SITE) == IP_SITE_ORIG) ? 1 : 0;
+ }
++
++/* ---- AVIO apply probe (2026-12-09): READ ONLY, installs nothing -------------
++ *
++ * The AVIO output task (0x83F6FA42 / 0x83F6FB14, channels 0x23 / 0x22) calls
++ * 0x8403D77A(chan, ?, avio) with avio = 0x86357328.  That path reads
++ * avio+0x13c (kind) and avio+0x140 (idx), then calls
++ * 0x8403EE68(kind, idx, ...) -> 0x8405056C(kind, idx) -> 0x8403E990(image+0x14E4),
++ * which is the LUT apply.  So the LUT is applied on every AVIO output; the
++ * builder only refreshes the image on event 0x304.
++ *
++ * This probe answers the one question the 12-09 flights could not: which
++ * (kind, idx) does AVIO actually use, and what is that image's mode/signature?
++ * It installs no hook, writes no byte, and runs once per payload.
++ */
++#define AVIO_STRUCT 0x86357328u
++/* 0x8403E042 does `ldrd r1,r2,[avio+0x13c]` and calls
++ * 0x8403EE68(r0=channel, r1=[avio+0x13c], r2=[avio+0x140], r3=1).
++ * 0x8403EE68 passes r1 to 0x8405056C as its idx; r0 is the AVIO channel
++ * (0x22/0x23), which falls into the lookup's kind>=9 branch and therefore
++ * uses the kind=1 image base.  So the active image is
++ * 0x8405056C(1, [avio+0x13c]); [avio+0x140] is a second field (aux).
++ *
++ * Before applying anything, 0x8403EE68 checks table[idx] at 0x86357f08
++ * (8 x u32).  table[idx] == 0 takes the lightweight 0x8403EEA0 path and
++ * never calls 0x8403E990 (the LUT apply).  table2 at 0x86357f28 (8 x u16)
++ * is the companion state table.  Read both so the log shows which slot is
++ * actually active.
++ */
++#define AVIO_IDX  (AVIO_STRUCT + 0x13Cu)
++#define AVIO_AUX  (AVIO_STRUCT + 0x140u)
++#define AVIO_TAB  0x86357f08u
++#define AVIO_TAB2 0x86357f28u
++#define AVIO_SLOTS 8u
++
++static u32 g_av_idx, g_av_aux, g_av_img, g_av_mode, g_av_sig0, g_av_sig1;
++static u32 g_av_tab[AVIO_SLOTS], g_av_tab2[AVIO_SLOTS];
++static u32 g_av_done;
++
++void nav_lut_avio_probe(void)
++{
++    u32 idx, img, i;
++
++    if (g_av_done) return;
++    g_av_done = 1u;
++
++    if (AVIO_IDX < 0x80000000u || AVIO_IDX >= 0x88000000u) return;
++
++    idx = p_peek32(AVIO_IDX);
++    g_av_idx = idx;
++    g_av_aux = p_peek32(AVIO_AUX);
++    for (i = 0; i < AVIO_SLOTS; i++) {
++        g_av_tab[i]  = p_peek32(AVIO_TAB + i * 4u);
++        g_av_tab2[i] = p_peek32(AVIO_TAB2 + i * 2u) & 0xFFFFu;
++    }
++    if (idx >= LUT_IMG_SLOTS) return;
++
++    img = ((u32 (*)(u32, u32))(IP_LOOKUP | 1u))(1u, idx);
++    g_av_img = img;
++    if (!img) return;
++    g_av_mode = p_peek32(img + LUT_SEC + 0x08u);
++    g_av_sig0 = p_peek32(img + LUT_SEC + LUT_SIG);
++    g_av_sig1 = p_peek32(img + LUT_SEC + LUT_SIG + 4u);
++}
++
++u32 nav_lut_av_idx(void)  { return g_av_idx; }
++u32 nav_lut_av_aux(void)  { return g_av_aux; }
++u32 nav_lut_av_img(void)  { return g_av_img; }
++u32 nav_lut_av_mode(void) { return g_av_mode; }
++u32 nav_lut_av_sig0(void) { return g_av_sig0; }
++u32 nav_lut_av_sig1(void) { return g_av_sig1; }
++u32 nav_lut_av_tab(int i)  { return (i >= 0 && i < (int)AVIO_SLOTS) ? g_av_tab[i] : 0u; }
++u32 nav_lut_av_tab2(int i) { return (i >= 0 && i < (int)AVIO_SLOTS) ? g_av_tab2[i] : 0u; }
+diff --git a/port/gx9/navv4/navanav.c b/port/gx9/navv4/navanav.c
+index 6f50869..219079e 100644
+--- a/port/gx9/navv4/navanav.c
++++ b/port/gx9/navv4/navanav.c
+@@ -361,6 +361,9 @@ typedef struct {
+     /* navv6 LUT: 1 = hook the IP builder and apply the selected table (LUT=1); 0 installs
+      * nothing, so the payload behaves exactly as before this feature. */
+     u32 lut, lutkeep, lutidx;
++    /* navv6 AVIO probe: 1 = read avio+0x13c/+0x140 and the image's mode/signature
++     * once, then log it.  Installs no hook and writes no byte. */
++    u32 avprobe;
+ } cfg_t;
+ 
+ static hstate st;
+@@ -1338,6 +1341,18 @@ static void log_emit(u32 final)
+     sb_s(&s, " lutwr="); sb_d(&s, nav_lut_img_writes());
+     sb_s(&s, " lutrb=0x"); sb_x8(&s, nav_lut_img_mode_rb());
+     sb_s(&s, " lutfind="); sb_d(&s, nav_lut_img_idx_found());
++    /* navv6 AVIO probe: what AVIO actually uses (kind/idx), and the image's mode/signature. */
++    sb_s(&s, " avprobe="); sb_d(&s, cfg.avprobe);
++    sb_s(&s, " avid="); sb_d(&s, nav_lut_av_idx());
++    sb_s(&s, " avaux="); sb_d(&s, nav_lut_av_aux());
++    sb_s(&s, " avtab=");
++    for (i = 0; i < 8u; i++) { if (i) sb_s(&s, "/"); sb_x8(&s, nav_lut_av_tab((int)i)); }
++    sb_s(&s, " avtab2=");
++    for (i = 0; i < 8u; i++) { if (i) sb_s(&s, "/"); sb_x8(&s, nav_lut_av_tab2((int)i)); }
++    sb_s(&s, " avimg=0x"); sb_x8(&s, nav_lut_av_img());
++    sb_s(&s, " avmode=0x"); sb_x8(&s, nav_lut_av_mode());
++    sb_s(&s, " avsig=0x"); sb_x8(&s, nav_lut_av_sig0());
++    sb_s(&s, "/0x"); sb_x8(&s, nav_lut_av_sig1());
+     /* navv6: the image lookup's own counters -- the real answer to "does IP ask the CPU at all" */
+     sb_s(&s, " lutlk="); sb_d(&s, nav_lut_lk_count());
+     sb_s(&s, " lutlk0="); sb_d(&s, nav_lut_lk_kind0());
+@@ -1479,6 +1494,7 @@ static void cfg_default(void)
+     /* navv6: which kind=1 register-image slot the table goes into (0x0739D888 + idx*0x210C),
+      * swept from the card so one flight can try several slots without a rebuild. */
+     cfg.lutidx = 0u;
++    cfg.avprobe = 0u;                /* navv6: read-only AVIO probe is opt-in */
+ }
+ 
+ static u32 cfg_num(const char *buf, u32 i, u32 k, u32 lo, u32 hi, u32 *out)
+@@ -1560,6 +1576,8 @@ static int cfg_parse(int n)
+             if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.lutkeep)) { cfg.keys++; got = 1; }
+         } else if ((k = key_match(cfgbuf, i, "LUT")) != 0) {
+             if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.lut)) { cfg.keys++; got = 1; }
++        } else if ((k = key_match(cfgbuf, i, "AVPROBE")) != 0) {
++            if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.avprobe)) { cfg.keys++; got = 1; }
+         } else if ((k = key_match(cfgbuf, i, "SWALLOW")) != 0) {
+             if (cfg_num(cfgbuf, i, k, 0u, 3u, &cfg.kswallow)) { cfg.keys++; got = 1; }
+         } else if ((k = key_match(cfgbuf, i, "AWAYMAX")) != 0) {
+@@ -1733,6 +1751,9 @@ int entry(u32 status)
+          * lookup's calls and (kind, idx) pairs; it touches no image. */
+         st.lutst = (u32)nav_lut_lookup_install();
+     }
++    /* navv6 AVIO probe: read-only, no hook, no write.  Runs once, after the LUT
++     * install block, so AVPROBE=1 with LUT=0 installs nothing at all. */
++    if (cfg.avprobe) nav_lut_avio_probe();
+ 
+     /* 4) the record may have changed while we settled/probed/armed: re-read it now that the
+      *    exchange is frozen, so the buffer we paint is the buffer being scanned. */
+diff --git a/port/gx9/navv4/v4-edits.patch b/port/gx9/navv4/v4-edits.patch
+index 3c47632..ea1edd1 100644
+--- a/port/gx9/navv4/v4-edits.patch
++++ b/port/gx9/navv4/v4-edits.patch
+@@ -122,7 +122,7 @@
+      u32 patched, orig, stub_len;
+      u32 rec, surf, idx, stride, w, h, front, back;
+      u32 h_exp, composed, h_band;
+-@@ -287,12 +347,29 @@
++@@ -287,12 +347,32 @@
+      /* navv3: the page keys (0 = off, because the GX9's left/right masks are not measured) and the
+       * page the payload opens on (the full-page oracle knob PAGE=, like SEL= and VALn) */
+      u32 key_prev, key_next, page0;
+@@ -140,6 +140,9 @@
+ +    /* navv6 LUT: 1 = hook the IP builder and apply the selected table (LUT=1); 0 installs
+ +     * nothing, so the payload behaves exactly as before this feature. */
+ +    u32 lut, lutkeep, lutidx;
+++    /* navv6 AVIO probe: 1 = read avio+0x13c/+0x140 and the image's mode/signature
+++     * once, then log it.  Installs no hook and writes no byte. */
+++    u32 avprobe;
+  } cfg_t;
+  
+  static hstate st;
+@@ -153,7 +156,7 @@
+  
+  /* read-only probe of the resolved display sites (NOVAUI's list; all reads) */
+  typedef struct { const char *name; u32 addr; } site;
+-@@ -591,13 +668,19 @@
++@@ -591,13 +671,19 @@
+      }
+  }
+  
+@@ -178,7 +181,7 @@
+      if (!changed) return;
+      st.pagesw++;
+      if (st.composed) st.h_exp = compose(st.front, st.stride);
+-@@ -660,20 +743,30 @@
++@@ -660,20 +746,30 @@
+  }
+  
+  /* v2: write the four settings back to a:\NOVAUI.CFG before the hold ends.  One call, no retry:
+@@ -215,7 +218,7 @@
+      nav_mode = MODE_NAV;
+      nav_edit_row = -1;
+  }
+-@@ -701,8 +794,10 @@
++@@ -701,8 +797,10 @@
+   * event, so a card can switch one key off without touching the others.  Order is novanav's: BACK
+   * first (the only release), then the page keys, then UP/DOWN, then SET, then AF/AE (counted,
+   * unused).  BACK in EDIT is a cancel, not a release: the operator asked to undo, not to leave the
+@@ -228,7 +231,7 @@
+  static u32 nav_key(u32 press)
+  {
+      if (cfg.key_back && (press & cfg.key_back)) {
+-@@ -757,12 +852,20 @@
++@@ -757,12 +855,20 @@
+  {
+      const u8 *blob = stub_h_blob;
+      u32 blen = (u32)(stub_h_blob_end - stub_h_blob);
+@@ -251,7 +254,7 @@
+      return 1;
+  }
+  
+-@@ -787,6 +890,68 @@
++@@ -787,6 +893,68 @@
+      st.done = 1u;
+  }
+  
+@@ -320,7 +323,7 @@
+  /* returns 1 = suppress the exchange, 0 = let the funnel run.
+   * Bounded work: record reads + *idxp write + one eglWaitClient + optional fingerprint sample.
+   * No file I/O except the single final log, no sleeping, no allocation, and (unless the operator
+-@@ -795,7 +960,14 @@
++@@ -795,7 +963,14 @@
+  {
+      rec_t r;
+      u32 why;
+@@ -335,7 +338,7 @@
+      why = rec_find(surface, &r);
+      if (why || !idxp) {
+          st.skipped++;
+-@@ -804,6 +976,13 @@
++@@ -804,6 +979,13 @@
+      }
+      if (st.frames == 1u) {                                  /* first call: latch identity */
+          st.rec = r.rec; st.surf = r.surf; st.w = r.w; st.h = r.h;
+@@ -349,7 +352,7 @@
+      }
+      /* The whole point of freezing is that this index never moves: the firmware believes it swapped,
+       * but *idxp is written back with the same value.  Count any deviation instead of silently
+-@@ -813,9 +992,21 @@
++@@ -813,9 +995,21 @@
+      if (st.frames > 1u && r.idx != st.idx) st.idxflip++;
+      st.idx = r.idx; st.stride = r.stride; st.front = r.front; st.back = r.back;
+  
+@@ -372,7 +375,7 @@
+          unhook();
+          log_final();
+          return 0u;
+-@@ -833,6 +1024,8 @@
++@@ -833,6 +1027,8 @@
+              st.keyword = kw;
+              if (press) {
+                  if (nav_key(press)) {                        /* KEY_BACK: novahold's release path */
+@@ -381,7 +384,7 @@
+                      nav_persist();
+                      unhook();
+                      log_final();
+-@@ -1100,7 +1293,67 @@
++@@ -1100,7 +1296,79 @@
+      sb_s(&s, " pages="); sb_d(&s, (u32)ui_page_count());
+      sb_s(&s, " fullpage="); sb_d(&s, st.fullpage);
+      sb_s(&s, " pagesw="); sb_d(&s, st.pagesw);
+@@ -430,6 +433,18 @@
+ +    sb_s(&s, " lutwr="); sb_d(&s, nav_lut_img_writes());
+ +    sb_s(&s, " lutrb=0x"); sb_x8(&s, nav_lut_img_mode_rb());
+ +    sb_s(&s, " lutfind="); sb_d(&s, nav_lut_img_idx_found());
+++    /* navv6 AVIO probe: what AVIO actually uses (kind/idx), and the image's mode/signature. */
+++    sb_s(&s, " avprobe="); sb_d(&s, cfg.avprobe);
+++    sb_s(&s, " avid="); sb_d(&s, nav_lut_av_idx());
+++    sb_s(&s, " avaux="); sb_d(&s, nav_lut_av_aux());
+++    sb_s(&s, " avtab=");
+++    for (i = 0; i < 8u; i++) { if (i) sb_s(&s, "/"); sb_x8(&s, nav_lut_av_tab((int)i)); }
+++    sb_s(&s, " avtab2=");
+++    for (i = 0; i < 8u; i++) { if (i) sb_s(&s, "/"); sb_x8(&s, nav_lut_av_tab2((int)i)); }
+++    sb_s(&s, " avimg=0x"); sb_x8(&s, nav_lut_av_img());
+++    sb_s(&s, " avmode=0x"); sb_x8(&s, nav_lut_av_mode());
+++    sb_s(&s, " avsig=0x"); sb_x8(&s, nav_lut_av_sig0());
+++    sb_s(&s, "/0x"); sb_x8(&s, nav_lut_av_sig1());
+ +    /* navv6: the image lookup's own counters -- the real answer to "does IP ask the CPU at all" */
+ +    sb_s(&s, " lutlk="); sb_d(&s, nav_lut_lk_count());
+ +    sb_s(&s, " lutlk0="); sb_d(&s, nav_lut_lk_kind0());
+@@ -449,7 +464,7 @@
+      sb_s(&s, " keyreads="); sb_d(&s, st.keyreads);
+      sb_s(&s, " redraws="); sb_d(&s, st.redraws);
+      sb_s(&s, " navbands="); sb_d(&s, st.navbands);
+-@@ -1204,6 +1457,28 @@
++@@ -1204,6 +1472,29 @@
+       * so both are OFF (0) by default -- the default payload never leaves page 0.  PAGE= is the start
+       * page (the full-page oracle knob for the tests; 0 = Interface, the navv2 picture). */
+      cfg.key_prev = 0u; cfg.key_next = 0u; cfg.page0 = 0u;
+@@ -475,10 +490,11 @@
+ +    /* navv6: which kind=1 register-image slot the table goes into (0x0739D888 + idx*0x210C),
+ +     * swept from the card so one flight can try several slots without a rebuild. */
+ +    cfg.lutidx = 0u;
+++    cfg.avprobe = 0u;                /* navv6: read-only AVIO probe is opt-in */
+  }
+  
+  static u32 cfg_num(const char *buf, u32 i, u32 k, u32 lo, u32 hi, u32 *out)
+-@@ -1277,6 +1552,24 @@
++@@ -1277,6 +1568,26 @@
+              if (cfg_num(cfgbuf, i, k, 0u, 0xFFFFFFFFu, &cfg.key_next)) { cfg.keys++; got = 1; }
+          } else if ((k = key_match(cfgbuf, i, "PAGE")) != 0) {
+              if (cfg_num(cfgbuf, i, k, 0u, MAX_PAGE, &cfg.page0)) { cfg.keys++; got = 1; }
+@@ -490,6 +506,8 @@
+ +            if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.lutkeep)) { cfg.keys++; got = 1; }
+ +        } else if ((k = key_match(cfgbuf, i, "LUT")) != 0) {
+ +            if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.lut)) { cfg.keys++; got = 1; }
+++        } else if ((k = key_match(cfgbuf, i, "AVPROBE")) != 0) {
+++            if (cfg_num(cfgbuf, i, k, 0u, 1u, &cfg.avprobe)) { cfg.keys++; got = 1; }
+ +        } else if ((k = key_match(cfgbuf, i, "SWALLOW")) != 0) {
+ +            if (cfg_num(cfgbuf, i, k, 0u, 3u, &cfg.kswallow)) { cfg.keys++; got = 1; }
+ +        } else if ((k = key_match(cfgbuf, i, "AWAYMAX")) != 0) {
+@@ -503,7 +521,7 @@
+          } else if ((k = key_match(cfgbuf, i, "SEL")) != 0) {
+              if (cfg_num(cfgbuf, i, k, 0u, MAX_SEL, &cfg.sel0)) { cfg.keys++; got = 1; }
+          } else if ((k = key_match(cfgbuf, i, "VAL0")) != 0) {
+-@@ -1342,16 +1635,21 @@
++@@ -1342,16 +1653,21 @@
+      if (cfg.val1 < (u32)ui_value_count(1)) ui_value_set(1, (int)cfg.val1);
+      if (cfg.val2 < (u32)ui_value_count(2)) ui_value_set(2, (int)cfg.val2);
+      if (cfg.val3 < (u32)ui_value_count(3)) ui_value_set(3, (int)cfg.val3);
+@@ -529,7 +547,7 @@
+      }
+      /* navv3 A: PAGE= opens on another page.  It is the full-page oracle knob of the tests (like SEL=
+       * and VALn) and it runs AFTER page 0's values, because those four rows are the persistent
+-@@ -1403,11 +1701,46 @@
++@@ -1403,11 +1719,49 @@
+      st.rr = cfg.rerender;
+      st.verdict = V_HOOKED;                                    /* any concurrent release log is right */
+  
+@@ -565,6 +583,9 @@
+ +         * lookup's calls and (kind, idx) pairs; it touches no image. */
+ +        st.lutst = (u32)nav_lut_lookup_install();
+ +    }
+++    /* navv6 AVIO probe: read-only, no hook, no write.  Runs once, after the LUT
+++     * install block, so AVPROBE=1 with LUT=0 installs nothing at all. */
+++    if (cfg.avprobe) nav_lut_avio_probe();
+ +
+      /* 4) the record may have changed while we settled/probed/armed: re-read it now that the
+       *    exchange is frozen, so the buffer we paint is the buffer being scanned. */
+@@ -576,7 +597,7 @@
+              unhook();                                         /* fail closed: give the site back */
+              wipe_stub();
+              st.why = why;
+-@@ -1422,6 +1755,8 @@
++@@ -1422,6 +1776,8 @@
+          if (cfg.draw) {
+              pix = front_looks_like_pixels(r.front, r.stride);
+              if (pix) {
