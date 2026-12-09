@@ -82,3 +82,11 @@ out/collab-*.md
 # ---- 会话临时分析脚本（不入库）----
 tmp/
 out/keyswallow/
+
+# dispatch scratch (exploration copies, not deliverables)
+p2/a/
+p2/b/
+p2/copy/
+p2/*.o
+p2/*.diff
+p2/b2_probe.py

@@ -4,7 +4,7 @@
 > 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
 > 因此这些改动只存在于本地副本与这里。
 
-## 四个补丁（按顺序应用）
+## 七个补丁（按顺序应用）
 
 | 补丁 | 内容 | 本地 commit |
 |---|---|---|
@@ -12,6 +12,9 @@
 | `0002-feat-navv5-pages-SWALLOW-input-isolation-default-off.patch` | navv5：6 页 → **12 页 / 61 行 / 473 值**；`SWALLOW=0..3` 输入隔离（默认 0）；camset 骨架；测试与门禁 | `d018718` |
 | `0003-camset-record-the-3-located-camera-row-writers-all-u.patch` | camset 候选表（Metering / Focus / Quality，全部 `verified=0`） | `3dc3969` |
 | `0004-p1-add-the-p_code_patch-port-cp_patch-camset-round-6.patch` | `p_code_patch` 移植（入口名 `cp_patch`）+ camset 第六轮表 | `f19ea05` |
+| `0005-feat-GX9-trim-drop-the-pages-the-GX9-already-has.patch` | **GX9 裁剪**：删 Exposure/Focus 两页与 GX9 原生已有的行 → **10 页 / 46 行 / 416 值**；`v4-edits.patch` 重算 | `aa4b31d` |
+| `0006-fix-touch-site-signature-the-bl-bearing-word-is-not-an.patch` | **触摸签名修复**：改用入口+邻接+身份字扫描（`0x0102EBA9`），`SIG3` 只进日志；加只读 32 字节探针与 `kswtsig/kswt0..7` | `1b601a9` |
+| `0007-feat-navv4-AWAY-1-keeps-the-hook-installed-and-hidden.patch` | **`AWAY=1` 常驻**：到期不 unhook 而隐藏，`AWAYKEY` 唤起、`AWAYMAX` 兜底；默认 0 行为不变 | `6d18f51` |
 
 `build_navv4_local.sh` 是本地构建脚本（相对上游 `build_navv4.sh` 的差异）：
 

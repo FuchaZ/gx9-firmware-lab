@@ -44,7 +44,7 @@
 | 三键路径 | ✅ 真冷启动可用（真机实测）；待机唤醒不触发 |
 | 黑屏救回 | ✅ `PLAYBACK + Q.MENU` + 插卡（真机验证） |
 | 新卡加载点 `0x8407D030` | ⚠️ 离线包已造 + 审计通过，**真机未刷** |
-| NOVA 移植（卡载荷） | ✅ **v5 十二页真机跑通**（2026-12-09）；`SWALLOW=3` 输入隔离待真机 |
+| NOVA 移植（卡载荷） | ✅ 十二页真机跑通；**GX9 裁剪版十页**（210,940 B）待真机；按键隔离已真机，触摸签名已修待验证 |
 
 ### 2.1 NOVA 菜单（卡载荷路线，2026-12-09）
 
@@ -57,15 +57,19 @@
 | `NOVANAV-EDIT` 199,236 B `104b0b9a…` | 1 / 4 / 76 | ✅ 真机（单页编辑） |
 | `NAVV3` 204,448 B `d8b45b77…` | 4 / 17 / 76 | ✅ **真机四页跑通**（界面/图像质量/曝光/对焦） |
 | `NAVV4` 207,472 B `ee57f176…` | 6 / 28 / 121 | ✅ 离线基线（作者记录） |
-| **`NAVV5` 211,692 B `e4cef720…`** | **12 / 61 / 473** | ✅ **真机十二页跑通**（2026-12-09，`SWALLOW=0`）：翻页 19 次到页 9、编辑 7 次、`verdict=HOOKED-THEN-RELEASED why=0`；离线门禁 392/406/38/482/161/124 全 0 失败。`SWALLOW=3` 待真机 |
+| `NAVV5` 211,692 B `e4cef720…` | 12 / 61 / 473 | ✅ **真机十二页跑通**（2026-12-09，`SWALLOW=0`）：翻页 19 次到页 9、编辑 7 次、`verdict=HOOKED-THEN-RELEASED why=0` |
+| **`NAVV5-trim` 210,940 B `cf9cecf8…`** | **10 / 46 / 416** | 🚧 **GX9 裁剪版**（删掉 GX9 原生已有的 2 页 + 若干行）+ 触摸签名修复；离线门禁全绿（keyswallow 29/29、verify_touch_sig V1..V5b、check 392 / edit+pages 全过），**待真机** |
 
-> `NAVV5` = navv4 + 新增 6 页（Looks / Tone tuner / Colour mixer / Hue per colour / Tools / About）
-> + `SWALLOW=0..3` 输入隔离（默认 **0**，不开时与 navv4 逐字节一致）+ `cp_patch` 代码写入原语。
+> `NAVV5` = navv4 + 新增 6 页 + `SWALLOW=0..3` 输入隔离 + `cp_patch` 代码写入原语。
+> **`NAVV5-trim`** 在此基础上按 GX9 原生菜单（`out/gx9_allmenu.xml`，menu model 2.0）裁剪：
+> 删 Exposure / Focus 两页（GX9 原生就有）、Image Quality 只剩 Texture、Overlays 去掉 Frame guide、
+> Looks 去掉 Cinelike D/V 与 L.Monochrome D 两个开关（GX9 Photo Style 原生值）。
 > 改动以补丁集形式保存在 [`patches/gx9-nova-menu/`](patches/gx9-nova-menu/README.md)（基线 `18e93af`）。
 
 **怎么用**：卡根放 `GX9LDR.BIN` + `NOVALANG.BIN` + `NOVAHOLD.CFG`；取景时热插卡（或开机前插卡），
 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、`Fn2` 或 `AF/AE LOCK` 退出。
-菜单只保持 60 秒（`HOLD=60000`，上限不可再高）；退出后要拔插一次才会再次触发。
+菜单默认只保持 60 秒（`HOLD=60000`，上限不可再高）；退出后要拔插一次才会再次触发。
+`AWAY=1` 可改为常驻（到期隐藏、按 `AWAYKEY` 唤起，`AWAYMAX` 兜底退出）；默认 `AWAY=0` 行为逐字节不变，**未真机**。
 
 **已知限制（重要）**：
 1. **串键 / 串触摸**：默认 `SWALLOW=0`，相机仍消费按键与触摸（↓ 可能打开自拍/驱动模式、点屏会改对焦区域）。
@@ -76,12 +80,12 @@
    边界：只静音“矩阵键/触摸 → 相机 GUI”的事件发布（`msg 0xE8001` / `0xE8410`），
    **不涉及电源拨杆、快门释放、镜头/存储/USB**——电源开关走独立电源管理域（`0x841FE7AC`/`0x841FE82A`，`0xFF0B001C` bit30/31），
    不读 `0x062191A8`、不调用 `0x041B4EE4`；菜单退出或 60 秒超时即写回原字节。
-2. **值写相机仍未接通**：设置块 `0x03EAF000` / 0x664 B 已定案，12 个相机行里 3 行有可直接调用的 setter
-   （Metering `0x04016008`、Focus Mode `0x040265CC`、Picture Quality `0x04026C78`，均中高置信），
-   4 行仅猜测、4 行未定位；`nav_camset.c` 全部 `verified=0`，在真机单字段 diff 前不会写。
-3. 页面 1–5 的「值」目前只改显示，不写相机设置。
-4. `NAVV5` 已真机十二页跑通（`SWALLOW=0`，2026-12-09）；`SWALLOW=3` 尚未真机，建议单独一轮试，
-   异常时按 `Fn2` 退出或断电（RAM 载荷可逆）。
+2. **值写相机仍未接通**：设置块 `0x03EAF000` / 0x664 B 已定案；真机只能靠 `DSC→SD` 导出的 GX9U 做前后 diff
+   （service mode 下设置结构未初始化、`0x85E50C00` 之后未映射，三份读法已降级为可选）。
+   3 轮单字段流程（Metering `0x0F070` → Focus Mode `0x0F1D0` → Picture Quality `0x0F067`，含往返确认）
+   见 `out-dispatch-camset-2.md`；`nav_cs_write()` 在 diff 定案前不会写。
+3. 相机页（Image Quality / Video / Overlays）的「值」目前只改显示，不写相机设置。
+4. `NAVV5-trim` 未真机；`SWALLOW=3` 已真机（按键隔离成功），触摸签名已按“稳定判定 + 身份字扫描”修好待验证。
 5. 干净克隆无法直接构建：上游缺 4 个链接脚本、字体未入库；本地重建与一键命令见
    [`patches/gx9-nova-menu/README.md`](patches/gx9-nova-menu/README.md) 与上游 `BUILD-LOCAL.md`。
 
