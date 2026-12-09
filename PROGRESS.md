@@ -382,7 +382,9 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 输入 RGB(180,90,40)：卡上表输出约 `(74,132,201)` 蓝；修正表约 `(199,95,14)` 暖橙 | 离线查表 |
 | 旧测试没拦住：`gx9_cube_test.py` 只测 NOVA `cube.c/lut3d.c`，不经过该脚本；恒等表对 Cb/Cr 交换对称 | 代码路径 |
 
-**修复**：交换两行，重生成 `NOVALUTS.BIN`；加非对称色度断言。详见
+**修复（已完成，2026-12-09 深夜）**：交换两行，重生成 `NOVALUTS.BIN`（新表 33,188 B /
+`cef15d2a…`）；`tools/test_novaluts_cbcr.py` PASS（暖/冷/中性节点）；2B3b 卡包与 F: 已换新表。
+真机颜色复验待做。详见
 [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
 ### 1.21 navv10 / navv11 调研结论（2026-12-09 深夜）
@@ -531,7 +533,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 |---|---|
 | `GX9LDR.BIN` | 222,448 B / `9f20d762…`（与 2B3 同 payload） |
 | `NOVALANG.BIN` | 53,360 B / `72400a95…` |
-| `NOVALUTS.BIN` | 33,188 B / `1d971974…` |
+| `NOVALUTS.BIN` | 33,188 B / `cef15d2a…`（2026-12-09 深夜换成 Cb/Cr 修正表） |
 | `NOVAUI.CFG` | `LUT_IDX=3` |
 | `NOVAHOLD.CFG` | **无注释短版**（280 B，25 key）：`LUTAPPLY=2 / LUTKEEP=1 / LUTSEL=3 / LUT=0 / LUTWRITE=0 / AVPROBE=0 / SWALLOW=3` |
 

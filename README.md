@@ -66,7 +66,8 @@
 - **证据**：15 个源 `.cube` 跑脚本的输出与卡上 `NOVALUTS.BIN` 逐字节相同；修正两行后恰为现表的色度轴转置。
 - **数值**：输入 RGB(180,90,40)，卡上表输出约 `(74,132,201)` 蓝；修正表约 `(199,95,14)` 暖橙。
 - **影响**：F2B2 的 `PANA4258`、2B3b 的 `PANA4261` 蓝桌都是这张错表；**apply 路径本身成功**。
-- **修复**：交换两行、重生成 `NOVALUTS.BIN`；加非对称色度断言。详见
+- **修复（已完成）**：交换两行、重生成 `NOVALUTS.BIN`（新表 `cef15d2a…`）；回归测试
+  `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表。真机颜色复验待做。详见
   [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
 #### 2.2.3 2B3b 结果更正
