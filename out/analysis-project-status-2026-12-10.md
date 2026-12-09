@@ -65,8 +65,8 @@ v8 载荷 **223,348 B / `6beb341f…`**，卡包 `out/card-away3/`，日志
 
 ## 5. 关键提交/证据
 
-- 菜单源码（本地分支 `f2b-lut-apply-hook`）：`f047e30` SMP 修复；v6 `96fa6fc5…`。
-  后续 AWAY v7/v8 改动未提交到上游（本地工作树）。
+- 菜单源码（本地分支 `f2b-lut-apply-hook`）：`f047e30` SMP 修复、`eeb7c03` AWAY v7/v8；
+  v6 `96fa6fc5…`、v8 `6beb341f…`。均未推上游。
 - 本项目：`806731b`（SMP 文档）、`b2b9998`（AWAY 复盘）、`2f500f9`/`10b1ebe`（菜单+LUT 证据）。
 - 日志：`out/hwlogs/20261209/MENU-LUT-OK-42da7011.NOVAHOLD.LOG`、
   `out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG`。
