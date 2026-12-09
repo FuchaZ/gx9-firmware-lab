@@ -79,6 +79,9 @@ out/collab-*.md
 *.orig
 *.rej
 
+# 检查用相机原图（单张 9 MB；小尺寸证据图在 out/hwlogs/ 下入库）
+out/inspect/
+
 # ---- 会话临时分析脚本（不入库）----
 tmp/
 out/keyswallow/
