@@ -280,6 +280,22 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 | LUT builder | `0x841BA9EC` | 字段基址 `r4 = r0 + 0xd8`（**不是 `r0+4`**） |
 | **GX80 的真正对应物** | **`0x8405056C(kind, idx)`** | GX80 的 `ip_tramp` hook 的是 `bl 0xf7024`（**取 image 指针**，每次取都生效）；GX9 的等价函数是 `0x8405056C`。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"是**错的**：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC` |
 | LUT 目标 kind | `kind=0 → 0x0738D028`(8 槽) / `kind=1 → 0x0739D888`(164 槽) | `lut3d.h`：**unit 0 = live view**、unit 1 = stills；之前一直写 kind=1，可能写错了目标 |
+
+> **⛔ 2026-12-09 结论：LUT 图像应用已停止尝试，不要再碰这三个点。**
+>
+> | # | 做法 | 真机结果 |
+> |---|---|---|
+> | 1 | hook `0x841BAFC0`（builder）| `lutcalls=0`，菜单期间从不触发 |
+> | 2 | 直写 kind=1 image 槽 | 8 个槽全读到垃圾 `0xFF57ECE1`，`lutfind=0xFFFFFFFF` |
+> | 3a | hook `0x8405056C`，trampoline 调 C | **读卡结束后相机自己关机** |
+> | 3b | 同上，trampoline 纯汇编计数 | **读卡过程中死机**（拔电池恢复）|
+>
+> 3a/3b 是分层实验：纯汇编版不调 C、不建栈，仍然死机 → `0x8405056C` 的入口替换本身
+> 就会破坏相机（它是多任务/中断共用的取缓冲函数）。中继桩 `0x84758000` 也只在 service
+> mode 验证过可写。
+>
+> **保留**：LUT 页（11 页菜单的一部分）可浏览、可选、可存 `NOVAUI.CFG`，**不作用于画面**。
+> **不要再**对 `0x8405056C` / `0x841BAFC0` / image 槽做写入或挂钩。
 | **image 取法** | **`0x8405056C(1, idx)`** | `idx = [[struct+0xd8]+0x2e8]`；`kind=1 → 0x0739D888 + idx*0x210C`（stride **= image 大小**，`2026-12-06` 复核） |
 | LUT section 清零 | `0x8403EB42` | `movw r2,#0x14e4` / `str r0,[r1,r2]` / `bx lr` |
 | **LUT section 结束** | **`0x2104`** | `= 0x14E4 + 0xC20`，固件用 `movw #0x2104` 收尾（**布局决定性证据**） |
