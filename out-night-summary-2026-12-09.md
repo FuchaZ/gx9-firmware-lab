@@ -35,8 +35,15 @@
   - 触摸构造器 `0x041F8A8A → movs r0,#0; bx lr`（“无新事件”）
   - CFG `SWALLOW=0..3`，默认 0 = 一个字节都不写；
 - 离线：`test_keyswallow` 29/0；沙箱整包链接成功；
+- **真机（2026-12-09，`SWALLOW=3`）**：按键发布者 patch **成功**（`kswinst=1`），矩阵键串键消失；
+  触摸构造器 `0x041F8A8A` **签名不匹配**（`kswst=0x43` = `KSW_WHY_TOUCH_SIG`），触摸仍生效，
+  点屏仍会唤起对焦区域框。`kswq=1`、`kswl=0`，按键静音干净恢复。
+  日志：`out/hwlogs/20261209/NAVV5-12pages-SW3.NOVAHOLD.LOG`。
 - 完整贴上游的 P-1（touch tramp）已验证 tramp 16 B / B.W 可达 / unicorn 9/9 / 槽位所有权 9/9，
   **阻塞**：`p_code_patch` 在 navv4 是空实现；`menu_touch` 未移植（坐标投递无消费者）。
+- **触摸未隔离的两个可能**：(a) 本机 `0x041F8A8A` 处字节与分析镜像 `GX9U` 不同（固件版本差异），
+  需真机 dump 后修正签名；(b) 对焦区域框不走 `msg 0xE8410`，而是触摸坐标被 AF 任务直接消费，
+  只 patch 构造器也挡不住——两种都要先拿真机字节/调用链证据。
 
 ### C · 值写进相机 —— 🚧 地址与结构已定案，仍差“行 → setter”表
 

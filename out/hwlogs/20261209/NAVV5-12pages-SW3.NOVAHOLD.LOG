@@ -1,0 +1,20 @@
+NOVA-GX9 NOVANAV-EDIT v1 gxld=0x00033AEC when=final verdict=HOOKED-THEN-RELEASED why=0x00000000 cfg=18 cfgfile=1 site=0x0480A442 slot=0x03E9F098 stub=48 cleaned=1
+rec=0x07F98198 surf=0x0977A200 idx=0 idxflips=0 w=1280 h=720 stride=5120 front=0x09A2C800 back=0x09DB0800 mfb=0x09DB0800/0x09A2C800
+frames=769 suppressed=768 passed=1 skip=0 eglw=768 rerenders=0 intact=96/96 repairs=0 rep_bands=0 composed=1 panelw=864 waited=0 held_ms=39199 band0=0x9BE522A7
+ui=About rows=1 sel=0 tw=696
+nav keyaddr=0x062191A8 keybad=0 keys=63 sel=0 fullsel=0 fullval=0 page=11 pages=12 fullpage=11 pagesw=27 pageblocked=4 scrolls=8 osdreq=0 osdoff=0 osdarm=0 osdst=0 osd0=0x00000000 kswreq=3 kswinst=1 kswst=67 kswq=1 kswm=0x00000000 kswl=0x00000000 keyreads=769 redraws=13 navbands=62 mode=NAV val=0 edits=2 editbands=18 m_up=0x00000008 m_down=0x00000010 m_set=0x00001000 m_back=0x00000480 m_afae=0x00000400 m_prev=0x00000040 m_next=0x00000020
+bands=10 h0=9BE522A7 h1=84482AEA h2=56704AAD h3=124E2BFC h4=7761A2FB h5=ACEC25B0 h6=ACEC25B0 h7=ACEC25B0 h8=85075B1F h9=9AF5DCA8
+probe=1 n=60 flips=4 dAB=0
+PL0 out=0 sel=6 addr=0x19A2C800 sq=0x00000050 w=864 h=480
+PL1 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+PL2 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+PL3 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+P SWAP=0xB5704A40,0x460C3A14
+P VISSITE=0xFB1FF013,0x4005F80B
+P VISFN=0xB0CEB510,0x21984604
+P LOCKA=0x460DB570,0x21C0F44F
+P LOCKR=0xF44FB5F8,0x680D22C0
+P EGLW=0xF243B570,0xF7FE0500
+P PLANE=0x4FF0E92D,0x4604B0B5
+P DCACHE=0xE92D4030,0xE24DD00C
+P UITASK=0xFC2FF2AD,0xD03D1C81
