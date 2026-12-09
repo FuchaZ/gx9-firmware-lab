@@ -134,7 +134,7 @@ mov    sl, r0                              ; 返回值 = 事件码
 ## 6. 复现命令
 
 ```bash
-cd "D:/1Agents/LUMIX/未命名项目"
+cd "<项目根>"
 
 # 1) 四条锚点（脚本在 $TMPDIR，随会话删除；命令逻辑见 §1）
 #    program 基址 0x83E80000, postboot1 基址 0x847F0000

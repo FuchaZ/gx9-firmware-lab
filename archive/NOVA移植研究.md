@@ -337,7 +337,7 @@ python usb/gx9_usb_read.py --read 0x80000000 65536
 | GX9 官方固件包 `GX9__V15.bin` | ❌ **没有** | 自己造包的唯一合法底本 |
 | 上游 `lumix-firmware-research` 仓库 | ❌ **没有** | `porting-to-other-models.md` 方法论 |
 | loader3 / zboot 的 dump | ❌ **没有** | **砖后恢复能力（最关键）** |
-| `E:\QQ A下载\DC-GX9使用说明书sch(1).pdf` | ⚠️ **有，但不是要的东西** | 见 6.2 |
+| `<本地路径>/QQ A下载\DC-GX9使用说明书sch(1).pdf` | ⚠️ **有，但不是要的东西** | 见 6.2 |
 
 ### 6.2 那份 `DC-GX9使用说明书` 是什么（已核查，别再用它找恢复方案）
 

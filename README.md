@@ -37,7 +37,7 @@
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
 | 新卡加载点 `0x8407D030` | ⚠️ | 离线包 + 审计通过，未刷 |
 
-**当前卡**：v4 载荷 `42da7011…`（222,976 B），菜单 + LUT，GR-HI 单表；F: 为干净开发卡。
+**当前卡**：v4 载荷 `42da7011…`（222,976 B），菜单 + LUT，GR-HI 单表；<SD卡> 为干净开发卡。
 **完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) · [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ---
@@ -71,7 +71,6 @@
 - **唯一可靠救回**：拔电池 ≥ 2 分钟 → 卡根放回滚包 → **先插卡** → 按住
   `PLAYBACK + Q.MENU` → 上电 → 进回放模式 → 更新确认。
 - **三键在事故态无效**：键扫描任务没有启动，不要指望三键兜底。
-- ⛔ **永远不要刷 `GX9_auto.bin` v6**（sha256 `8f737048…`）。
 - ⛔ 不要 hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽；旧路径已被真机否决，
   详见 [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md)。
 - 卡载荷只改 RAM；异常时拔卡/拔电池。`LUTKEEP=1`、AWAY 钩子需要**拔电池 ≥10 秒**才清除。

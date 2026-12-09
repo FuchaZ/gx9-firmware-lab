@@ -25,7 +25,7 @@
 | 项 | 值 |
 |---|---|
 | 载荷 | **223,260 B / `96fa6fc53ac6d8612f53c9bfaa59dbdb706e2708093052127d91989fa95ad820`** |
-| 卡包 | `out/card-smp1/`，已写入 F: |
+| 卡包 | `out/card-smp1/`，已写入 <SD卡> |
 | CFG | v4 已知正常配置：`LUTAPPLY=2 / LUTKEEP=1 / LUTSEL=1`（GR-HI 单表），无 AWAY |
 | 预期 | 行为与 v4 一致：菜单出现、LUT 页可选、Fn2 正常退出；反复插卡/开关机不崩 |
 

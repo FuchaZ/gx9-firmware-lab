@@ -52,7 +52,7 @@ powershell -NoProfile -Command "Get-PnpDevice -PresentOnly | Where-Object {\$_.I
 ### 第 3 步：先跑 probe（只读 5 个点，每个 1 KiB）
 
 ```bash
-cd "D:/1Agents/LUMIX/未命名项目"
+cd "<项目根>"
 python usb/gx9_loader_probe.py probe
 ```
 

@@ -404,7 +404,7 @@ clean_only(0x84762000, 96)        ; 日志刷出
 ### 10.1 离线（本轮，全部可跑）
 
 ```bash
-cd "D:/1Agents/LUMIX/未命名项目"
+cd "<项目根>"
 
 # 1) 不依赖工具链的静态断言：站点字节、bl 编码往返、唯一性、字面量
 python tools/gx9_swapprobe_build.py static

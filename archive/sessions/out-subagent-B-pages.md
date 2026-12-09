@@ -156,7 +156,7 @@
 
 `port/gx9/cjk/lang/zh.txt`：**只追加了 31 条**（`@font F_ROW F_XS` 25 条行标签 + `@font F_LG` 6 条页标题），既有 136 行一字未动（文件 3,820 → 5,375 B）。帮助文字**没有**翻译（页 1..5 的先例也没有），保持英文。
 
-生成（`NOVA_CJK_FONT=D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf`）：
+生成（`NOVA_CJK_FONT=<菜单源码树>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf`）：
 
 ```
 zh  简体中文  partial   76 / 770 strings ( 9%)  block 52608 B

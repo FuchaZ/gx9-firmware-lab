@@ -384,7 +384,7 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 旧测试没拦住：`gx9_cube_test.py` 只测 NOVA `cube.c/lut3d.c`，不经过该脚本；恒等表对 Cb/Cr 交换对称 | 代码路径 |
 
 **修复（已完成，2026-12-09 深夜）**：交换两行，重生成 `NOVALUTS.BIN`（新表 33,188 B /
-`cef15d2a…`）；`tools/test_novaluts_cbcr.py` PASS（暖/冷/中性节点）；2B3b 卡包与 F: 已换新表。
+`cef15d2a…`）；`tools/test_novaluts_cbcr.py` PASS（暖/冷/中性节点）；2B3b 卡包与 <SD卡> 已换新表。
 真机已验证：PANA4263 木桌暖橙、PANA4272 GR-HI 黑白（§1.22/§1.23）。详见
 [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
@@ -448,7 +448,7 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 已知问题 1 | `blank_osd` 清整块 OSD 平面，相机边缘信息（曝光/直方图）在隐藏态消失；隐藏 Fn2 彻底退出后恢复 |
 | 已知问题 2 | 隐藏 Fn2 是完整 `unhook()`，之后 AF/AE 不能再呼出；与“Fn2 退出后仍可呼出”不符 |
 | 正确解 | 常驻按键钩子（上游 NOVA `key_after` 模型）：钩子常驻、菜单开关只改状态；不依赖 AWAY/交换钩子，也不丢相机信息 |
-| F: | 已恢复为 v4 `42da7011…` 已知正常卡；实验卡 `out/card-away1-bad/`、`card-away2/`、`card-away3/` 不要日常用 |
+| <SD卡> | 已恢复为 v4 `42da7011…` 已知正常卡；实验卡 `out/card-away1-bad/`、`card-away2/`、`card-away3/` 不要日常用 |
 
 详见 [`out/analysis-away-summon-2026-12-09.md`](out/analysis-away-summon-2026-12-09.md) 与
 [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
@@ -471,7 +471,7 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 这版**不装 LUT 钩子、不写图像槽**，只读 `avio+0x138`、`0x29C` 源指针、两条备用图像的
 mode/签名与 shadow。判读见卡包 `README.md`。
 
-> ✅ **2026-12-09 16:5x 卡已更新为 Flight 0**：`F:\GX9LDR.BIN` = 218,780 B / `5ec62ebd…`，
+> ✅ **2026-12-09 16:5x 卡已更新为 Flight 0**：`<SD卡>\GX9LDR.BIN` = 218,780 B / `5ec62ebd…`，
 > CFG `LUTWRITE=0 / LUT=0 / AVPROBE=1 / SWALLOW=3`；`NOVALANG.BIN` = 55,200 B / `2a48a366…`。
 > 旧包与旧日志备份在 `out/card-avprobe-backup-086a1c62/`；卡上的旧日志改名为
 > `NOVAHOLD-086a1c62.LOG`。现在可以直接上机测 Flight 0。
@@ -491,7 +491,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 - 构建期修掉一个真 bug：`nav_lut_apply_release()` 以前在**没装钩**时也会按“地址不等于原字”
   写回 `0x403E990`；现在只在本次装过才恢复。
 - 这版**只读**：入口钩记录 `apcalls/apbl/apbw/aplr/apsec/apunit/apmode/apsig`，不写 section。
-- 卡已写入 `F:\`；旧日志保留为 `NOVAHOLD-086a1c62.LOG` 与 `NOVAHOLD-FLIGHT0-5ec62ebd.LOG`。
+- 卡已写入 `<SD卡>\`；旧日志保留为 `NOVAHOLD-086a1c62.LOG` 与 `NOVAHOLD-FLIGHT0-5ec62ebd.LOG`。
 - **2026-12-09 17:53 真机结果**：`apst=0`、`apcalls=269`、`apbl=0/apbw=0/apoth=269`、
   `aplr=0x0403F323`、`apsec=0x0738E50C`、`apunit=0`、`apmode=0`、
   `apsig=0x8527C1F7/0xF35FFF5E`；菜单稳定（`intact=36/36`、`held_ms=13525`）。
@@ -510,7 +510,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 - 卡包：`out/card-ui-proto/`（含 `README.md` / `怎么用.txt`）。
 - 构建：六套门禁 **0 失败**（393/406/38/423/167/124），novahold 三套回归通过。
 - 判据：`uist=0` + `uirecv>0` + `uiself=1`（`uijobs>=1`、`uiq=0`）；`uiwk=` 是唤醒发送的返回值。
-- **F: 现在是 Flight 2B3b；本包没有写入**（旧包保留在 `out/card-ui-proto/`，基于 F2B 前的树，
+- **<SD卡> 现在是 Flight 2B3b；本包没有写入**（旧包保留在 `out/card-ui-proto/`，基于 F2B 前的树，
   缺 SMP 广播 I-cache 同步，**不建议上机**）。UI N1 专用卡见 `out/card-ui-n1/`（用当前 9f20d762 重建）。
 
 ### 2.4 Flight 2B 写入卡（2026-12-09 晚，已测）
@@ -580,7 +580,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
   已解析但未执行。`why=0x16` 是 front buffer 像素守卫；“回放插卡”只是推断。**这次没有测到作者规则**；
   回放蓝是显示层 LUT，JPEG 文件仍是橙色（详见 §1.17）。
 
-### 2.7 Flight 2B3b 卡（2026-12-09 晚，已写 F:，待测）
+### 2.7 Flight 2B3b 卡（2026-12-09 晚，已写 <SD卡>，待测）
 
 | 文件 | 值 |
 |---|---|
@@ -622,10 +622,10 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 | **F0** | **Flight 0（只读）**：读 `avio+0x138`、`[0x863575D0]` 源指针、备用图像 `0x06359748/0x0635B854` 的 mode/签名 | ✅ 卡已备：`out/card-lut-flight0/`（218,780 B `5ec62ebd…`） | 确定 live 路径是 `0xFF` 还是非 `0xFF` |
 | **F1** | **Flight 1（诊断写）**：只写一条路径的 section，`flags=0x07`，读回 mode/sig/`0x85EEE9FC` | F0 | apply 是否接受 section（`avg` 是否非 0） |
 | **F2A** | **Flight 2A（只读入口钩）**：已测（2026-12-09 17:53）：`apst=0`、`apcalls=269`、`aplr=0x0403F323`（dispatcher）、`apsec=0x0738E50C`（kind=0）、`apmode=0` | ✅ 日志：`out/hwlogs/20261209/FLIGHT2A-3349ca0a.NOVAHOLD.LOG` | 已判：实际是 dispatcher + kind=0；`apbl/apbw` 的 0 是分类 bug |
-| **F2B** | **Flight 2B（写入）**：✅ 已测 F:（222,464 B `80352f11…`）：`apcalls=171`、`apwrite=171`、`apwmode=7`、`apwflags=7`、`apsel=1`、`apsec=0x0739AB54`（slot 6）；签名与 shadow 在 byte0 不同，写入路径工作 | ✅ F2B 日志：`out/hwlogs/20261209/FLIGHT2B-80352f11.NOVAHOLD.LOG` | 取景是否出图待确认；`apsel=1` 非 3，`apwrite=apcalls` 说明 hook 需保持安装 |
+| **F2B** | **Flight 2B（写入）**：✅ 已测 <SD卡>（222,464 B `80352f11…`）：`apcalls=171`、`apwrite=171`、`apwmode=7`、`apwflags=7`、`apsel=1`、`apsec=0x0739AB54`（slot 6）；签名与 shadow 在 byte0 不同，写入路径工作 | ✅ F2B 日志：`out/hwlogs/20261209/FLIGHT2B-80352f11.NOVAHOLD.LOG` | 取景是否出图待确认；`apsel=1` 非 3，`apwrite=apcalls` 说明 hook 需保持安装 |
 | **F2B2** | **Flight 2B2（保持钩子 + 显式选表）**：✅ 已测（222,512 B `76bc4bfe…`）：`LUTKEEP=1` 让 apply 钩子在菜单退出后继续写；`LUTSEL=3` 强制 GL200；`apsel=3`、`apwrite=489`、`apwmode=7`、`apsec=0x0739CC60`（slot 7） | ✅ 日志：`out/hwlogs/20261209/FLIGHT2B2-76bc4bfe.NOVAHOLD.LOG` | **预览 + PANA4258.JPG 均出 LUT（已验证文件蓝色）**；PANA4260（F2B3 REFUSE 后）原色；`LUTKEEP=1` 需拔电池 10s 清除 |
 | **F2B3** | **Flight 2B3（作者规则：0x05 + 每次无条件 + unit 0/1）**：✅ 已测（222,448 B `9f20d762…`）：`flags=0x05`、不写 `sec+0`、每次 apply 都写、`apu0/apu1` 计数 | ✅ 日志：`NOVAHOLD-F2B3-REFUSE-9f20d762.LOG` | ❌ 这次 REFUSE（`why=0x16`，回放插卡）+ CFG 截断，`lutapply=0`，未测到规则；回放蓝是显示层，JPEG 文件橙色 |
-| **F2B3b** | **Flight 2B3b（短 CFG 重测）**：✅ 已测（2026-12-09 21:30）：`cfg=25`、`apst=0`、`apsel=3`、`luton=1`；**apply 钩子已装**；菜单 `verdict=REFUSE why=0x16`，未弹；`LUTKEEP=1` 让钩子留在 RAM | ✅ F2B3 日志 + `F:/NOVAHOLD.LOG` | LUT 预览/JPEG 生效（PANA4261 蓝桌）；但蓝是 NOVALUTS 的 Cb/Cr bug；无 `when=final` 的 apcalls/apu0/apu1；**菜单已在 v4 修复，见 §1.23** |
+| **F2B3b** | **Flight 2B3b（短 CFG 重测）**：✅ 已测（2026-12-09 21:30）：`cfg=25`、`apst=0`、`apsel=3`、`luton=1`；**apply 钩子已装**；菜单 `verdict=REFUSE why=0x16`，未弹；`LUTKEEP=1` 让钩子留在 RAM | ✅ F2B3 日志 + `<SD卡>/NOVAHOLD.LOG` | LUT 预览/JPEG 生效（PANA4261 蓝桌）；但蓝是 NOVALUTS 的 Cb/Cr bug；无 `when=final` 的 apcalls/apu0/apu1；**菜单已在 v4 修复，见 §1.23** |
 | **F3** | **Flight 3（直出/回放）**：拍 JPEG、录视频、回放 guard | F2 | JPEG 是否烘进 LUT；回放是否双层 |
 | H5 | 触摸隔离复验、AWAY 常驻、camset diff、P-1、`0x8407D030` | 非 LUT | 见对应报告 |
 

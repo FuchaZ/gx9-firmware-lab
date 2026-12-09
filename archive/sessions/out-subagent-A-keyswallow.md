@@ -345,7 +345,7 @@ clang $CF -fstack-usage -c keyswallow.c -o /d/tmp/ksw/keyswallow.o
 
 ### 5.2 沙箱整包构建 + 链接（不碰 `out/`、不跑 `build_navv4_local.sh`）
 
-脚本：`out/keyswallow/verify_build.sh`（复制源码到 `D:/tmp/ksw/tree`，取 `make_patch.py` 打好的 `navanav.c`，用与 `build_navv4.sh` **相同**的 clang/ld.lld 命令行）：
+脚本：`out/keyswallow/verify_build.sh`（复制源码到 `<本地路径>/tmp/ksw/tree`，取 `make_patch.py` 打好的 `navanav.c`，用与 `build_navv4.sh` **相同**的 clang/ld.lld 命令行）：
 
 ```
 == near stubs:  swap stub 48 B, visibility trampoline 28 B

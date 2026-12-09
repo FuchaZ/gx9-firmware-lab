@@ -5,7 +5,7 @@
 > 相机按 `(iy*9+icb)*9+icr` 查表时，暖橙像素读到的是“蓝色输入”对应的节点，于是木桌变蓝。
 >
 > 状态：**已修复、重生成并真机验证（2026-12-09 22:20）**。新表 33,188 B / `cef15d2a…`；
-> `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表；木桌恢复暖橙，见 §6。
+> `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 <SD卡> 已换新表；木桌恢复暖橙，见 §6。
 
 ---
 
@@ -33,7 +33,7 @@ cr = 128.0 + 32.0 * (icr - 4)
 
 | 项 | 结果 |
 |---|---|
-| 逐字节复现 | 用 `E:/BaiduNetdiskDownload/★精选胶片模拟Lut（基于标准）/` 的 15 个 33³ 源 `.cube` 跑该脚本，15 条记录与 `out/card-lut-flight2b2/NOVALUTS.BIN` **全部逐字节相同** |
+| 逐字节复现 | 用 `<LUT 源目录>/` 的 15 个 33³ 源 `.cube` 跑该脚本，15 条记录与 `out/card-lut-flight2b2/NOVALUTS.BIN` **全部逐字节相同** |
 | 修正后 | 修正两行后，输出恰为卡上表的**色度轴转置**（`fixed == transpose(stored)`，GL200 单独验证） |
 | 正表参考 | 与 `cube2gx3.build_table(clip=True)` 最大差 2 个 6-bit 码；bug 表最大差 39 |
 | 表内签名 | GL200 `t[4][3][5]`（暖输入）实测 `(Y=36,Cb=41,Cr=22)`；`t[4][5][3]`（冷输入）实测 `(Y=36,Cb=17,Cr=43)`——整个色度平面被转置 |
@@ -67,7 +67,7 @@ cr = 128.0 + 32.0 * (icr - 4)
    `analysis-lut-section.md` 的 C 级轴序假设（`a=Y,b=Cr,c=Cb`）。
 
 > 已完成 1–3（2026-12-09 深夜）：`tools/cube2novaluts.py` 已修，`tools/test_novaluts_cbcr.py`
-> PASS，新表 `cef15d2a…` 已写入 2B3b 卡包与 F:。第 4 步真机复验待做。
+> PASS，新表 `cef15d2a…` 已写入 2B3b 卡包与 <SD卡>。第 4 步真机复验待做。
 
 ---
 

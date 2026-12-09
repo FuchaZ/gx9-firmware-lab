@@ -389,7 +389,7 @@ AWAY 态设计必须顺带补一个"每 N 帧校验 FUNNEL 仍是我们的 patch
 |---|---|
 | 分支 | **`feat/away-linger`** |
 | commit | **`9cf4171`** — `feat(navv4): AWAY=1 keeps the hook installed and hidden after HOLD expires` |
-| worktree | `D:/1Agents/LUMIX/未命名项目/tmp/gx9-away`（**不在** `gx9-nova-menu` 主树，B 的工作树未受影响） |
+| worktree | `<项目根>/tmp/gx9-away`（**不在** `gx9-nova-menu` 主树，B 的工作树未受影响） |
 | 基线 | `f19ea05`（HEAD，不含 B 的 GX9 trim） |
 | 改动文件 | `port/gx9/navv4/navanav.c`（+112）、`v4-edits.patch`（+172/−16）、`check_navv4.py`（1 行） |
 

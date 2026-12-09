@@ -49,7 +49,7 @@
 
 ## 4. navv11：navv10 + LUT apply
 
-- 新建 worktree `D:/1Agents/LUMIX/gx9-nova-menu-navv11`，分支 `feat/navv11-lut-apply`，
+- 新建 worktree `<菜单源码树>-navv11`，分支 `feat/navv11-lut-apply`，
   目录 `port/gx9/navv11/`；不改 navv10 本体（它被 `test_navv10_guard.py` 和 README 钉死）。
 - 关键适配：
   - 用 navv10 的 `gx9_code_write*` / `smp_sync`，不要链接 `smp_cache.S`（符号冲突）；

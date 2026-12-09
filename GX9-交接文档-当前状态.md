@@ -97,7 +97,7 @@
 > 完整排查过程（8 次实测 + 反汇编取证）见
 > **[`GX9-变砖诊断与挽回评估.md`](GX9-变砖诊断与挽回评估.md)**。
 >
-> **⛔ 绝对不要刷 v6 那一版**（sha256 `8f737048…`）。
+> **v6 产物已删除（2026-12-10）**；sha256 `8f737048…` 仅作事故记录。
 > 正确路线：先只装 hook、**不读卡**，用 `ST_IMG` 验证 tramp
 > 确实被执行，再把读卡改成「启动完成后的两段式」。
 >
@@ -120,7 +120,7 @@
 | **相机** | ✅ **正常工作，已刷回完全官方 1.5** |
 | flash 里的固件 | **官方 1.5 原样**（`identical_v153` 刷入；公钥官方、三键官方、无自制桩） |
 | 上一版（可回滚） | `GX9_auto_stage1_3key.bin`（项目签名，可再刷） |
-| ⛔ 禁刷 | `GX9_auto.bin` **v6**（sha256 `8f737048…`）—— **永远不要刷** |
+| v6 产物 | 已删除（2026-12-10；sha256 `8f737048…` 仅作事故记录） |
 | ⛔ 已失败 | **全零签名 + 纯官方 program 包**（弹确认但卡 30%，未写入；见 `out/analysis-ecdsa-sigzero-2026-12-08.md`） |
 | 刷写能力 | ✅ 回放模式可用；官方包恢复可刷 |
 | 信任链 | **官方公钥**（官方签名包可刷；项目签名包被拒） |
@@ -263,7 +263,7 @@ EEPROM          ✅ 已回到原始值，本地有完整备份
 | `archive/GX9-交接文档.md` | 历史记录，§3.2 有区域解锁失败的完整记录 |
 
 **环境**：Windows + MSYS2 bash。Python 3.13，已装 `capstone 5.0.7`。
-libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll`（脚本已自动找）。
+libusb 在 `<本机路径>/Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll`（脚本已自动找）。
 
 ---
 

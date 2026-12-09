@@ -371,7 +371,7 @@ raw = [int.from_bytes(machine.read(0x03f191ae, 2), 'little'), 0x183,
 ## 8. 复现命令
 
 > 脚本在**会话临时目录**（不入仓库）。下面给出等价命令；完整源码见 §10 附录。
-> `PROG` 指向 `D:/1Agents/LUMIX/未命名项目/out/fw15/program.bin`。
+> `PROG` 指向 `<项目根>/out/fw15/program.bin`。
 
 ```sh
 # 0) 取上游文档与工具（本地无副本）

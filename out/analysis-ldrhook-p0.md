@@ -120,7 +120,7 @@ bx   r12
 ## 4. 复现命令
 
 ```bash
-cd "D:/1Agents/LUMIX/未命名项目"
+cd "<项目根>"
 
 # 1) 生成 loader（尾调用原函数 0x8407C8EE）
 python tools/gx9_loader_blob.py emit out/GX9LDR_ldrhook.bin --orig 0x8407C8EE

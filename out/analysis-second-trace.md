@@ -265,7 +265,7 @@
 ## 9. 复现命令
 
 > 脚本在会话临时目录（不入仓库）：`gx9sim.py`（解释器）、`gx9enc.py`（编码器）、`gx9trace2.py`（第二 trace 生成+验证）。
-> `PROG` 指向 `D:/1Agents/LUMIX/未命名项目/out/fw15/program.bin`。
+> `PROG` 指向 `<项目根>/out/fw15/program.bin`。
 
 ```sh
 cd /tmp

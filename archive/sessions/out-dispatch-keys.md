@@ -622,7 +622,7 @@ P-1 在 `+0x4C` 写了 16 B ⇒ 这段返回 0 ⇒ `install()` 随后命中
 ## R6. 代码位置（交付物清单）
 
 ```
-D:\1Agents\LUMIX\未命名项目\p1-touch\
+<项目根>\p1-touch\
   stubt.S                          近端 tramp 汇编，16 B，注释含 .align 陷阱
   stubt.bin                        汇编产物（16 B 证据，可 xxd 核对）
   touch_own.c                      payload 侧 touch_after 移植（逐行对应 fw.c:302-313）

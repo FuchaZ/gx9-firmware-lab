@@ -27,7 +27,7 @@ frames=115 suppressed=115 passed=0
 - 在 `front_looks_like_pixels()` 读取前加 `plat_dcache_clean_inv((void *)base, extent)`，
   与 `hash_fb_band()` 的采样纪律一致。
 - 载荷 **222,808 B / `2ca4a09e54273de47cdde2b0ab111f1a3eca52a0730b59a91f7578f4112c0182`**。
-- 卡包：`out/card-lut-guard2/`，已写入 F:；`NOVALUTS` 修正表 `cef15d2a…`，PT400 第 13 张，
+- 卡包：`out/card-lut-guard2/`，已写入 <SD卡>；`NOVALUTS` 修正表 `cef15d2a…`，PT400 第 13 张，
   CFG `LUTAPPLY=2 / LUTKEEP=1 / LUTSEL=13 / SWALLOW=3 / SETTLE=8000`。
 
 ### v2 结果（2026-12-09 23:01，GR-HI 单表）
@@ -59,7 +59,7 @@ frames=115 suppressed=115 passed=0
 
 - `ALPHA_PCT` 从 90 降到 50；50% 仍能挡住 YUV/空白帧（它们接近 0%），但能接受抗锯齿 OSD。
 - 载荷 **222,976 B / `42da70113e786f17c13b43a121721fdfad265190b6b9c00a83321333d3d3cddd`**。
-- 卡包：`out/card-lut-guard4-grhi/`，GR-HI 单表，`LUTSEL=1`/`LUT_IDX=1`；已写入 F:。
+- 卡包：`out/card-lut-guard4-grhi/`，GR-HI 单表，`LUTSEL=1`/`LUT_IDX=1`；已写入 <SD卡>。
 
 ### v4 结果（2026-12-09 23:14）——修复确认
 
