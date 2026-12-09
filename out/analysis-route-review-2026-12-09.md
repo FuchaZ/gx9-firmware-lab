@@ -44,6 +44,9 @@
   （三个 BL 调用点）已经验证过的模式。
 - "LUT 直出"在架构上可行：nova 在 GX80 上已验证同一张 IP register image 里的
   3D LUT 对**取景和 JPEG 都生效**，且必须用 `flags=0x07`（`0x05` 只出色度）。
+  > 2026-12-09 晚更新：GX9 上 `0x07` 已被 F2B2 真机证实（至少一张 JPEG 带 LUT）；
+  > `0x05` 是作者与 `Muyky/gx9-film-test` RAM 实现的写法，F2B3b 正在验证。`0x05 vs 0x07`
+  > 仍未做同条件 A/B，不要直接固化某一方。
   GX9 的 section 布局与 GX80 同构（`+0x14E4`、729 节点、`+0xB70` 签名）。
 
 ---
@@ -201,6 +204,9 @@ api->hook_bl(S5_VA_LV_LUT_APPLY_CALL, ...);
 相机没崩，说明**这条 apply 当前没有对 kind=1 槽 0 执行** —— 也就是 `+0x138` 很可能就是 0xFF。
 
 **这条推论必须在真机上用一次只读探针确认**（见 §5 的 Flight 0）。
+
+> ⚠️ 已过时（2026-12-09 晚）：Flight 2A/2B/2B2 的 `aplr=0x0403F323` 证明 live 路径是
+> dispatcher（`+0x138 != 0xFF`），不是本条推断的备用路径。保留为历史推导。
 
 ### 3.4 备用路径每次都会把 mode 清回 0
 
@@ -489,6 +495,8 @@ LUT 钩子一旦成立，同一张 register image 里的其它 NOVA 图像功能
 3. **当前最可能的 live 路径是 `+0x138 == 0xFF` 的备用路径**：因为 kind=1 槽 0 的
    垃圾 mode 一旦被 apply 会索引天文数字的表地址，相机必崩；相机没崩，说明没走它。
    所以 `LUTWRITE=2` 很可能失败，而且失败原因不是短版说的三条。
+   > ⚠️ 已过时（2026-12-09 晚）：Flight 2A/2B/2B2 的 `aplr=0x0403F323` 表明实际走 dispatcher；
+   > 见 `PROGRESS.md` §1.12。保留为历史。
 4. **"LUT 直出"架构可行**：nova 在 GX80 上已验证同一 register image LUT 对取景和 JPEG
    都生效；GX9 的 section 同构。先取景，再 JPEG，再回放 guard。
 5. **下一步只需一次只读飞行**：读 `avio+0x138` 和两条 apply 路径的 image。

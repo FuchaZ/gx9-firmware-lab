@@ -54,6 +54,8 @@
 
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
+  - [out/analysis-lut-cbcr-swap-2026-12-09.md](../out/analysis-lut-cbcr-swap-2026-12-09.md) —— LUT 变蓝根因（Cb/Cr 轴写反）与修复
+  - [out/analysis-navv10-integration-2026-12-09.md](../out/analysis-navv10-integration-2026-12-09.md) —— navv10 三卡测试、合并与 navv11 移植
   - [out/analysis-route-review-2026-12-09.md](../out/analysis-route-review-2026-12-09.md) —— LUT 路线复查
   - [out/analysis-native-menu-upstream-2026-12-09.md](../out/analysis-native-menu-upstream-2026-12-09.md) —— 上游 natmenu / 值写相机正解
   - [out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md](../out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md) —— GX9 UI 任务 `0x03F6D5B4` / `p_ui_call` 方案
@@ -137,6 +139,6 @@ PY
 ## 7. 当前维护待办
 
 - [x] `GX9-地址表-v0.md` 的 AVIO 段补“两个 apply 调用点 + `avio+0x138`”的交叉引用（2026-12-09 已加顶部补注与表格行）。
-- [ ] `README.md` §2.1 的 LUT 状态块在 Flight 0 之后更新一次（只读探针结果）。
-- [ ] `out/README.md` 的状态表随每次新分析追加一行。
+- [x] `README.md` §2.1 的 LUT 状态块在 Flight 0 之后更新一次（2026-12-09 已更新到 F2B2/F2B3b）。
+- [x] `out/README.md` 的状态表随每次新分析追加一行（fb3b432 已追加 natmenu / UI 任务两行）。
 - [x] 归档文档加状态横幅 / 归档说明（`archive/README.md`、`archive/sessions/README.md`、`archive/collab/README.md`）。

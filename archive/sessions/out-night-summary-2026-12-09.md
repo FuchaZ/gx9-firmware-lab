@@ -39,6 +39,7 @@
   触摸构造器 `0x041F8A8A` **签名不匹配**（`kswst=0x43` = `KSW_WHY_TOUCH_SIG`），触摸仍生效，
   点屏仍会唤起对焦区域框。`kswq=1`、`kswl=0`，按键静音干净恢复。
   日志：`out/hwlogs/20261209/NAVV5-12pages-SW3.NOVAHOLD.LOG`。
+  > ⚠️ 已被 2026-12-09 晚的 `kswst=0` 结果取代：触摸构造器 patch 现已应用；点屏 AF 框行为仍待复验。
 - 完整贴上游的 P-1（touch tramp）已验证 tramp 16 B / B.W 可达 / unicorn 9/9 / 槽位所有权 9/9，
   **阻塞**：`p_code_patch` 在 navv4 是空实现；`menu_touch` 未移植（坐标投递无消费者）。
 - **触摸未隔离的两个可能**：(a) 本机 `0x041F8A8A` 处字节与分析镜像 `GX9U` 不同（固件版本差异），
