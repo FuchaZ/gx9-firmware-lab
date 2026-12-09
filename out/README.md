@@ -46,6 +46,8 @@
 | [analysis-muyky-gx9-film-test-2026-12-09.md](analysis-muyky-gx9-film-test-2026-12-09.md) | Muyky/gx9-film-test 纯 RAM 实现的 3D LUT 写法与本项目对照 | 2026-12-09 | 参考 |
 | [analysis-lut-cbcr-swap-2026-12-09.md](analysis-lut-cbcr-swap-2026-12-09.md) | LUT 变蓝根因：`cube2novaluts.py` Cb/Cr 轴写反；修复与真机验证 | 2026-12-09 | **现行（真机验证）** |
 | [analysis-navv10-integration-2026-12-09.md](analysis-navv10-integration-2026-12-09.md) | navv10 能力、三卡测试、f2b 合并与 navv11 移植 | 2026-12-09 | 参考 |
+| [analysis-guard-0x16-2026-12-09.md](analysis-guard-0x16-2026-12-09.md) | `why=0x16` 守卫诊断：像素采样计数、缓存 clean+invalidate、重试、alpha 阈值 | 2026-12-09 | **现行（已修复）** |
+| [analysis-menu-lut-success-2026-12-09.md](analysis-menu-lut-success-2026-12-09.md) | 菜单恢复 + LUT 页闭环：v4 真机日志、GR-HI 黑白 JPEG、剩余缺口 | 2026-12-09 | **现行** |
 | [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | 上游 natmenu：`nm_set`/`p_ui_call`/level-2 commit；GX9 `p_ui_call` 缺口 | 2026-12-09 | **现行** |
 | [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | GX9 UI 任务 `0x03F6D5B4` / `msg_recv(0xC1)` / 第三个 relay；**原型已构建（`out/card-ui-proto/`，未真机）** | 2026-12-09 | **现行（原型已构建）** |
 | [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局 | 2026-12-06 | **现行参考** |

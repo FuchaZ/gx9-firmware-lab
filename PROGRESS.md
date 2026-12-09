@@ -412,6 +412,19 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 证据 | `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG`、`PANA4263-LUT-FIX-evidence.jpg` |
 | 结论 | **Cb/Cr 修正表真机验证通过，LUT 颜色正常**；菜单守卫仍是独立问题 |
 
+### 1.23 菜单恢复 + LUT 页闭环（2026-12-09 23:14）
+
+| 事实 | 值 |
+|---|---|
+| 载荷 | v4 `42da7011…`（222,976 B）：alpha 阈值 90%→50%、采样前 clean+invalidate、`PL0` 校正 `front/back`、5 秒重试 |
+| 日志 | `when=final verdict=HOOKED-THEN-RELEASED why=0`；`composed=1`、`held_ms=6244`、`intact=18/18`、`pixres=0`、`pixt=0`、`pixa=1360`、`pfix=2` |
+| 菜单 | `ui=LUT`、`page=10 pages=11`、`edits=1`、`keyreads=148`；LUT 页可进入编辑态 |
+| LUT | `apst=0`、`apcalls=373`、`apwrite=373`、`apwmode=7`、`apwflags=5`、`apsel=1`、`apu0=373`、`apu1=0` |
+| 照片 | `PANA4272.JPG` 高对比黑白（R=G=B，中心 90/90/90）；`apu1=0` 但 JPEG 仍有 LUT，**apu1 不是 still 判据** |
+| 证据 | `out/hwlogs/20261209/MENU-LUT-OK-42da7011.NOVAHOLD.LOG`、`PANA4272-GRHI-MENU-evidence.jpg` |
+| 结论 | **守卫根因是 alpha 90% 太严（抗锯齿 OSD 68%）；50% 后菜单恢复，LUT 页选表 + JPEG 链路闭环** |
+| 未证明 | 多表实时切换（本次单表 GR-HI）；`0x05`/`0x07` 纯亮度判据；守卫修复尚未进 navv11 |
+
 ---
 
 ## 2. 当前卡上状态
@@ -584,7 +597,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 | **F2B** | **Flight 2B（写入）**：✅ 已测 F:（222,464 B `80352f11…`）：`apcalls=171`、`apwrite=171`、`apwmode=7`、`apwflags=7`、`apsel=1`、`apsec=0x0739AB54`（slot 6）；签名与 shadow 在 byte0 不同，写入路径工作 | ✅ F2B 日志：`out/hwlogs/20261209/FLIGHT2B-80352f11.NOVAHOLD.LOG` | 取景是否出图待确认；`apsel=1` 非 3，`apwrite=apcalls` 说明 hook 需保持安装 |
 | **F2B2** | **Flight 2B2（保持钩子 + 显式选表）**：✅ 已测（222,512 B `76bc4bfe…`）：`LUTKEEP=1` 让 apply 钩子在菜单退出后继续写；`LUTSEL=3` 强制 GL200；`apsel=3`、`apwrite=489`、`apwmode=7`、`apsec=0x0739CC60`（slot 7） | ✅ 日志：`out/hwlogs/20261209/FLIGHT2B2-76bc4bfe.NOVAHOLD.LOG` | **预览 + PANA4258.JPG 均出 LUT（已验证文件蓝色）**；PANA4260（F2B3 REFUSE 后）原色；`LUTKEEP=1` 需拔电池 10s 清除 |
 | **F2B3** | **Flight 2B3（作者规则：0x05 + 每次无条件 + unit 0/1）**：✅ 已测（222,448 B `9f20d762…`）：`flags=0x05`、不写 `sec+0`、每次 apply 都写、`apu0/apu1` 计数 | ✅ 日志：`NOVAHOLD-F2B3-REFUSE-9f20d762.LOG` | ❌ 这次 REFUSE（`why=0x16`，回放插卡）+ CFG 截断，`lutapply=0`，未测到规则；回放蓝是显示层，JPEG 文件橙色 |
-| **F2B3b** | **Flight 2B3b（短 CFG 重测）**：✅ 已测（2026-12-09 21:30）：`cfg=25`、`apst=0`、`apsel=3`、`luton=1`；**apply 钩子已装**；菜单 `verdict=REFUSE why=0x16`，未弹；`LUTKEEP=1` 让钩子留在 RAM | ✅ F2B3 日志 + `F:/NOVAHOLD.LOG` | LUT 预览/JPEG 生效（PANA4261 蓝桌）；但蓝是 NOVALUTS 的 Cb/Cr bug；无 `when=final` 的 apcalls/apu0/apu1 |
+| **F2B3b** | **Flight 2B3b（短 CFG 重测）**：✅ 已测（2026-12-09 21:30）：`cfg=25`、`apst=0`、`apsel=3`、`luton=1`；**apply 钩子已装**；菜单 `verdict=REFUSE why=0x16`，未弹；`LUTKEEP=1` 让钩子留在 RAM | ✅ F2B3 日志 + `F:/NOVAHOLD.LOG` | LUT 预览/JPEG 生效（PANA4261 蓝桌）；但蓝是 NOVALUTS 的 Cb/Cr bug；无 `when=final` 的 apcalls/apu0/apu1；**菜单已在 v4 修复，见 §1.23** |
 | **F3** | **Flight 3（直出/回放）**：拍 JPEG、录视频、回放 guard | F2 | JPEG 是否烘进 LUT；回放是否双层 |
 | H5 | 触摸隔离复验、AWAY 常驻、camset diff、P-1、`0x8407D030` | 非 LUT | 见对应报告 |
 
@@ -612,7 +625,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 |---|---|---|---|
 | **N10-1** | navv10 三卡真机：探针v3-安全 → 设置读取 → navv10-真读写 | artifacts 组卡；同一张 SD 卡 | 见 `out/analysis-navv10-integration-2026-12-09.md` §2 |
 | **N10-2** | 修 Cb/Cr、重生成 `NOVALUTS.BIN` | 离线 | 15 张表 + 非对称色度断言 |
-| **N11** | 合并 f2b + origin/main，建 navv11（navv10 + LUT apply） | N10-1 / N10-2 | navv10 基线 466 断言 PASS；navv11 纯拷贝 cmp 相同；只读→写→页 0 集成 |
+| **N11** | 合并 f2b + origin/main，建 navv11（navv10 + LUT apply） | N10-1 / N10-2 | navv10 基线 466 断言 PASS；navv11 纯拷贝 cmp 相同；只读→写→页 0 集成；**把 v4 守卫修复（alpha 50 / clean+invalidate / PL0 校正 / 5s 重试）一并带进 navv11** |
 
 ---
 

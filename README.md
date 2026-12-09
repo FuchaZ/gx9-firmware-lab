@@ -43,7 +43,8 @@
 | 卡载荷菜单 | ✅ 11 页真机 | `navv6-LUT`（11/47/432）；`NAVV5` / `NAVV5-trim` 真机 |
 | 输入隔离 | ✅ 按键真机；🟡 触摸待复验 | `kswinst=3`；`kswst=0` 但点屏 AF 框未复验 |
 | LUT apply | ✅ 真机生效 | F2B2 预览 + JPEG；2B3b `apst=0`、钩子留下 |
-| LUT 颜色 | ✅ 修正表真机验证 | `PANA4263` 木桌暖橙；菜单仍 `REFUSE why=0x16` |
+| LUT 颜色 | ✅ 修正表真机验证 | `PANA4263` 木桌暖橙；GR-HI 高对比黑白 |
+| 菜单守卫 | ✅ 已修复（alpha 50%） | v4 `42da7011…`：`pixres=0`、`pixt=0`、`composed=1`；菜单与 LUT 页真机 |
 | 值写相机 | 🟡 仅离线 | navv10 页 0：24 读 / 22 写；3 行写不进；从未上机 |
 | UI `p_ui_call` | 🟡 离线原型 | `out/card-ui-n1/`；判据见卡包 README |
 | 新卡加载点 `0x8407D030` | ⚠️ 未刷 | 离线包 + 审计通过 |
@@ -73,7 +74,7 @@
   `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG` 与 `PANA4263-LUT-FIX-evidence.jpg`。详见
   [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
-#### 2.2.3 2B3b 结果更正
+#### 2.2.3 2B3b 结果更正（菜单守卫已在 v4 修复，见 2.2.4）
 
 - 日志：`when=install verdict=REFUSE why=0x16 cfg=25`，但 `apst=0`、`apsel=3`、`luton=1`。
 - 安装顺序：先装 apply 钩子，后做像素守卫；守卫失败只撤菜单钩子，`LUTKEEP=1` 跳过
@@ -82,6 +83,18 @@
   `PANA4261`（2B3b）蓝，同机同 EXIF——蓝是 2B3b 自己的钩子写的。
 - **结论：2B3b 的 LUT 功能成功；菜单没弹是 `why=0x16` 守卫。** 下次干净测试：拔电池 ≥10 s →
   普通卡拍木桌基线（应橙）→ 优先 playback 插卡；P/取景则用明亮有纹理场景 + `SETTLE=12000–15000`。
+
+#### 2.2.4 菜单恢复 + LUT 页闭环（2026-12-09 23:14）
+
+- v4 载荷 **222,976 B / `42da7011…`**：守卫 alpha 阈值 90%→50%，采样前 clean+invalidate，
+  并用 `PL0` 校正 `front/back`；5 秒重试保留。
+- 真机：`verdict=HOOKED-THEN-RELEASED`、`composed=1`、`pixres=0`、`pixt=0`、`pixa=1360`、
+  `held_ms=6244`、`intact=18/18`；菜单到 LUT 页（`page=10 pages=11`、`edits=1`）。
+- LUT：`apst=0`、`apcalls=373`、`apwrite=373`、`apwmode=7`、`apwflags=5`、`apsel=1`。
+- 照片：`PANA4272.JPG` 高对比黑白（R=G=B，中心 90/90/90）。
+- `apu1=0` 但 JPEG 仍有 LUT：`apu1` 不是 still/JPEG 的可靠判据；看 PC 上的 JPEG 文件。
+- **还没证明**：多表实时切换（单表 GR-HI）；`0x05`/`0x07` 纯亮度判据；守卫修复尚未进 navv11。
+  详见 [`out/analysis-menu-lut-success-2026-12-09.md`](out/analysis-menu-lut-success-2026-12-09.md)。
 
 ### 2.3 navv10：三卡计划（未上机）
 

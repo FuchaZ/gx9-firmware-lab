@@ -55,6 +55,7 @@
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
   - [out/analysis-lut-cbcr-swap-2026-12-09.md](../out/analysis-lut-cbcr-swap-2026-12-09.md) —— LUT 变蓝根因（Cb/Cr 轴写反）与修复
+  - [out/analysis-menu-lut-success-2026-12-09.md](../out/analysis-menu-lut-success-2026-12-09.md) —— 菜单恢复 + LUT 页闭环（alpha 50%、GR-HI 黑白）
   - [out/analysis-navv10-integration-2026-12-09.md](../out/analysis-navv10-integration-2026-12-09.md) —— navv10 三卡测试、合并与 navv11 移植
   - [out/analysis-route-review-2026-12-09.md](../out/analysis-route-review-2026-12-09.md) —— LUT 路线复查
   - [out/analysis-native-menu-upstream-2026-12-09.md](../out/analysis-native-menu-upstream-2026-12-09.md) —— 上游 natmenu / 值写相机正解
