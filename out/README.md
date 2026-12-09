@@ -1,0 +1,60 @@
+# out · 分析产物索引
+
+> 本目录是**分析记录**，不是操作手册。现行状态见 [README.md](../README.md) 与 [PROGRESS.md](../PROGRESS.md)。
+> 大体积产物（`fw15/`、`packages/`、`card-*/`、`mem/*.bin`、`eep_dump/`）不入库，见 `.gitignore`。
+
+## 状态图例
+
+| 标记 | 含义 |
+|---|---|
+| **现行** | 当前结论仍以它为准 |
+| **参考** | 仍有证据价值，但不是第一入口 |
+| **历史** | 当时的过程记录，结论可能已被取代 |
+
+## 优先读
+
+| 文档 | 内容 | 状态 |
+|---|---|---|
+| [analysis-route-review-2026-12-09.md](analysis-route-review-2026-12-09.md) | **2026-12-09 路线复查**：LUT 两个 apply 调用点、`avio+0x138`、三次飞行计划 | **现行** |
+| [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局逐项实测 | **现行参考** |
+| [analysis-ldrhook-p0.md](analysis-ldrhook-p0.md) | 新卡加载点 `0x8407D030` 离线包与审计 | **现行参考** |
+| [analysis-native-loader.md](analysis-native-loader.md) | 最小原生插件 loader（A 方向原型） | **现行参考** |
+| [analysis-swap-probe-plan.md](analysis-swap-probe-plan.md) | 显示冻结范围探针设计与风险 | **现行参考** |
+
+## 全部分析
+
+| 文档 | 内容 | 日期 | 状态 |
+|---|---|---|---|
+| [analysis-auto-loader-safety.md](analysis-auto-loader-safety.md) | 10,705 B auto loader 离线安全评估 | 2026-12-06 | 参考 |
+| [analysis-auto-trigger.md](analysis-auto-trigger.md) | `0x83F79020` auto 触发方案 | 2026-12-06 | 参考 |
+| [analysis-bank35.md](analysis-bank35.md) | `0x35` 读设置区 bank 为什么没实现 | 2026-12-05 | 历史 |
+| [analysis-blob-safety.md](analysis-blob-safety.md) | `0x84758000` 运行期安全性 | 2026-12-06 | 参考 |
+| [analysis-boot-recovery.md](analysis-boot-recovery.md) | 启动链、变砖风险、开机 hook 点 | 2026-12-06 | 参考 |
+| [analysis-collab-crosscheck-2026-12-08.md](analysis-collab-crosscheck-2026-12-08.md) | 与另一路线交叉验证 | 2026-12-08 | 参考 |
+| [analysis-cube-loader.md](analysis-cube-loader.md) | 早期读卡版 LUT 载荷 | 2026-12-05 | 历史 |
+| [analysis-ecdsa-sigzero-2026-12-08.md](analysis-ecdsa-sigzero-2026-12-08.md) | ECDSA「签名全 0」复核 | 2026-12-08 | 参考 |
+| [analysis-ff088010.md](analysis-ff088010.md) | `0xFF088010` bit2 外设 | 2026-12-06 | 历史 |
+| [analysis-gate-crosscheck.md](analysis-gate-crosscheck.md) | 开机门控交叉验证 | 2026-12-06 | 参考 |
+| [analysis-gate-trace-result.md](analysis-gate-trace-result.md) | 三键门 trace 真机结果 | 2026-12-06 | 参考 |
+| [analysis-gate-trace.md](analysis-gate-trace.md) | 三键门五值 trace | 2026-12-06 | 参考 |
+| [analysis-github-recon-2.md](analysis-github-recon-2.md) | GitHub GX9/Lumix 复查 | 2026-12-07 | 历史快照 |
+| [analysis-github-recon.md](analysis-github-recon.md) | GitHub GX9/Lumix 首次侦察 | 2026-12-06 | 历史快照 |
+| [analysis-ldrhook-p0.md](analysis-ldrhook-p0.md) | 新卡加载点离线包与审计 | 2026-12-08 | **现行参考** |
+| [analysis-luminol-s5-lut.md](analysis-luminol-s5-lut.md) | Luminol S5 实时 LUT 与可借鉴点 | 2026-12-09 | 参考（§5.4 已被复查取代） |
+| [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局 | 2026-12-06 | **现行参考** |
+| [analysis-native-loader.md](analysis-native-loader.md) | 最小原生插件 loader | 2026-12-08 | **现行参考** |
+| [analysis-ps-request.md](analysis-ps-request.md) | `settings+0xFBC` 位语义 | 2026-12-06 | 参考 |
+| [analysis-rom-backup.md](analysis-rom-backup.md) | ROM BACKUP 工厂菜单复盘 | 2026-12-05 | 历史 |
+| [analysis-route-review-2026-12-09.md](analysis-route-review-2026-12-09.md) | LUT 路线复查与飞行计划 | 2026-12-09 | **现行** |
+| [analysis-route-split-and-offline-plan.md](analysis-route-split-and-offline-plan.md) | 两条路线对照与离线清单 | 2026-12-08 | 历史 |
+| [analysis-second-trace.md](analysis-second-trace.md) | 第二 trace 点设计与离线验证 | 2026-12-06 | 参考 |
+| [analysis-swap-probe-plan.md](analysis-swap-probe-plan.md) | 显示冻结范围探针设计 | 2026-12-08 | **现行参考** |
+| [analysis-trace-crosscheck.md](analysis-trace-crosscheck.md) | RAM-only trace blob 交叉验证 | 2026-12-06 | 参考 |
+| [analysis-ui-sites.md](analysis-ui-sites.md) | NOVA UI 站点再定位 | 2026-12-06 | 参考 |
+
+## 新增分析时
+
+1. 文件名：`analysis-<主题>-YYYY-MM-DD.md`；
+2. 首行标题下写一句结论 + 日期 + 是否真机；
+3. 在本表追加一行，标状态；
+4. 如果推翻旧结论，在旧文档顶部加 `> ⚠️ 已过时：见 <新文档>`。

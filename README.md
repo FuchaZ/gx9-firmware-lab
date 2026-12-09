@@ -44,7 +44,7 @@
 | 三键路径 | ✅ 真冷启动可用（真机实测）；待机唤醒不触发 |
 | 黑屏救回 | ✅ `PLAYBACK + Q.MENU` + 插卡（真机验证） |
 | 新卡加载点 `0x8407D030` | ⚠️ 离线包已造 + 审计通过，**真机未刷** |
-| NOVA 移植（卡载荷） | ✅ **十一页真机跑通**（含 LUT 页）；按键+触摸隔离 ✅ 真机；🟡 **LUT 应用：AVIO 路径已定位；`LUTWRITE=1` 写 kind=0 未生效；`LUTWRITE=2` 待上机**（见 §2.1 / `PROGRESS.md`）|
+| NOVA 移植（卡载荷） | ✅ **十一页真机跑通**（含 LUT 页）；按键+触摸隔离 ✅ 真机；🟡 **LUT 应用：AVIO 两个 apply 调用点已定位；`LUTWRITE=2` 目标可能是错的；下一步 Flight 0 只读 `avio+0x138`**（见 §2.1 / `out/analysis-route-review-2026-12-09.md`）|
 
 ### 2.1 NOVA 菜单（卡载荷路线，2026-12-09）
 
@@ -58,8 +58,8 @@
 | `NAVV3` 204,448 B `d8b45b77…` | 4 / 17 / 76 | ✅ **真机四页跑通**（界面/图像质量/曝光/对焦） |
 | `NAVV4` 207,472 B `ee57f176…` | 6 / 28 / 121 | ✅ 离线基线（作者记录） |
 | `NAVV5` 211,692 B `e4cef720…` | 12 / 61 / 473 | ✅ **真机十二页跑通**（2026-12-09，`SWALLOW=0`）：翻页 19 次到页 9、编辑 7 次、`verdict=HOOKED-THEN-RELEASED why=0` |
-| `NAVV5-trim` 211,564 B `2eacb316…` | 10 / 46 / 416 | ✅ **真机**：十页 + 按键/触摸双站点隔离（`kswinst=3 kswst=0`，触摸不再唤起对焦框） |
-| `navv6-LUT` 2081a145… / 217,800 B `086a1c62…` | 11 / 47 / 432 | ✅ **LUT 页真机**（`Off` + 15 个 LUT，可选可存）；🟡 **图像应用：AVIO 路径已定位；`LUTWRITE=1` 写 kind=0 未生效；`LUTWRITE=2` 待上机**（见下）|
+| `NAVV5-trim` 211,564 B `2eacb316…` | 10 / 46 / 416 | ✅ **真机**：十页 + 按键/触摸双站点隔离（`kswinst=3 kswst=0`）；触摸后 AF 框行为待复验 |
+| `navv6-LUT` 2081a145… / 217,800 B `086a1c62…` | 11 / 47 / 432 | ✅ **LUT 页真机**（`Off` + 15 个 LUT，可选可存）；🟡 **图像应用：AVIO 两个 apply 调用点已定位；`LUTWRITE=2` 目标可能是错的；下一步 Flight 0 只读 `avio+0x138`**（见下）|
 
 > **LUT 应用为什么没成（2026-12-09 五次真机飞行取证）**
 >
@@ -75,7 +75,7 @@
 > `0x841BA9EC`（只在 event 0x304 跑）。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"
 > 是错的：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC`。
 > **注意**：GX9 的 `0x8405056C` 是"取 image"的**函数**，GX80 的对应物是它的**调用点**
-> `0xe6842`，不是函数入口。hook 函数入口会覆盖 25 处调用者（含早期初始化路径），
+> `0xe6842`，不是函数入口。hook 函数入口会覆盖 **28 处**调用者（含早期初始化路径），
 > 这是 v6 和 12-09 lookup 尝试的风险来源。
 > 寄存器布局本身同构（`out/analysis-lut-section.md` 逐字段验证），差异在触发频率/调用点。
 >
@@ -130,6 +130,27 @@
 > **尚未上机**。详见 [`PROGRESS.md`](PROGRESS.md) §1.5/§4。
 >
 > **仍然不要** hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
+>
+> **✅ 2026-12-09 复查（以此为准；旧段保留为历史）**
+>
+> 完整推导与飞行计划见 [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md)。
+> 三条关键修正：
+>
+> 1. **apply 只有两个调用点**：`0x8403F31E bl 0x8403E990`（`avio+0x138 != 0xFF`）
+>    与 `0x8403F7B6 b.w 0x8403E990`（`avio+0x138 == 0xFF`）。只钩这两条 4 字节分支，
+>    不碰 `0x8405056C`、不碰 builder。
+> 2. **真正的激活门是 `avio+0x138`**：`0x8403E042` 先读它；`== 0xFF` 时走
+>    `0x8403F71E` 的固定图像路径（LCD `0x06359748` / HDMI `0x0635B854`），
+>    该路径每次用 `0x8403F5BC` 把 flags/value/mode 清零，所以**一次性写槽活不过一帧**。
+>    `0x06357F08[idx]` 不是 AVIO 的门：`0x8403EE6C movs r5,r0` + `bne` 表示 channel≠0
+>    时直接跳过它。
+> 3. **stride 是 `0x210C`，不是 `0x20CC`**：`0x843×4 = 0x210C`，section 写到 `0x2104`
+>    仍在槽内（还差 8 字节）。旧口误已在本仓库地址表 §2.2 勘误。
+>
+> 另外：`flags` 必须是 **0x07**（nova 在 GX80 实测：`0x05` 只出色度，`0x07` 才是完整
+> 3D LUT，取景和 JPEG 都生效）。`LUTWRITE=2` 如果上机，先确认 `avio+0x138`；
+> 若为 0xFF，它写 kind=1 槽 0 就是写错对象。**新的正式方案是双单点钩 + 预打包表 +
+> serial 递增 + `AWAY=1` 常驻**，不再把"写槽"当正式方案。
 
 > `NAVV5` = navv4 + 新增 6 页 + `SWALLOW=0..3` 输入隔离 + `cp_patch` 代码写入原语。
 > **`NAVV5-trim`** 在此基础上按 GX9 原生菜单（`out/gx9_allmenu.xml`，menu model 2.0）裁剪：
@@ -146,17 +167,17 @@
 1. **串键 / 串触摸**：默认 `SWALLOW=0`，相机仍消费按键与触摸（↓ 可能打开自拍/驱动模式、点屏会改对焦区域）。
    `SWALLOW=1/2/3` 可在菜单期间静音按键发布者 `0x041B4EE4` / 触摸构造 `0x041F8A8A`（两处原地 4 字节补丁，
    失败关闭、写后回读）。**真机（2026-12-09）**：`SWALLOW=3` 下按键 patch 成功、矩阵键串键消失
-   （`kswinst=1`、`kswq=1`、`kswl=0`）；触摸构造器**签名不匹配**（`kswst=0x43`），触摸仍生效。
-   完整贴上游的触摸 tramp 移植（P-1）前置 `cp_patch` 已就绪但未接入。
+   （`kswinst=1`、`kswq=1`、`kswl=0`）；触摸构造器 patch 已能应用（2026-12-09 晚 `kswst=0`），
+   但“点屏后 AF 框是否还移动”待独立复验；完整触摸 tramp（P-1）前置 `cp_patch` 已就绪但未接入。
    边界：只静音“矩阵键/触摸 → 相机 GUI”的事件发布（`msg 0xE8001` / `0xE8410`），
    **不涉及电源拨杆、快门释放、镜头/存储/USB**——电源开关走独立电源管理域（`0x841FE7AC`/`0x841FE82A`，`0xFF0B001C` bit30/31），
    不读 `0x062191A8`、不调用 `0x041B4EE4`；菜单退出或 60 秒超时即写回原字节。
 2. **值写相机仍未接通**：设置块 `0x03EAF000` / 0x664 B 已定案；真机只能靠 `DSC→SD` 导出的 GX9U 做前后 diff
    （service mode 下设置结构未初始化、`0x85E50C00` 之后未映射，三份读法已降级为可选）。
    3 轮单字段流程（Metering `0x0F070` → Focus Mode `0x0F1D0` → Picture Quality `0x0F067`，含往返确认）
-   见 `out-dispatch-camset-2.md`；`nav_cs_write()` 在 diff 定案前不会写。
+   见 [`archive/sessions/out-dispatch-camset-2.md`](archive/sessions/out-dispatch-camset-2.md)；`nav_cs_write()` 在 diff 定案前不会写。
 3. 相机页（Image Quality / Video / Overlays）的「值」目前只改显示，不写相机设置。
-4. `NAVV5-trim` 未真机；`SWALLOW=3` 已真机（按键隔离成功），触摸签名已按“稳定判定 + 身份字扫描”修好待验证。
+4. `NAVV5-trim` 已真机（十页；按键/触摸 patch 均应用，`kswst=0`）；触摸后 AF 框行为待复验；`AWAY=1` 仍未真机。
 5. 干净克隆无法直接构建：上游缺 4 个链接脚本、字体未入库；本地重建与一键命令见
    [`patches/gx9-nova-menu/README.md`](patches/gx9-nova-menu/README.md) 与上游 `BUILD-LOCAL.md`。
 
@@ -184,7 +205,7 @@
 | 四核 icache 一致性 | `0x843269A0` 只失效本核，**最大未解风险** |
 | `KEY_SITE` | ✅ `0x062191A8`（真机实测，UP/DOWN/SET/BACK/AFAE） |
 | `touch_hook` / `29:59` / `SRC_SITE0/1` | 未定位；`29:59` 在 `NAVV4` 只是 Video 页的显示模型，未接真实录像限制 |
-| 串键 / 串触摸隔离 | 未做；Nova 只冻结显示，固件仍消费按键与触摸（见 §2.1） |
+| 串键 / 串触摸隔离 | 按键 ✅ 真机（`kswinst=3`）；触摸 patch ✅ 应用（`kswst=0`），AF 框行为待复验（见 §2.1） |
 | 样本量 | 单台国行 GX9，不能保证其他区域/批次 |
 
 ### 3.3 数据与隐私
@@ -211,13 +232,17 @@
 
 ```
 GX9-*.md             核心文档（总纲 / 地址表 / 刷机路径 / 变砖诊断 / 交接）
-out/                 分析产物（不含固件、不含 EEPROM）
+README.md            项目入口 + 现状 + 文档地图
+PROGRESS.md          事实版进度与待办
+docs/INDEX.md        全仓库文档索引、状态图例、维护规则
+out/                 分析产物（out/README.md 是分析索引）
   analysis-*.md      各轮分析记录
-  collab-*.md        与另一路线的资料互换
 tools/               造包 / 验签 / 审计 / 反汇编工具
 port/                自制载荷源码（C / asm / 链接脚本）
 usb/                 USB / service mode 工具（会连相机，慎用）
-archive/             历史存档（早期结论，可能已被推翻）
+archive/             历史存档（archive/README.md 是归档说明）
+  sessions/          历次会话的派发/交付/夜间总结
+  collab/            协作信件（本地保留、不入库）
 .nova-src/           上游 NOVA（不纳入本仓库，见 .gitignore）
 ```
 
@@ -268,19 +293,26 @@ python tools/gx9_build.py selftest
 
 ## 7. 文档索引
 
+> 全量状态表（现行 / 参考 / 历史 / 本地）见 [`docs/INDEX.md`](docs/INDEX.md)；
+> 分析产物逐份索引见 [`out/README.md`](out/README.md)；归档说明见 [`archive/README.md`](archive/README.md)。
+
 | 文档 | 内容 |
 |---|---|
+| [`docs/INDEX.md`](docs/INDEX.md) | **全仓库文档地图 + 状态 + 维护规则** |
 | [`GX9-总纲.md`](GX9-总纲.md) | 全局判断、目标、路线 |
 | [`GX9-地址表-v0.md`](GX9-地址表-v0.md) | 25 条复验地址 + 字节证据 |
 | [`GX9-刷机路径与更正.md`](GX9-刷机路径与更正.md) | 刷机入口、版本、回滚 |
-| [`GX9-变砖诊断与挽回评估.md`](GX9-变砖诊断与挽回评估.md) | v6 事故全过程与救回 |
+| [`GX9-变砖诊断与挽回评估.md`](GX9-变砖诊断与挽回评估.md) | v6 事故全过程与救回（历史，必读） |
 | [`GX9-交接文档-当前状态.md`](GX9-交接文档-当前状态.md) | 现状 + 待办 + 风险 |
-| [`GX9-SD卡hook方案-交付说明.md`](GX9-SD卡hook方案-交付说明.md) | 早期 SD hook 方案 |
+| [`GX9-SD卡hook方案-交付说明.md`](GX9-SD卡hook方案-交付说明.md) | 早期 SD hook 方案（历史） |
 | [`GX9-造包链验证报告.md`](GX9-造包链验证报告.md) | 造包/验签链 |
+| [`out/README.md`](out/README.md) | 分析产物索引与状态 |
+| [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md) | **LUT 路线复查：两个 apply 调用点、`avio+0x138`、飞行计划** |
 | [`out/analysis-ldrhook-p0.md`](out/analysis-ldrhook-p0.md) | 新卡加载点离线包与审计 |
 | [`out/analysis-swap-probe-plan.md`](out/analysis-swap-probe-plan.md) | 显示冻结探针设计 |
 | [`out/analysis-ecdsa-sigzero-2026-12-08.md`](out/analysis-ecdsa-sigzero-2026-12-08.md) | 签名全 0 复核 |
 | [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md) | 与另一路线交叉验证 |
+| [`archive/README.md`](archive/README.md) | 历史归档说明（含 sessions / collab） |
 | [`angelevil-code/gx9-nova-menu`](https://github.com/angelevil-code/gx9-nova-menu) | NOVA 卡载荷源码 / 构建 / 真机证据（外部仓库） |
 
 ---

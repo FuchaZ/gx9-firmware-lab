@@ -2,6 +2,7 @@
 
 > 2026-12-09 晚 · 只记录已确认的事实、日志与实验结果。
 > 推断、假设和可行性估计不写入本文；未验证项单独列在 §5。
+> 文档地图与状态见 [`docs/INDEX.md`](docs/INDEX.md)。
 
 ---
 
@@ -9,6 +10,7 @@
 
 菜单、输入隔离、刷机/救回已真机跑通；LUT 实时应用已定位到 AVIO 输出层，
 但截至最后一次真机实验，**还没有任何一次写入让 LUT 真正生效**。
+2026-12-09 复查把落点从“写槽”改为两个 apply 单点；先做 Flight 0 只读 `avio+0x138`。
 
 ---
 
@@ -113,6 +115,23 @@ lwd1u=0x3776FB70         # kind=1 槽 0 unit 未变
 - 卡上已就绪（`GX9LDR.BIN` 217,800 B `086a1c62…`，CFG `LUTWRITE=2`）。
 - **尚未上机**。
 
+### 1.6 2026-12-09 复查（静态 + 前序日志）
+
+| 事实 | 证据 |
+|---|---|
+| `0x8403E990`（LUT apply）全段只有两个调用者 | `0x8403F31E bl`、`0x8403F7B6 b.w` |
+| `0x8403E042` 在调 `0x8403EE68` 前先读 `[avio+0x138]`，`==0xFF` 时改走 `0x8403F71E` | `0x8403E048 ldrb.w` / `0x8403E04E cmp #0xFF` / `0x8403E050 beq` |
+| `0x8403F71E` 用固定图像：通道 0x22 → `0x06359748`，0x23 → `0x0635B854` | `0x8403F71E` 的 r4 选择 |
+| `0x8403F71E` 每次先 `0x8403F5BC`，后者把 `0x14E8/0x14EA/0x14EC`（flags/value/mode）写 0 | `0x8403F70E..0x8403F71C` |
+| `channel != 0` 时 `0x8403EE68` 跳过 `table[idx]` 检查 | `0x8403EE6C movs r5,r0` + `0x8403EE78 bne` |
+| stride = `0x210C`（`0x843×4`），不是 `0x20CC` | `0x840505A8/A8/AC`；地址表 §2.2 |
+| LUT 段实际写入足迹到 `0x205C`（签名末），不碰 `0x2104` | `nav_lut_apply` 的字段范围 |
+| nova GX80 用 `flags=0x07` 才得到完整 LUT，取景和 JPEG 都生效 | `.nova-src/developer/DEVELOPERS.md` §5.5 |
+
+> 推论（未真机）：`avmode=0xFF5FFCE1` 若被 apply，非 7 分支会用 `0x04693244 + mode*12`
+> 索引天文数字地址，必崩；相机没崩 ⇒ 当前 live 路径很可能就是 `avio+0x138 == 0xFF`
+> 的备用路径。Flight 0 只读确认。
+
 ---
 
 ## 2. 当前卡上状态
@@ -137,16 +156,29 @@ lwd1u=0x3776FB70         # kind=1 槽 0 unit 未变
 | S5 | 分析 `0x0739D888` 为什么是垃圾：谁初始化/释放它 |
 | S6 | 分析 `0x8403E87E` 的 mode/signature 条件与 `0x85EEE9FC` 的写入条件 |
 | S7 | 对比 GX9 section 与 S5 0xBEEF 表（研究参考） |
+| S8 | 确认 `avio+0x138` 的写入者/语义（谁把它设成 0xFF 或非 0xFF） |
+| S9 | 双单点钩 trampoline 设计：`0x8403F31E` + `0x8403F7B6`，预打包表、无文件 IO、serial 递增 |
 
 ## 4. 待做：需要真机
 
+### 4.1 2026-12-09 复查后的顺序（以此为准）
+
+| # | 任务 | 前置 | 判据 |
+|---|---|---|---|
+| **F0** | **Flight 0（只读）**：读 `avio+0x138`、`[0x863575D0]` 源指针、备用图像 `0x06359748/0x0635B854` 的 mode/签名 | 卡已就绪 | 确定 live 路径是 `0xFF` 还是非 `0xFF` |
+| **F1** | **Flight 1（诊断写）**：只写一条路径的 section，`flags=0x07`，读回 mode/sig/`0x85EEE9FC` | F0 | apply 是否接受 section（`avg` 是否非 0） |
+| **F2** | **Flight 2（正式）**：双单点钩 `0x8403F31E` + `0x8403F7B6`；预打包表、serial 递增、写后回读 | F0/F1 | 取景出现 LUT、切换/关闭跟随 |
+| **F3** | **Flight 3（直出/回放）**：拍 JPEG、录视频、回放 guard | F2 | JPEG 是否烘进 LUT；回放是否双层 |
+| H5 | 触摸隔离复验、AWAY 常驻、camset diff、P-1、`0x8407D030` | 非 LUT | 见对应报告 |
+
+### 4.2 旧计划（保留为历史）
+
 | # | 任务 | 前置 |
 |---|---|---|
-| H1 | `LUTWRITE=2` 上机：退出后看取景，读 `lw2/lw2mode/lw2avg` | 卡已就绪 |
-| H2 | 如果 H1 不生效：在 `AWAY`/swap hook 期间写 kind=1 | H1 |
-| H3 | 如果 H1 不生效：找 event 0x304 触发 builder，让 builder 初始化 kind=1 | S5 |
-| H4 | 读 `avtab/avtab2` 的写入者/语义（写测试，需先只读确认） | S1 |
-| H5 | 触摸隔离复验、AWAY 常驻、camset diff、P-1、`0x8407D030` | 非 LUT |
+| H1 | ~~`LUTWRITE=2` 上机~~ → 仅在 F0 确认 `avio+0x138 != 0xFF` 时才有意义 | F0 |
+| H2 | ~~如果 H1 不生效：在 `AWAY`/swap hook 期间写 kind=1~~ → 已被 F2 取代 | F0 |
+| H3 | ~~找 event 0x304 触发 builder~~ → 不再需要（钩 apply 即可） | — |
+| H4 | ~~读 `avtab/avtab2` 的写入者~~ → AVIO 通道会跳过该表；优先级下调 | S1 |
 
 ---
 

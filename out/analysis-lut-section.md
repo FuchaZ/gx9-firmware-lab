@@ -1,5 +1,9 @@
 # GX9 LUT section 字段布局逐项实测（2026-12-06）
 
+> **相关（2026-12-09 复查）**：apply 只有两个调用点 `0x8403F31E` / `0x8403F7B6`；
+> 真正的门是 `avio+0x138`；`flags` 用 0x07。见
+> [`analysis-route-review-2026-12-09.md`](analysis-route-review-2026-12-09.md)。
+>
 > 目标：把 NOVA `lut3d.h` 声明的 section 布局，在 GX9 固件里**逐字段**验证，
 > 而不是依赖「结构常量命中」这种间接判据。
 > 方法：全镜像 movw 立即数扫描 + 写入点的操作宽度（`strb`/`strh`/`str`）核对。

@@ -1,7 +1,8 @@
 # GX9 · NOVA 移植交接文档
 
 > 2026-12-05 · **给接手工作的会话**。读完这一份就能开工，不用重扫全部历史。
-> 详细技术数据在 [`GX9-地址表-v0.md`](GX9-地址表-v0.md)，总体判断在 [`GX9-总纲.md`](GX9-总纲.md)。
+> 详细技术数据在 [`GX9-地址表-v0.md`](GX9-地址表-v0.md)，总体判断在 [`GX9-总纲.md`](GX9-总纲.md)，
+> 文档地图与状态见 [`docs/INDEX.md`](docs/INDEX.md)。
 
 ---
 
@@ -19,7 +20,7 @@
 > | 卡包 | 载荷 / 大小 / sha256 | 页 / 行 | 状态 |
 > |---|---|---|---|
 > | `out/card-nova-v5/` | **`NAVV5` 211,692 B `e4cef720…`** + CFG(`KEY_PREV=0x40`,`KEY_NEXT=0x20`,`SWALLOW=0`) + 52,660 B 语言包 | **12 / 61** | ✅ **真机十二页跑通**（2026-12-09）：`pages=12`、`pagesw=19`、`page=9`、`edits=7`、`keys=50`，`verdict=HOOKED-THEN-RELEASED why=0`；中文标题/标签正常 |
-> | `out/card-nova-v5-s3/` | 同上，CFG `SWALLOW=3`（菜单内静音相机按键+触摸） | 12 / 61 | ✅ 真机（2026-12-09）：按键隔离成功、矩阵键串键消失（`kswinst=1`、`kswq=1`、`kswl=0`）；触摸构造器签名不匹配（`kswst=0x43`），触摸仍生效 |
+> | `out/card-nova-v5-s3/` | 同上，CFG `SWALLOW=3`（菜单内静音相机按键+触摸） | 12 / 61 | ✅ 真机（2026-12-09）：按键隔离成功、矩阵键串键消失（`kswinst=1`、`kswq=1`、`kswl=0`）；触摸构造器签名后来修好（2026-12-09 晚 `kswst=0`），AF 框行为待复验 |
 > | `out/card-nova-v3/` | `NAVV3` 204,448 B `d8b45b77…` + CFG(`KEY_PREV=0x40`,`KEY_NEXT=0x20`) + 37,512 B 语言包 | 4 / 17 | ✅ **真机四页跑通**（界面/图像质量/曝光/对焦），←/→ 翻页、↑/↓ 选行、SET 编辑、Fn2 退出 |
 > | `out/card-nova-zh/` | `NOVAHOLD_ZH` 196,404 B `7a5a43b3…` | 1 / 4 | ✅ 真机（单页「界面」，最小基线） |
 > | `out/card-novanav-edit/` 对应 | `NOVANAV-EDIT` 199,236 B `104b0b9a…` | 1 / 4 | ✅ 真机（单页编辑版） |
@@ -66,9 +67,11 @@
 > service mode 也可能是 `AF + Playback + WB` → `AF + MENU/SET + Left`。
 > 详见 `out/analysis-github-recon-2.md` §3.5。
 >
-> **路线对照（2026-12-08 更新）**：另一路线走热插拔/显示接管（回信见 `../collab-2026-12-08.md`
-> 与 `../回信.md`）；我们走“刷入式 + 安装/恢复底座”。两条路互补，离线清单见
-> [`out/analysis-route-split-and-offline-plan.md`](out/analysis-route-split-and-offline-plan.md)。
+> **路线对照（2026-12-08 更新，2026-12-09 复查）**：另一路线走热插拔/显示接管
+> （回信原件在 `archive/collab/`，本地保留、不入库；交叉验证见
+> [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md)）；
+> 我们走“刷入式 + 安装/恢复底座”。两条路互补，离线清单见
+> [`out/analysis-route-split-and-offline-plan.md`](out/analysis-route-split-and-offline-plan.md)（历史）。
 >
 > **2026-12-08 交叉验证（已完成）**：对方给的 4 条锚点在官方明文上**全部命中**，
 > 其中 3 条逐字节一致——卡加载点 `0x8407D030`（`bl 0x8407C8EE`）、
@@ -278,7 +281,8 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 |---|---|---|
 | LUT hook 点（**移植选错**） | `0x841BAFC0` | `bl 0x841BA9EC`，原字节 `ff f7 14 fd`；**这是 builder 调用，不是 GX80 那个点** |
 | LUT builder | `0x841BA9EC` | 字段基址 `r4 = r0 + 0xd8`（**不是 `r0+4`**） |
-| **GX80 的真正对应物** | **`0x8405056C(kind, idx)`** | GX80 的 `ip_tramp` hook 的是 `bl 0xf7024`（**取 image 指针**，每次取都生效）；GX9 的等价函数是 `0x8405056C`。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"是**错的**：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC` |
+| **GX80 的对应函数**（不是 hook 点） | **`0x8405056C(kind, idx)`** | GX80 的 `ip_tramp` hook 的是 `bl 0xf7024`（**取 image 指针**，每次取都生效）；GX9 的等价函数是 `0x8405056C`。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"是**错的**：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC`。**`0x8405056C` 有 28 个调用者，不能钩入口。** |
+| **真正的 LUT apply 调用点（2026-12-09）** | **`0x8403F31E bl` / `0x8403F7B6 b.w`** | 两者都调用 `0x8403E990(image+0x14E4)`；正式方案只钩这两条 4 字节分支 |
 | LUT 目标 kind | `kind=0 → 0x0738D028`(8 槽) / `kind=1 → 0x0739D888`(164 槽) | `lut3d.h` 的 **unit 0 = live view、unit 1 = stills** 是 section 字段；`kind` 是 `0x8405056C` 的参数，两者不是同一概念。kind=1 是 builder 自己的 dst |
 | **image 取法** | **`0x8405056C(1, idx)`** | `idx = [[struct+0xd8]+0x2e8]`；`kind=1 → 0x0739D888 + idx*0x210C`（stride **= image 大小**，`2026-12-06` 复核） |
 | LUT section 清零 | `0x8403EB42` | `movw r2,#0x14e4` / `str r0,[r1,r2]` / `bx lr` |
@@ -339,6 +343,22 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 > **尚未上机**。详见 `PROGRESS.md` §1.5/§4。
 >
 > **仍然不要** hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
+>
+> **✅ 2026-12-09 复查（以此为准；上面这段保留为历史）**
+>
+> 完整推导见 [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md)。
+>
+> 1. **apply 只有两个调用点**：`0x8403F31E bl 0x8403E990`（`avio+0x138 != 0xFF`）与
+>    `0x8403F7B6 b.w 0x8403E990`（`avio+0x138 == 0xFF`）。正式方案只钩这两条 4 字节分支。
+> 2. **真正的激活门是 `avio+0x138`**：`0x8403E042` 先读它；`== 0xFF` 时走 `0x8403F71E`
+>    的固定图像路径（LCD `0x06359748` / HDMI `0x0635B854`），该路径每次用 `0x8403F5BC`
+>    把 flags/value/mode 清零 ⇒ **一次性写槽活不过一帧**。
+> 3. **`table[idx]` 不是 AVIO 的门**：`0x8403EE6C movs r5,r0` + `0x8403EE78 bne` 表示
+>    channel≠0 时直接跳过检查；AVIO 通道 0x22/0x23 根本不查 `0x06357F08`。
+> 4. **stride = `0x843×4 = 0x210C`**，不是 `0x20CC`；section 写到 `0x2104` 仍在槽内。
+> 5. `flags` 用 **0x07**（nova 在 GX80 实测：0x05 只出色度，0x07 才是完整 LUT，取景+JPEG）。
+>
+> `LUTWRITE=2` 如果上机，先确认 `avio+0x138`；若为 0xFF，它写 kind=1 槽 0 就是写错对象。
 >
 > **⛔ 2026-12-09 历史结论（当晚已重新打开）：旧的三个 hook 点不要再碰。**
 >
@@ -659,7 +679,7 @@ python tools/gx9_build.py verify out/packages/GX9_lut.bin
 | 6 | `touch_hook` / `setup_hook` | ❌ 纯静态 | ❌ 未定位，判据见地址表 §6.8.4h |
 | 7 | **新卡加载点 `0x8407D030` 的真机验证** | ✅（需真机） | ✅ **离线包已造 + 审计通过**：`GX9_ldrhook_stage1.bin`（转发桩）/ `GX9_ldrhook.bin`（204 B loader），均过项目公钥验签；差异只落在公钥/hook/桩或 blob。见 `out/analysis-ldrhook-p0.md`。待真机两步 |
 | 8 | **显示冻结探针（P2）** | ✅（构建） / ⚠️（真机） | ✅ 离线构建通过（NDK clang，blob 1212 B，静态断言全过）：`port/gx9_swapprobe.c` + `.ld` + `tools/gx9_swapprobe_build.py`；⚠️ 最大风险：`0x843269A0` 只失效本核 icache，四核下换核可能仍跳桩。见 `out/analysis-swap-probe-plan.md` |
-| 9 | **「签名全 0 被接受」复核** | ✅（已真机） | ✅ **调用链已定位**：回放 `0x83F6DCC2` / 三键 `0x83F7C072` → `0x84014F80` → `0x84027A6A` →（尾调用 `b`）`0x840275DA` → policy/SHA/ECDSA。**2026-12-08 真机：全零签名 + `0x0153` 实验包弹更新确认（未按是）**。两条分流线索（`size<0x200`、`r4[0]==0`）见 `回信-4.md` §1；**不据此恢复官方公钥**（单向门） |
+| 9 | **「签名全 0 被接受」复核** | ✅（已真机） | ✅ **调用链已定位**：回放 `0x83F6DCC2` / 三键 `0x83F7C072` → `0x84014F80` → `0x84027A6A` →（尾调用 `b`）`0x840275DA` → policy/SHA/ECDSA。**2026-12-08 真机：全零签名 + `0x0153` 实验包弹更新确认（未按是）**。两条分流线索（`size<0x200`、`r4[0]==0`）见 `archive/collab/回信-4.md` §1（本地）；**不据此恢复官方公钥**（单向门） |
 
 > 刷写入口已经有了（回放模式）。三键入口已于 2026-12-08 恢复
 > （`GX9_auto_stage1_3key.bin`；`0x83F7905E` 回到官方 `bl 0x83F7BF94`；

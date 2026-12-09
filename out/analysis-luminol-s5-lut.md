@@ -2,6 +2,11 @@
 
 > 2026-12-09 · 只读研究 · 对象：<https://github.com/LumiMod/Luminol>（DC-S5/S5D V2.90）
 > 本地克隆在会话 scratch；本文只记录结论、地址与可复现的下一步，不包含上游代码。
+>
+> **文档状态：参考（2026-12-09）**。§5.4 的“下一步”已被
+> [`analysis-route-review-2026-12-09.md`](analysis-route-review-2026-12-09.md) 取代：
+> 真正的门是 `avio+0x138`，apply 在 `0x8403F31E` / `0x8403F7B6`。
+> 方法论部分（单点 BL、层/粒度/时机）仍然有效。
 
 ---
 
@@ -71,7 +76,9 @@ CPU 只在**参数变更时**改一个 slot 指针 + 置 dirty，硬件每帧自
 | `0x8403E882` | 检查 unit/mode==7，比较并拷贝 8 字节签名 | 签名管理，可能是“是否重载”的判定 |
 | `0x7c022000` / `0x7c024600` | IP/AVIO 寄存器区 | 全镜像有 499 处 `0x7c02xxxx` 字面量引用；`0x840411xx`、`0x8403D9C0` 等是 AVIO 路径候选 |
 
-**结论**：GX9 有与 S5 同构的 9³ 729 节点硬件 LUT，也有 AVIO 寄存器层；但 GX9 的 `lv_lut_apply` 对应物**尚未定位**。`0x840DAD78` 是读回，不是 apply。
+**结论**：GX9 有与 S5 同构的 9³ 729 节点硬件 LUT，也有 AVIO 寄存器层。`0x840DAD78` 是读回，不是 apply。
+**2026-12-09 复查已定位 apply**：`0x8403E990`，全段只有两个调用者 `0x8403F31E bl` / `0x8403F7B6 b.w`；
+详见 [`analysis-route-review-2026-12-09.md`](analysis-route-review-2026-12-09.md)。
 
 ---
 
@@ -80,14 +87,16 @@ CPU 只在**参数变更时**改一个 slot 指针 + 置 dirty，硬件每帧自
 ### 4.1 只 hook 单一 BL 调用点，不 hook 函数入口
 
 S5 的三个 hook 点全是 `BL`，保留原函数、链式调用。
-GX9 的 v6 和 12-09 lookup 尝试都 hook 了 `0x8405056C` 的**函数入口**（25 处调用者，含早期初始化/中断上下文），这是 3a/3b 死机的主要嫌疑。
-**下一步应 hook builder 内的 `bl 0x8405056C` 调用点**（`0x841BA9F8` / `0x841BAA04`）或 builder 尾部 `0x841BAAB8`，影响面从 25 处降到 1–2 处。
+GX9 的 v6 和 12-09 lookup 尝试都 hook 了 `0x8405056C` 的**函数入口**（全段 28 个 `bl` 命中 / 24 个宿主函数），这是 3a/3b 死机的主要嫌疑；“中断上下文”未证实，但共享入口本身已足够危险。
+**不要** hook builder 内的 `bl`（`lutcalls=0`，菜单期间那条路不执行）。正确的落点是 AVIO apply 的单一调用点：
+`0x8403F31E bl` / `0x8403F7B6 b.w`（2026-12-09 复查，见 [`analysis-route-review-2026-12-09.md`](analysis-route-review-2026-12-09.md)）。
 
 ### 4.2 找 AVIO/监看层的 apply，不要找 IP builder
 
 S5 的实时 LUT 在 AVIO 输出层（`0x066AE6BC`），不在 ISP 主路径。
-GX9 的 builder 只负责“构建 image”；真正让硬件使用 LUT 的可能是 AVIO 层的另一个函数（`0x7c02xxxx` MMIO 附近）。
-**下一步**：反汇编 `0x840411xx` / `0x8403D9C0` / `0x8403E882` 的调用链，找接受 `(slot, lcd_en, hdmi_en)` 或写 `0x7c024600` 的小函数。
+GX9 的 builder 只负责“构建 image”；真正让硬件使用 LUT 的是 AVIO 的 `0x8403E990(image+0x14E4)`。
+**已定位（2026-12-09）**：它只有两个调用者 `0x8403F31E bl` / `0x8403F7B6 b.w`；
+不是 `0x7c02xxxx` MMIO 小函数。见 [`analysis-route-review-2026-12-09.md`](analysis-route-review-2026-12-09.md)。
 
 ### 4.3 slot 指针表 + dirty 标志
 

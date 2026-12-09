@@ -1,5 +1,8 @@
 # GitHub GX9 / Lumix 项目侦察
 
+> **文档状态：历史快照（2026-12-06）**。上游状态以实时 GitHub 为准；后续复查见
+> [`analysis-github-recon-2.md`](analysis-github-recon-2.md)。
+>
 > **2026-12-07 复查**：见 [`analysis-github-recon-2.md`](analysis-github-recon-2.md)。
 > 上游已发布 updater 0.2.16（GX9 SD 插件），并确认日版 GX7MK3 三键启动；本文部分“404/未维护”结论已被更新。
 

@@ -4,6 +4,8 @@
 >
 > 目的：验证「用官方 updater 执行刷写」这条路在 GX9 上是否成立。
 > 全部判据可复跑：`python tools/gx9_build.py {selftest|trust|identical|version|verify}`
+>
+> **文档状态：参考（验证记录，2026-12-05）**。工具仍在用；结论以实际命令输出为准。
 
 ---
 
