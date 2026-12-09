@@ -400,6 +400,18 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 
 详见 [`out/analysis-navv10-integration-2026-12-09.md`](out/analysis-navv10-integration-2026-12-09.md)。
 
+### 1.22 LUT 修正表真机验证（2026-12-09 22:20）
+
+| 事实 | 值 |
+|---|---|
+| 卡 | 2B3b 包；`NOVALUTS.BIN` = 修正表 `cef15d2a…` |
+| 日志 | `when=install verdict=REFUSE why=0x16 cfg=25`；`apst=0`、`apcalls=2`、`apbl=2`、`apwrite=2`、`apwmode=7`、`apwflags=5`、`apsel=3`、`apu0=2`、`apu1=0` |
+| 签名 | `apwsig=0x00A3844D/0x574F811E`，`apsh0=0x00A3844D`——首次 apply 已把新节点写入；之后签名相同会跳过重传（换表时需换签名或拔电池） |
+| 菜单 | 仍 `REFUSE why=0x16`；apply 钩子在守卫前安装，`LUTKEEP=1` 保留 |
+| 照片 | `PANA4263.JPG`（22:19:28）木桌中心 `(204,124,9)`、底部 `(189,102,0)`，暖橙；旧表是蓝色 |
+| 证据 | `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG`、`PANA4263-LUT-FIX-evidence.jpg` |
+| 结论 | **Cb/Cr 修正表真机验证通过，LUT 颜色正常**；菜单守卫仍是独立问题 |
+
 ---
 
 ## 2. 当前卡上状态

@@ -43,7 +43,7 @@
 | 卡载荷菜单 | ✅ 11 页真机 | `navv6-LUT`（11/47/432）；`NAVV5` / `NAVV5-trim` 真机 |
 | 输入隔离 | ✅ 按键真机；🟡 触摸待复验 | `kswinst=3`；`kswst=0` 但点屏 AF 框未复验 |
 | LUT apply | ✅ 真机生效 | F2B2 预览 + JPEG；2B3b `apst=0`、钩子留下 |
-| LUT 颜色 | 🔴 表数据错误 | `tmp/cube2novaluts.py` Cb/Cr 轴写反；15 张表全错 |
+| LUT 颜色 | ✅ 修正表真机验证 | `PANA4263` 木桌暖橙；菜单仍 `REFUSE why=0x16` |
 | 值写相机 | 🟡 仅离线 | navv10 页 0：24 读 / 22 写；3 行写不进；从未上机 |
 | UI `p_ui_call` | 🟡 离线原型 | `out/card-ui-n1/`；判据见卡包 README |
 | 新卡加载点 `0x8407D030` | ⚠️ 未刷 | 离线包 + 审计通过 |
@@ -66,8 +66,11 @@
 - **证据**：15 个源 `.cube` 跑脚本的输出与卡上 `NOVALUTS.BIN` 逐字节相同；修正两行后恰为现表的色度轴转置。
 - **数值**：输入 RGB(180,90,40)，卡上表输出约 `(74,132,201)` 蓝；修正表约 `(199,95,14)` 暖橙。
 - **影响**：F2B2 的 `PANA4258`、2B3b 的 `PANA4261` 蓝桌都是这张错表；**apply 路径本身成功**。
-- **修复（已完成）**：交换两行、重生成 `NOVALUTS.BIN`（新表 `cef15d2a…`）；回归测试
-  `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表。真机颜色复验待做。详见
+- **修复（已完成并真机验证）**：交换两行、重生成 `NOVALUTS.BIN`（新表 `cef15d2a…`）；
+  `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表。**2026-12-09 22:20 真机**：
+  `apst=0`、`apcalls=2`、`apwrite=2`、`apwflags=5`、`apsel=3`；木桌恢复暖橙
+  （`PANA4263` 中心 `(204,124,9)`），菜单仍 `REFUSE why=0x16`。证据：
+  `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG` 与 `PANA4263-LUT-FIX-evidence.jpg`。详见
   [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
 #### 2.2.3 2B3b 结果更正

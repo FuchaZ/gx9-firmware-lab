@@ -4,8 +4,8 @@
 > `tmp/cube2novaluts.py` 第 126–127 行把 9³ 晶格的 **Cb/Cr 输入对调**，导出的表在色度轴上整体转置；
 > 相机按 `(iy*9+icb)*9+icr` 查表时，暖橙像素读到的是“蓝色输入”对应的节点，于是木桌变蓝。
 >
-> 状态：**已修复并重生成（2026-12-09 深夜）**。新表 33,188 B / `cef15d2a…`；
-> `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表。真机颜色复验待做。
+> 状态：**已修复、重生成并真机验证（2026-12-09 22:20）**。新表 33,188 B / `cef15d2a…`；
+> `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表；木桌恢复暖橙，见 §6。
 
 ---
 
@@ -76,3 +76,18 @@ cr = 128.0 + 32.0 * (icr - 4)
 - F2B2 的 `PANA4258` 蓝色、2B3b 的 `PANA4261` 蓝色，都是这张错表；**apply 路径本身是成功的**。
 - 15 张表全部错，不是选错 LUT；S5 正常不矛盾（S5 用 RGB 表，不经过这个 YCbCr 转换）。
 - 修复不需要改相机代码；只改离线生成器并重生成卡上的 `NOVALUTS.BIN`。
+
+---
+
+## 6. 真机验证（2026-12-09 22:20）
+
+| 项 | 值 |
+|---|---|
+| 卡 | 2B3b；`NOVALUTS.BIN = cef15d2a…` |
+| 日志 | `when=install verdict=REFUSE why=0x16 cfg=25`；`apst=0`、`apcalls=2`、`apbl=2`、`apwrite=2`、`apwmode=7`、`apwflags=5`、`apsel=3`、`apu0=2`、`apu1=0` |
+| 签名 | `apwsig=0x00A3844D/0x574F811E`，`apsh0=0x00A3844D`——首次 apply 已装入新节点；之后签名相同会跳过重传（换表时需换签名或拔电池） |
+| 照片 | `PANA4263.JPG`（22:19:28）木桌中心 `(204,124,9)`、底部 `(189,102,0)`，暖橙；旧表为蓝色 |
+| 菜单 | 仍 `REFUSE why=0x16`；apply 钩子在守卫前安装并被 `LUTKEEP=1` 保留 |
+| 证据 | `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG`、`PANA4263-LUT-FIX-evidence.jpg` |
+
+**结论**：Cb/Cr 修正表真机验证通过，LUT 颜色正常；菜单守卫是独立问题。
