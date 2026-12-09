@@ -1,0 +1,49 @@
+# gx9-nova-menu · 本地改动补丁集（2026-12-09）
+
+> 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
+> 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
+> 因此这些改动只存在于本地副本与这里。
+
+## 四个补丁（按顺序应用）
+
+| 补丁 | 内容 | 本地 commit |
+|---|---|---|
+| `0001-build-restore-link-scripts-portable-LLVM-env-for-cle.patch` | 补 4 个链接脚本、可移植 `tools/env.sh`、`fontlib` 字体路径、`BUILD-LOCAL.md` | `cbb8dc5` |
+| `0002-feat-navv5-pages-SWALLOW-input-isolation-default-off.patch` | navv5：6 页 → **12 页 / 61 行 / 473 值**；`SWALLOW=0..3` 输入隔离（默认 0）；camset 骨架；测试与门禁 | `d018718` |
+| `0003-camset-record-the-3-located-camera-row-writers-all-u.patch` | camset 候选表（Metering / Focus / Quality，全部 `verified=0`） | `3dc3969` |
+| `0004-p1-add-the-p_code_patch-port-cp_patch-camset-round-6.patch` | `p_code_patch` 移植（入口名 `cp_patch`）+ camset 第六轮表 | `f19ea05` |
+
+`build_navv4_local.sh` 是本地构建脚本（相对上游 `build_navv4.sh` 的差异）：
+
+- `GUARD_BINS` 去掉 3 个从未发布的 BIN（`NOVAHOLD_PIN_ZH` / `NOVANAV` / `NOVAHOLD`，后者本地已能构建）；
+- `OSDOFF` 测试在缺 `out/ramdump/A1-liveview.BIN` 或 `out/loader_gx9.bin` 时明确 SKIP（这两份是真实硬件 dump，公开仓库没有）；
+- 加入 `keyswallow.c` / `code_patch.c` 的编译与链接、`test_navv5_pages.py`。
+
+## 应用
+
+```bash
+git clone https://github.com/angelevil-code/gx9-nova-menu.git
+cd gx9-nova-menu
+git checkout -b gx9-work 18e93af
+git am ../patches/gx9-nova-menu/000*.patch
+```
+
+## 构建前置
+
+1. 上游 NOVA 源码放进 `repo/developer`（仓库不含；`BUILD-LOCAL.md` 有哈希锚点）；
+2. 字体放进 `port/gx9/cjk/fonts/`（Barlow ×3、NotoSans-Medium、NotoSansSymbols2、NotoSansSC-VF）；
+3. LLVM-MinGW 或 `LD`/`clang` 的 armv7a 目标（`tools/env.sh` 会找，或设 `LLVM_MINGW_BIN`）；
+4. `pip install unicorn`。
+
+```bash
+cd port/gx9/navv4
+NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.sh
+```
+
+产物：`out/GX9LDR_NAVV4.BIN` **211,692 B / sha256 `e4cef72024ccad4e5d0dbf5f7d0b33f9cfec817c0de633d9ab6916601d4ed938`**，
+语言包 `port/gx9/navv4/out/NOVALANG.BIN` 52,660 B。
+
+## 许可证
+
+上游 NOVA 为 **MIT + Commons Clause**（禁止销售）。本补丁集是其派生作品，沿用上游许可并保留出处；
+本仓库不包含上游完整源码树，也不含官方固件、密钥、EEPROM 数据。
