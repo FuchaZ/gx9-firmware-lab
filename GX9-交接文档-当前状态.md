@@ -276,8 +276,10 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 
 | 用途 | 地址 | 说明 |
 |---|---|---|
-| **LUT hook 点** | `0x841BAFC0` | `bl 0x841BA9EC`，原字节 `ff f7 14 fd` |
+| LUT hook 点（**移植选错**） | `0x841BAFC0` | `bl 0x841BA9EC`，原字节 `ff f7 14 fd`；**这是 builder 调用，不是 GX80 那个点** |
 | LUT builder | `0x841BA9EC` | 字段基址 `r4 = r0 + 0xd8`（**不是 `r0+4`**） |
+| **GX80 的真正对应物** | **`0x8405056C(kind, idx)`** | GX80 的 `ip_tramp` hook 的是 `bl 0xf7024`（**取 image 指针**，每次取都生效）；GX9 的等价函数是 `0x8405056C`。地址表把 `0x841BAFC0` 标成"GX80 的 0xe6842"是**错的**：`0xe6842` 是 `bl 0xf7024`，而 `0x841BAFC0` 是 `bl 0x841BA9EC` |
+| LUT 目标 kind | `kind=0 → 0x0738D028`(8 槽) / `kind=1 → 0x0739D888`(164 槽) | `lut3d.h`：**unit 0 = live view**、unit 1 = stills；之前一直写 kind=1，可能写错了目标 |
 | **image 取法** | **`0x8405056C(1, idx)`** | `idx = [[struct+0xd8]+0x2e8]`；`kind=1 → 0x0739D888 + idx*0x210C`（stride **= image 大小**，`2026-12-06` 复核） |
 | LUT section 清零 | `0x8403EB42` | `movw r2,#0x14e4` / `str r0,[r1,r2]` / `bx lr` |
 | **LUT section 结束** | **`0x2104`** | `= 0x14E4 + 0xC20`，固件用 `movw #0x2104` 收尾（**布局决定性证据**） |
