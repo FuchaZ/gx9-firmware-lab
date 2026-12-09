@@ -15,6 +15,8 @@
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
+| [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | **上游 natmenu 的 level-2 commit + UI 任务队列**：值写相机的正解与 GX9 缺口 | **现行** |
+| [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | **GX9 UI 任务收消息点 `0x03F6D5B4`**：`msg_recv(0xC1,sp,-1)` 与 `p_ui_call` 方案 | **现行** |
 | [analysis-route-review-2026-12-09.md](analysis-route-review-2026-12-09.md) | **2026-12-09 路线复查**：LUT 两个 apply 调用点、`avio+0x138`、三次飞行计划 | **现行** |
 | [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局逐项实测 | **现行参考** |
 | [analysis-ldrhook-p0.md](analysis-ldrhook-p0.md) | 新卡加载点 `0x8407D030` 离线包与审计 | **现行参考** |
@@ -32,7 +34,7 @@
 | [analysis-boot-recovery.md](analysis-boot-recovery.md) | 启动链、变砖风险、开机 hook 点 | 2026-12-06 | 参考 |
 | [analysis-collab-crosscheck-2026-12-08.md](analysis-collab-crosscheck-2026-12-08.md) | 与另一路线交叉验证 | 2026-12-08 | 参考 |
 | [analysis-cube-loader.md](analysis-cube-loader.md) | 早期读卡版 LUT 载荷 | 2026-12-05 | 历史 |
-| [analysis-ecdsa-sigzero-2026-12-08.md](analysis-ecdsa-sigzero-2026-12-08.md) | ECDSA「签名全 0」复核 | 2026-12-08 | 参考 |
+| [analysis-ecdsa-sigzero-2026-12-08.md](analysis-ecdsa-sigzero-2026-12-08.md) | ECDSA「签名全 0」复核；2026-12-09 更正验签失败链 | 2026-12-08 | **现行（已更正）** |
 | [analysis-ff088010.md](analysis-ff088010.md) | `0xFF088010` bit2 外设 | 2026-12-06 | 历史 |
 | [analysis-gate-crosscheck.md](analysis-gate-crosscheck.md) | 开机门控交叉验证 | 2026-12-06 | 参考 |
 | [analysis-gate-trace-result.md](analysis-gate-trace-result.md) | 三键门 trace 真机结果 | 2026-12-06 | 参考 |
@@ -41,6 +43,8 @@
 | [analysis-github-recon.md](analysis-github-recon.md) | GitHub GX9/Lumix 首次侦察 | 2026-12-06 | 历史快照 |
 | [analysis-ldrhook-p0.md](analysis-ldrhook-p0.md) | 新卡加载点离线包与审计 | 2026-12-08 | **现行参考** |
 | [analysis-luminol-s5-lut.md](analysis-luminol-s5-lut.md) | Luminol S5 实时 LUT 与可借鉴点 | 2026-12-09 | 参考（§5.4 已被复查取代） |
+| [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | 上游 natmenu：`nm_set`/`p_ui_call`/level-2 commit；GX9 `p_ui_call` 缺口 | 2026-12-09 | **现行** |
+| [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | GX9 UI 任务 `0x03F6D5B4` / `msg_recv(0xC1)` / 第三个 relay；**原型已构建（`out/card-ui-proto/`，未真机）** | 2026-12-09 | **现行（原型已构建）** |
 | [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局 | 2026-12-06 | **现行参考** |
 | [analysis-native-loader.md](analysis-native-loader.md) | 最小原生插件 loader | 2026-12-08 | **现行参考** |
 | [analysis-ps-request.md](analysis-ps-request.md) | `settings+0xFBC` 位语义 | 2026-12-06 | 参考 |

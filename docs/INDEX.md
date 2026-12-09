@@ -55,6 +55,8 @@
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
   - [out/analysis-route-review-2026-12-09.md](../out/analysis-route-review-2026-12-09.md) —— LUT 路线复查
+  - [out/analysis-native-menu-upstream-2026-12-09.md](../out/analysis-native-menu-upstream-2026-12-09.md) —— 上游 natmenu / 值写相机正解
+  - [out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md](../out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md) —— GX9 UI 任务 `0x03F6D5B4` / `p_ui_call` 方案
   - [out/analysis-lut-section.md](../out/analysis-lut-section.md) —— LUT section 字段布局
   - [out/analysis-ldrhook-p0.md](../out/analysis-ldrhook-p0.md) —— 新卡加载点离线包
   - [out/analysis-native-loader.md](../out/analysis-native-loader.md) —— 最小原生 loader
@@ -86,10 +88,12 @@
 | `GX9-总纲.md` §4.3 | “当前卡在 8 槽表哪个槽激活” | 真正的门是 `avio+0x138`；apply 两个调用点见复查报告 |
 | `GX9-总纲.md` §5.2 旧调用链 | `0x841BAFC0 → builder` 作为 LUT hook | 只作历史；不要再用 builder hook |
 | `GX9-地址表-v0.md` §2.2 的旧口误 | 曾把 stride 说成 `0x20CC` | 已在该节勘误：`0x843×4 = 0x210C` |
+| `GX9-地址表-v0.md` §6.8.4c 的 UI 任务候选 | `0x8419EDEC`/`0x842EC08C` 是旧候选（C/B） | 现行为 `0x03F6D5B4` 的 `bl msg_recv(0xC1,sp,-1)`；见 `out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md` |
 | `out/analysis-luminol-s5-lut.md` §5.4 | “下一步读 avio+0x13c/+0x140” | 补读 `avio+0x138`；apply 在 `0x8403F31E` 与 `0x8403F7B6` |
 | `out/analysis-route-split-and-offline-plan.md` | 2026-12-08 的“对方/我们”分工 | 2026-12-09 复查已重排 LUT 优先级 |
 | `out/analysis-github-recon*.md` | 2026-12-06/07 的上游快照 | 上游状态以实时 GitHub 为准 |
 | `out/analysis-cube-loader.md` | 早期读卡版 LUT 载荷 | 现行卡载荷见 README §2.1 |
+| `nav_camset.h` 的“只能写设置块”说明 | 缺 `p_ui_call` 时的退路，不是正解 | 上游 natmenu 路线见 `out/analysis-native-menu-upstream-2026-12-09.md` |
 | `out-dispatch-*.md`（已移入 archive/sessions） | 会话“下一步” | 以 `PROGRESS.md` §3/§4 为准 |
 
 ---

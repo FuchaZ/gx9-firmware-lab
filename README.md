@@ -44,7 +44,7 @@
 | 三键路径 | ✅ 真冷启动可用（真机实测）；待机唤醒不触发 |
 | 黑屏救回 | ✅ `PLAYBACK + Q.MENU` + 插卡（真机验证） |
 | 新卡加载点 `0x8407D030` | ⚠️ 离线包已造 + 审计通过，**真机未刷** |
-| NOVA 移植（卡载荷） | ✅ **十一页真机跑通**（含 LUT 页）；按键+触摸隔离 ✅ 真机；🟡 **LUT 应用：AVIO 两个 apply 调用点已定位；`LUTWRITE=2` 目标可能是错的；下一步 Flight 0 只读 `avio+0x138`**（见 §2.1 / `out/analysis-route-review-2026-12-09.md`）|
+| NOVA 移植（卡载荷） | ✅ **十一页真机跑通**（含 LUT 页）；按键+触摸隔离 ✅ 真机；✅ **Flight 2A 已飞**：apply 入口 269 次，dispatcher + kind=0 mode=0；✅ **Flight 2B 已飞**：写入路径工作；✅ **Flight 2B2 已飞**：**预览 + JPEG 均出 LUT**（`PANA4258.JPG` 文件实测蓝色，`apsel=3`、`apwrite=489`、`apwmode=7`）；`PANA4260.JPG`（F2B3 REFUSE 后）原色；🟡 **Flight 2B3 首飞 REFUSE**（CFG 注释截断 + 回放插卡），未测到作者规则；🟡 **Flight 2B3b 短 CFG 已写 F:（同 payload `9f20d762…`），待飞**；`LUTKEEP=1` 需拔电池 10s 清除；🟡 **UI 任务钩子原型卡已备（221,524 B `1ef0177f…`），未真机**（见 §2.1 / `out/analysis-route-review-2026-12-09.md`）|
 
 ### 2.1 NOVA 菜单（卡载荷路线，2026-12-09）
 
@@ -59,7 +59,8 @@
 | `NAVV4` 207,472 B `ee57f176…` | 6 / 28 / 121 | ✅ 离线基线（作者记录） |
 | `NAVV5` 211,692 B `e4cef720…` | 12 / 61 / 473 | ✅ **真机十二页跑通**（2026-12-09，`SWALLOW=0`）：翻页 19 次到页 9、编辑 7 次、`verdict=HOOKED-THEN-RELEASED why=0` |
 | `NAVV5-trim` 211,564 B `2eacb316…` | 10 / 46 / 416 | ✅ **真机**：十页 + 按键/触摸双站点隔离（`kswinst=3 kswst=0`）；触摸后 AF 框行为待复验 |
-| `navv6-LUT` 2081a145… / 217,800 B `086a1c62…` | 11 / 47 / 432 | ✅ **LUT 页真机**（`Off` + 15 个 LUT，可选可存）；🟡 **图像应用：AVIO 两个 apply 调用点已定位；`LUTWRITE=2` 目标可能是错的；下一步 Flight 0 只读 `avio+0x138`**（见下）|
+| `navv6-LUT` 2081a145… / 217,800 B `086a1c62…` | 11 / 47 / 432 | ✅ **LUT 页真机**（`Off` + 15 个 LUT，可选可存）；✅ **Flight 2A 已飞**（219,852 B `3349ca0a…`）：dispatcher 路径、kind=0 mode=0；✅ **Flight 2B 已飞**（222,464 B `80352f11…`）：写入路径工作；✅ **Flight 2B2 已飞**（222,512 B `76bc4bfe…`）：**预览 + JPEG 均出 LUT**（`PANA4258.JPG` 文件蓝色，`apsel=3`、`apwrite=489`、`apwmode=7`）；`PANA4260.JPG`（F2B3 REFUSE 后）原色；🟡 **F2B3 首飞 REFUSE**（`cfg=23` 截断 + `why=0x16` 回放插卡，`lutapply=0`）；🟡 **F2B3b 短 CFG 已写 F:**（同 payload `9f20d762…`），待拍 JPEG（见下）|
+| `navv6-UI` 221,524 B `1ef0177f…` | 11 / 47 / 432 | 🟡 **UI 任务钩子原型**（`UIHOOK=1 / UITEST=1`）；六套门禁 0 失败，卡包 `out/card-ui-proto/`，**未真机** |
 
 > **LUT 应用为什么没成（2026-12-09 五次真机飞行取证）**
 >
@@ -126,8 +127,10 @@
 > `LUTWRITE=1` 写 kind=0 槽 0：`lw=1`、`lwmode=7`，但写入后 `lwavg` 仍全 0、
 > `lwavm1`/`lwd1u` 未变；手动白平衡下退出菜单看取景，**没有 LUT**。
 >
-> `LUTWRITE=2`（退出后复制 kind=0 模板到 kind=1 + 写 LUT section）已构建到卡上，
-> **尚未上机**。详见 [`PROGRESS.md`](PROGRESS.md) §1.5/§4。
+> `LUTWRITE=2`（退出后复制 kind=0 模板到 kind=1 + 写 LUT section）已于 2026-12-09 16:45
+> 在旧卡（`086a1c62…`）上执行：`lw2=1`、`lw2mode=0x7`、`lw2avg` 全 0（立刻读），显示稳定。
+> 该读数不能区分“没被消费”和“还没到下一帧 apply”；判 live 路径要靠 Flight 0 只读卡。
+> 详见 [`PROGRESS.md`](PROGRESS.md) §1.5/§4。
 >
 > **仍然不要** hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
 >
@@ -149,8 +152,69 @@
 >
 > 另外：`flags` 必须是 **0x07**（nova 在 GX80 实测：`0x05` 只出色度，`0x07` 才是完整
 > 3D LUT，取景和 JPEG 都生效）。`LUTWRITE=2` 如果上机，先确认 `avio+0x138`；
-> 若为 0xFF，它写 kind=1 槽 0 就是写错对象。**新的正式方案是双单点钩 + 预打包表 +
-> serial 递增 + `AWAY=1` 常驻**，不再把"写槽"当正式方案。
+> 若为 0xFF，它写 kind=1 槽 0 就是写错对象。**新的正式方案首选 `0x8403E990` 入口钩
+> （扇入 2、序言干净，一个 `b.w` 覆盖两条 apply 路径）+ 预打包表 + serial 递增 +
+> `AWAY=1` 常驻**；双单点钩保留为 fallback。不再把"写槽"当正式方案。
+>
+> **✅ Flight 0 卡已写入（2026-12-09 16:5x）**：`out/card-lut-flight0/`，载荷 **218,780 B `5ec62ebd…`**、
+> 语言包 55,200 B `2a48a366…`；CFG `AVPROBE=1/LUT=0/LUTWRITE=0`。只读 `avio+0x138`、
+> `0x29C` 源指针、两条备用图像的 mode/签名与 shadow。卡上旧包/旧日志备份在
+> `out/card-avprobe-backup-086a1c62/`；插卡步骤见卡内 `README.md`/`怎么用.txt`。
+>
+> **🟡 Flight 0 已飞（2026-12-09 16:51）**：载荷正确（`gxld=0x3569C`）、`intact=29/29`、
+> 显示/输入稳定；但 `when=final` 的 AVIO 快照已被清零（`av138/avsrc/avalt*/avshadow` 全 0），
+> **不能判 live 路径**。kind=1 slot 0 仍保留旧 `LUTWRITE=2` 的 section（`avm1=7`、自定义签名）。
+> 日志：`out/hwlogs/20261209/FLIGHT0-5ec62ebd.NOVAHOLD.LOG`。
+>
+> **✅ Flight 2A 已飞（2026-12-09 17:53）**：`out/card-lut-flight2a/`，
+> 载荷 **219,852 B / `3349ca0a…`**；CFG `LUTAPPLY=1 / LUT=0 / LUTWRITE=0 / AVPROBE=0`。
+> 结果：`apst=0`、`apcalls=269`、`apbl=0/apbw=0/apoth=269`、`aplr=0x0403F323`、
+> `apsec=0x0738E50C`、`apunit=0`、`apmode=0`、`apsig=0x8527C1F7/0xF35FFF5E`；
+> 菜单稳定（`intact=36/36`、`held_ms=13525`）。`aplr` 证明实际走 **dispatcher**
+> （0x04 alias + Thumb 位），`apoth` 是探针只比较 service/even 常量的分类 bug；
+> `apsec` 是 **kind=0** slot 0，不是 kind=1。日志：
+> `out/hwlogs/20261209/FLIGHT2A-3349ca0a.NOVAHOLD.LOG`。
+>
+> **✅ Flight 2B 已飞（2026-12-09 18:47）**：`out/card-lut-flight2b/`，
+> 载荷 **222,464 B / `80352f11491b7b74d907eb9b12570e6d65d4a26576ad631df876ab9df20bcf4b`**；
+> CFG `LUTAPPLY=2 / LUT=0 / LUTWRITE=0 / AVPROBE=0 / SWALLOW=3`，`NOVAUI.CFG` 带 `LUT_IDX=3`，
+> `NOVALUTS.BIN` 必须在卡上。结果：`apst=0`、`apcalls=171`、`apbl=171`、`apbw=0`、
+> `apwrite=171`、`apwmode=7`、`apwflags=7`、`apsel=1`、`apsec=0x0739AB54`（kind=0 slot 6）、
+> `apwsig=0x00CD204F/0x554D63A9` 与 `apsh0=0x00CD204E` 在 byte0 不同。
+> **写入路径工作**；但 `apsel=1` 说明 prepare 时 store 选择为 0，强制了 table 1，不是 `LUT_IDX=3`；
+> `apwrite=apcalls` 说明固件每次 apply 前把 mode 重置为 0，**hook 必须保持安装**；
+> 菜单本身冻结显示，**取景是否真的出图待确认**。日志：
+> `out/hwlogs/20261209/FLIGHT2B-80352f11.NOVAHOLD.LOG`；旧 Flight 2A 日志保留在卡上。
+>
+> **✅ Flight 2B2 已飞：预览 LUT 生效（2026-12-09 19:08）**：`out/card-lut-flight2b2/`，
+> 载荷 **222,512 B / `76bc4bfe81fe00cb0886c9afffa733877b14768bf87f1ff79effd37fc79edf9b`**；
+> `LUTAPPLY=2 / LUTKEEP=1 / LUTSEL=3 / LUT=0 / LUTWRITE=0 / AVPROBE=0 / SWALLOW=3`。
+> 结果：**预览画面出 LUT**（GL200，木头橙红→蓝），`apst=0`、`apcalls=489`、`apbl=489`、
+> `apwrite=489`、`apwmode=7`、`apwflags=7`、`apsel=3`、`apsec=0x0739CC60`（slot 7）。
+> **JPEG 也烧录了**：`PANA4258.JPG` 在电脑上直接看是蓝色（中心约 `(50,131,197)`、底部
+> `(41,100,145)`）；`PANA4260.JPG`（F2B3 REFUSE 后）是原色。之前“JPEG 未生效”是看错 4260，已撤回。
+> **`LUTKEEP=1` 会保留 apply 钩子：拔卡、关机重启都不清除，必须拔电池约 10 秒才恢复**；
+> 这是测试卡，不能当日常卡。日志：
+> `out/hwlogs/20261209/FLIGHT2B2-76bc4bfe.NOVAHOLD.LOG`。
+>
+> **🟡 Flight 2B3 首飞 REFUSE（2026-12-09 19:30）；F2B3b 短 CFG 待飞**：
+> `out/card-lut-flight2b3b/`，payload 同 **222,448 B / `9f20d762…`**。
+> F2B3 日志：`when=install verdict=REFUSE why=0x16 cfg=23`、`lutapply=0`、`apcalls=0`、`apwrite=0`
+> ——CFG 注释太长，末尾 `LUTAPPLY=2`/`LUTSEL=3` 被 1024 B 解析器截掉；且在**回放模式**插卡，
+> front buffer 像素守卫拒绝。**这次没有测到作者规则。**
+> 回放里照片变蓝是**相机显示层 LUT**，不是 JPEG 文件：抽 `PANA4260.JPG`，木头像素约
+> `(103,59,32)` 橙色。旧 `LUTKEEP=1` 钩子/ section 留在 RAM，关机/待机不清，**拔电池约 10 秒**。
+> F2B3b 用**无注释短 CFG**（280 B，25 key）；飞法：**先拔电池 10 s → 回到 P/取景（不要回放）→
+> 插卡 → 菜单起来 → 拍 JPEG → 退出 → 拔电池 10 s → 把 JPEG 拷到电脑看文件**。
+> 判据 `cfg=25 / lutapply=2 / apst=0 / apwrite=apcalls / apwflags=5 / apsel=3 / apu0>0`，
+> 拍 JPEG 后 `apu1>0`；PC 上 JPEG 仍橙色则 apply 只在显示层，需找 still/JPEG 编码路径。
+>
+> **🟡 UI 原型卡已构建（2026-12-09 晚，未上机）**：`out/card-ui-proto/`，
+> 载荷 **221,524 B / `1ef0177f36ebcfd4bc9e9206d165936c763f51540723aec75b16c830461a3573`**，
+> CFG `UIHOOK=1 / UITEST=1 / SWALLOW=3 / LUT=0 / LUTAPPLY=0`。它把 UI 任务的
+> `bl msg_recv(0xC1,sp,-1)`（`0x03F6D5B4`）换成 `bl nv_ui_recv`（第三 relay `0x04758020`），
+> 并用 `msg_snd 0x0421ACF4` 发固件自己的空闲 tick 唤醒阻塞的 UI 任务；日志判
+> `uist=0 / uirecv>0 / uiself=1`。六套门禁 0 失败。**F: 目前是 Flight 2B3b 短 CFG 卡，本包未写入。**
 
 > `NAVV5` = navv4 + 新增 6 页 + `SWALLOW=0..3` 输入隔离 + `cp_patch` 代码写入原语。
 > **`NAVV5-trim`** 在此基础上按 GX9 原生菜单（`out/gx9_allmenu.xml`，menu model 2.0）裁剪：
@@ -172,14 +236,23 @@
    边界：只静音“矩阵键/触摸 → 相机 GUI”的事件发布（`msg 0xE8001` / `0xE8410`），
    **不涉及电源拨杆、快门释放、镜头/存储/USB**——电源开关走独立电源管理域（`0x841FE7AC`/`0x841FE82A`，`0xFF0B001C` bit30/31），
    不读 `0x062191A8`、不调用 `0x041B4EE4`；菜单退出或 60 秒超时即写回原字节。
-2. **值写相机仍未接通**：设置块 `0x03EAF000` / 0x664 B 已定案；真机只能靠 `DSC→SD` 导出的 GX9U 做前后 diff
-   （service mode 下设置结构未初始化、`0x85E50C00` 之后未映射，三份读法已降级为可选）。
+2. **值写相机仍未接通，但 `p_ui_call` 底座已有原型**：上游 NOVA 的正解是 `natmenu` 的
+   **level-2 commit + UI 任务队列**（`nm_set` → `p_ui_call` → 固件自己的 `l2_handler` → 读回），
+   不是直接写设置块。GX9 的 `p_ui_call` 已在 `navv6` UI 原型里实现（`native_gx9.c`，
+   `UIHOOK=1`，站点 `0x03F6D5B4`，第三 relay `0x04758020`，装钩后用固件空闲 tick 唤醒 UI 任务）；
+   **离线构建通过，未真机**。旧 `plat_gx9.c` 的 `-1` 桩只在 `PLAT_GX9_ALLOW_UNPORTED` 下编译。
+   下一步是 N2：把已知 setter 包成 `gx9_nm_set`；详见
+   [`out/analysis-native-menu-upstream-2026-12-09.md`](out/analysis-native-menu-upstream-2026-12-09.md)
+   与 [`out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md`](out/analysis-gx9-ui-task-p_ui_call-2026-12-09.md)。
    3 轮单字段流程（Metering `0x0F070` → Focus Mode `0x0F1D0` → Picture Quality `0x0F067`，含往返确认）
    见 [`archive/sessions/out-dispatch-camset-2.md`](archive/sessions/out-dispatch-camset-2.md)；`nav_cs_write()` 在 diff 定案前不会写。
 3. 相机页（Image Quality / Video / Overlays）的「值」目前只改显示，不写相机设置。
 4. `NAVV5-trim` 已真机（十页；按键/触摸 patch 均应用，`kswst=0`）；触摸后 AF 框行为待复验；`AWAY=1` 仍未真机。
 5. 干净克隆无法直接构建：上游缺 4 个链接脚本、字体未入库；本地重建与一键命令见
    [`patches/gx9-nova-menu/README.md`](patches/gx9-nova-menu/README.md) 与上游 `BUILD-LOCAL.md`。
+6. 构建速度：编译/link 只占几秒，约 10 分钟花在 Unicorn 测试套件（单线程 CPU 模拟，GPU 帮不上）。
+   `FAST=1 ... build_navv4_local.sh` 跳过三套重 UI/页面套件和 OSDOFF，实测 **32 秒**；
+   静态检查、store、novahold 回归仍跑。**出卡前跑全量（不设 FAST）**。
 
 ---
 
@@ -201,7 +274,7 @@
 |---|---|
 | `0x8407D030` 卡加载点 | 静态 + 另一路线真机十几轮；**本机未刷** |
 | 显示冻结（swap 漏斗 `0x0480A442`） | ✅ v3 真机冻结/释放/退出；`NAVV4` 的 `OSDOFF` 仅离线检查 |
-| 「签名全 0 是否放行」 | 双方静态结论冲突，**未定论** |
+| 签名全 0 / 验签失败 | ✅ **2026-12-09 复核**：ECDSA 失败是致命的（`0x04027850 bne` → `0x040279F8` 错误出口）；全零签名走单独的 unsigned gate（`sig[0]==0 && [sl+0x68]!=0`）；`policy==1` 是另一条旁路。详见 [`out/analysis-ecdsa-sigzero-2026-12-08.md`](out/analysis-ecdsa-sigzero-2026-12-08.md) |
 | 四核 icache 一致性 | `0x843269A0` 只失效本核，**最大未解风险** |
 | `KEY_SITE` | ✅ `0x062191A8`（真机实测，UP/DOWN/SET/BACK/AFAE） |
 | `touch_hook` / `29:59` / `SRC_SITE0/1` | 未定位；`29:59` 在 `NAVV4` 只是 Video 页的显示模型，未接真实录像限制 |

@@ -679,7 +679,7 @@ python tools/gx9_build.py verify out/packages/GX9_lut.bin
 | 6 | `touch_hook` / `setup_hook` | ❌ 纯静态 | ❌ 未定位，判据见地址表 §6.8.4h |
 | 7 | **新卡加载点 `0x8407D030` 的真机验证** | ✅（需真机） | ✅ **离线包已造 + 审计通过**：`GX9_ldrhook_stage1.bin`（转发桩）/ `GX9_ldrhook.bin`（204 B loader），均过项目公钥验签；差异只落在公钥/hook/桩或 blob。见 `out/analysis-ldrhook-p0.md`。待真机两步 |
 | 8 | **显示冻结探针（P2）** | ✅（构建） / ⚠️（真机） | ✅ 离线构建通过（NDK clang，blob 1212 B，静态断言全过）：`port/gx9_swapprobe.c` + `.ld` + `tools/gx9_swapprobe_build.py`；⚠️ 最大风险：`0x843269A0` 只失效本核 icache，四核下换核可能仍跳桩。见 `out/analysis-swap-probe-plan.md` |
-| 9 | **「签名全 0 被接受」复核** | ✅（已真机） | ✅ **调用链已定位**：回放 `0x83F6DCC2` / 三键 `0x83F7C072` → `0x84014F80` → `0x84027A6A` →（尾调用 `b`）`0x840275DA` → policy/SHA/ECDSA。**2026-12-08 真机：全零签名 + `0x0153` 实验包弹更新确认（未按是）**。两条分流线索（`size<0x200`、`r4[0]==0`）见 `archive/collab/回信-4.md` §1（本地）；**不据此恢复官方公钥**（单向门） |
+| 9 | **「签名全 0 被接受」复核** | ✅（已真机） | ✅ **调用链已定位**：回放 `0x83F6DCC2` / 三键 `0x83F7C072` → `0x84014F80` → `0x84027A6A` →（尾调用 `b`）`0x840275DA` → policy/SHA/ECDSA。**2026-12-08 真机：全零签名 + `0x0153` 实验包弹更新确认（未按是）**。两条分流线索（`size<0x200`、`r4[0]==0`）见 `archive/collab/回信-4.md` §1（本地）；**不据此恢复官方公钥**（单向门）。**2026-12-09 更正：ECDSA 失败是致命的；全零签名走 unsigned gate（`sig[0]==0 && [sl+0x68]!=0`）；`policy==1` 是另一条旁路。见 `out/analysis-ecdsa-sigzero-2026-12-08.md`** |
 
 > 刷写入口已经有了（回放模式）。三键入口已于 2026-12-08 恢复
 > （`GX9_auto_stage1_3key.bin`；`0x83F7905E` 回到官方 `bl 0x83F7BF94`；
