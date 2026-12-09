@@ -8,10 +8,11 @@
 
 ## 0. 一句话
 
-菜单、输入隔离、刷机/救回已真机跑通；**LUT apply 已在真机生效**（F2B2 写进预览 + JPEG；
-2B3b 也装上钩子，菜单被 `why=0x16` 守卫拒绝，但 `LUTKEEP=1` 保留了 apply 钩子）。
-**画面偏蓝是 NOVALUTS 表的 Cb/Cr 轴 bug**（`tmp/cube2novaluts.py`），不是硬件或钩子；
-修复方案已定位，待重生成表。navv10（221,448 B `8a390f05…`）三卡计划已出，未上机。
+菜单/LUT/刷机/救回已真机跑通；**LUT 颜色**已用 Cb/Cr 修正表验证（暖橙 + GR-HI 黑白 JPEG），
+**菜单守卫**（alpha 90%→50%）修复后 11 页菜单 + LUT 页真机可用；**SMP 跨核缓存**修复已构建
+（v6/v8）。**主动呼出**：AWAY auto-hide + AF/AE 成功，但 Fn2 隐藏会丢相机信息显示、隐藏 Fn2
+彻底退出后不能呼出；正确解是常驻按键钩子（上游 NOVA 模型），尚未做。
+navv10（221,448 B `8a390f05…`）三卡未上机，navv11 未开始。
 
 ---
 
@@ -384,7 +385,7 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 
 **修复（已完成，2026-12-09 深夜）**：交换两行，重生成 `NOVALUTS.BIN`（新表 33,188 B /
 `cef15d2a…`）；`tools/test_novaluts_cbcr.py` PASS（暖/冷/中性节点）；2B3b 卡包与 F: 已换新表。
-真机颜色复验待做。详见
+真机已验证：PANA4263 木桌暖橙、PANA4272 GR-HI 黑白（§1.22/§1.23）。详见
 [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
 ### 1.21 navv10 / navv11 调研结论（2026-12-09 深夜）
@@ -424,6 +425,33 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 证据 | `out/hwlogs/20261209/MENU-LUT-OK-42da7011.NOVAHOLD.LOG`、`PANA4272-GRHI-MENU-evidence.jpg` |
 | 结论 | **守卫根因是 alpha 90% 太严（抗锯齿 OSD 68%）；50% 后菜单恢复，LUT 页选表 + JPEG 链路闭环** |
 | 未证明 | 多表实时切换（本次单表 GR-HI）；`0x05`/`0x07` 纯亮度判据；守卫修复尚未进 navv11 |
+
+### 1.24 SMP 跨核 I-cache 修复（v6，2026-12-09 深夜）
+
+| 事实 | 值 |
+|---|---|
+| 五条补丁路径 | swap / mute / osd_off / LUT apply / UI hook |
+| 修复 | 写代码前后 `irq_lock/irq_restore`；统一 `gx9_icache_sync_smp`（DCCMVAC + ICIALLUIS + ICIALLU + BPIALLIS + BPIALL + DSB + ISB） |
+| 构建 | v6 **223,260 B / `96fa6fc5…`**；393 项静态检查 0 失败 |
+| 行为 | 与 v4 一致：菜单出现、LUT 页可用、Fn2 正常退出；v8 也包含此修复 |
+| 未证明 | 跨核实际执行（MPIDR）、`ACTLR.SMP` 是否置位；FUNNEL/touch/OSD 半字对齐残余窗口 |
+
+详见 [`out/analysis-smp-fix-2026-12-09.md`](out/analysis-smp-fix-2026-12-09.md)。
+
+### 1.25 主动呼出 v7/v8：auto-hide 成功，Fn2 语义有已知问题（2026-12-10 凌晨）
+
+| 事实 | 值 |
+|---|---|
+| v7 `1640e453…` | HOLD 15 秒自动隐藏 → AF/AE 呼出成功（用户确认）；隐藏时 `blank_osd` 清 OSD、唤醒重装 SWALLOW/OSD |
+| v8 `6beb341f…` | 可见 Fn2 也进入 AWAY；隐藏 AF/AE 呼出；隐藏 Fn2 彻底退出 |
+| v8 日志 | `when=final`、`awayn=2`、`awake=1`、`awayf=758`、`awaydead=0`、`cfg=28`；日志 `out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG` |
+| 已知问题 1 | `blank_osd` 清整块 OSD 平面，相机边缘信息（曝光/直方图）在隐藏态消失；隐藏 Fn2 彻底退出后恢复 |
+| 已知问题 2 | 隐藏 Fn2 是完整 `unhook()`，之后 AF/AE 不能再呼出；与“Fn2 退出后仍可呼出”不符 |
+| 正确解 | 常驻按键钩子（上游 NOVA `key_after` 模型）：钩子常驻、菜单开关只改状态；不依赖 AWAY/交换钩子，也不丢相机信息 |
+| F: | 已恢复为 v4 `42da7011…` 已知正常卡；实验卡 `out/card-away1-bad/`、`card-away2/`、`card-away3/` 不要日常用 |
+
+详见 [`out/analysis-away-summon-2026-12-09.md`](out/analysis-away-summon-2026-12-09.md) 与
+[`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ---
 
@@ -624,8 +652,11 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 | # | 任务 | 前置 | 判据 |
 |---|---|---|---|
 | **N10-1** | navv10 三卡真机：探针v3-安全 → 设置读取 → navv10-真读写 | artifacts 组卡；同一张 SD 卡 | 见 `out/analysis-navv10-integration-2026-12-09.md` §2 |
-| **N10-2** | 修 Cb/Cr、重生成 `NOVALUTS.BIN` | 离线 | 15 张表 + 非对称色度断言 |
-| **N11** | 合并 f2b + origin/main，建 navv11（navv10 + LUT apply） | N10-1 / N10-2 | navv10 基线 466 断言 PASS；navv11 纯拷贝 cmp 相同；只读→写→页 0 集成；**把 v4 守卫修复（alpha 50 / clean+invalidate / PL0 校正 / 5s 重试）一并带进 navv11** |
+| **N10-2** | ✅ 修 Cb/Cr、重生成 `NOVALUTS.BIN` | 已完成 | 新表 `cef15d2a…`；`tools/test_novaluts_cbcr.py` PASS；真机暖橙 + GR-HI 黑白 |
+| **N11** | 合并 f2b + origin/main，建 navv11（navv10 + LUT apply） | N10-1 / N10-2 | navv10 基线 466 断言 PASS；navv11 纯拷贝 cmp 相同；只读→写→页 0 集成；**把 v4 守卫（alpha 50 / clean+invalidate / PL0 / retry）与 SMP 修复一并带进 navv11** |
+| **N12** | **常驻按键钩子（上游 `key_after` 模型）**：键扫描/发布站点常驻，长按 MENU/DISP/Fn1 → 重新安装交换钩子 + compose；菜单关闭正常 `unhook()` | 无（替代 AWAY） | 退出后按呼出键菜单回来；相机信息显示不丢；不再依赖 `blank_osd` |
+| **N13** | 多表实时切换：2 表包（GR-HI + PT400）上机，菜单换表画面立即变；否则双缓冲重打包 + 签名 serial | 2 表包 `out/NOVALUTS_2lut.bin` | 换表后预览/JPEG 立即变；`nav_lut_set` 触发的重打包路径 |
+| **N14** | `0x05`/`0x07` 纯亮度对照：Y 反相、Cb/Cr 恒等的 LUT 各测一次 | 纯亮度表 | 0x05 下画面是否变；决定 luma 位 |
 
 ---
 

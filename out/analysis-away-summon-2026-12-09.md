@@ -61,3 +61,35 @@
 
 **优先级**：先做 SMP 缓存同步修复（P0，issue #1 评论），再做 A 或 B；多表实时切换和
 navv11 守卫移植随后。
+
+## 5. v7 修复（2026-12-10 凌晨）
+
+- **隐藏清屏**：AWAY 进入时先 `blank_osd(r.front, r.stride)` 把 OSD 平面的菜单页清成透明黑，
+  再放行交换；取景画面回来。
+- **唤醒重装**：`away_tick` 命中 AWAYKEY 后重新 `keyswallow_install(cfg.kswallow)` 与
+  `osd_off_install()`，避免“菜单回来了但输入未屏蔽”。
+- **BACK 保持正常退出**：Fn2/BACK 仍然 `unhook()`，不接 AWAY；避免上次的死局。
+- 载荷 **223,364 B / `1640e453…`**；卡包 `out/card-away2/`，已写入 F:。
+- 限制：只覆盖“HOLD 自动隐藏 → AF/AE 呼出”；Fn2 退出后仍需插卡或常驻键钩子（上游模型）。
+
+### v8 结果（2026-12-10 00:13）
+
+- 可见 Fn2/AF-AE → 隐藏（`blank_osd` 清 OSD）；隐藏 AF/AE → 呼出；隐藏 Fn2 → 彻底退出。
+- 日志：`when=final`、`awayn=2`、`awake=1`、`awayf=758`、`awaydead=0`、`cfg=28`；
+  `out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG`。
+- **已知问题**：
+  1. `blank_osd` 清整块 OSD 平面，相机边缘信息（曝光/直方图）在隐藏态消失；
+     隐藏 Fn2 彻底退出后信息恢复。
+  2. 隐藏 Fn2 是完整 `unhook()`，之后 AF/AE 不能再呼出；与“Fn2 退出后仍可呼出”不符。
+  3. 正确解是常驻按键钩子（上游 `key_after` 模型），不再依赖 AWAY/交换钩子。
+- F: 已恢复为 v4 `42da7011…`；实验卡 `card-away1-bad/`、`card-away2/`、`card-away3/` 不要日常用。
+
+### v7 首测（2026-12-10 00:05）
+
+- 日志：`when=final`、`verdict=HOOKED-THEN-RELEASED`、`held_ms=8668`、
+  `awayn=0`、`awake=0`、`awayf=0`、`cfg=28`。
+- 用户在 8.7 秒时按 Fn2 完整退出（HOLD=15000 未到），所以 **AWAY 根本没进入**；
+  BACK 是 `unhook()`，之后 AF/AE 无钩子可唤。这不是 AF/AE 唤醒失败。
+- 同时确认：菜单 + LUT 选择 + 拍照 + Fn2 正常退出全部成功（`composed=1`、`intact=24/24`）。
+- 下一次测试：插卡后**不要按 Fn2**，等 15 秒自动隐藏，再按 AF/AE；判据
+  `awayn=1`、`awake=1`、`awayf>0`。

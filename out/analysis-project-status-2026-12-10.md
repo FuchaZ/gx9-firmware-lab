@@ -1,0 +1,73 @@
+# GX9 项目状态汇总（2026-12-10 凌晨）
+
+> **当前 F: 已恢复为已知正常卡 v4 `42da7011…`**（菜单 + LUT，Fn2 正常退出，无 AWAY）。
+> 实验卡在 `out/card-away1-bad/`、`out/card-away2/`、`out/card-away3/`，不要日常用。
+
+## 1. 已真机跑通
+
+| 项 | 证据 |
+|---|---|
+| 菜单 11 页、输入隔离、LUT 页 | v4 卡；`page=10 pages=11`、`edits=1`、`composed=1` |
+| LUT apply + JPEG | F2B2 / 2B3b / v4；`apwrite>0`、`apwflags=5/7`、JPEG 文件实际带 LUT |
+| LUT 颜色修正 | `tools/cube2novaluts.py` Cb/Cr 交换两行；新表 `cef15d2a…`；`PANA4263` 木桌暖橙 |
+| 菜单守卫 | alpha 阈值 90%→50%；v4 `pixres=0`、`pixt=0`、`pixa=1360`；菜单恢复 |
+| GR-HI 黑白 LUT | 单表 `b80f55fa…`；`PANA4272` 高对比黑白（R=G=B） |
+| SMP 跨核修补 | v6 `96fa6fc5…`：五条补丁路径 IRQ 锁 + `gx9_icache_sync_smp`；393 静态检查 0 失败 |
+| AWAY auto-hide + AF/AE 呼出 | v7/v8：15 秒自动隐藏后 AF/AE 能唤回（用户确认） |
+| Fn2 隐藏 / 隐藏 Fn2 彻底退出 | v8：`awayn=2`、`awake=1`、`awayf=758`、`awaydead=0` |
+
+## 2. v8 结果与已知问题
+
+v8 载荷 **223,348 B / `6beb341f…`**，卡包 `out/card-away3/`，日志
+`out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG`。
+
+行为：
+
+| 状态 | 按键 | 结果 |
+|---|---|---|
+| 可见菜单 | Fn2 / AF-AE | 隐藏（`blank_osd` 清 OSD 平面） |
+| 隐藏 | AF/AE | 呼出（重画 + 重装 SWALLOW/OSD） |
+| 隐藏 | Fn2 | 彻底退出（`unhook()` + 最终日志） |
+| 隐藏 | 等 `AWAYMAX=120000` | 自动彻底退出 + 最终日志 |
+
+**已知问题**：
+
+1. **相机边缘信息显示丢失**：`blank_osd` 清的是整块 OSD 平面，菜单消失的同时相机自己的
+   曝光/直方图等信息也被清掉；隐藏态没有相机 OSD 重绘。按“隐藏 Fn2”彻底退出后信息恢复。
+2. **彻底退出后不能再呼出**：隐藏 Fn2 走 `unhook()`，交换钩子被移除，AF/AE 没有钩子可唤；
+   这与“Fn2 退出后仍可呼出”的期望不符。
+3. **结论**：要同时满足“不丢相机信息 + 退出后仍可呼出”，正确路线是**常驻按键钩子**
+   （上游 NOVA 的 `key_after` 模型：钩子常驻、菜单开关只改状态），而不是继续改交换钩子/AWAY。
+
+## 3. 其他未决
+
+- **多表实时切换**：当前单表 GR-HI；`nav_lut_set()` 只改索引，`nav_lut_apply_prepare()` 只在
+  安装时打包。2 表包 `out/NOVALUTS_2lut.bin`（GR-HI + PT400）已备，未上机。
+- **`0x05` vs `0x07` 纯亮度判据**：GR-HI 黑白高对比看起来 luma 已生效，但严格判据（Y 反相、
+  Cb/Cr 恒等）未做。
+- **`apu1=0` 但 JPEG 有 LUT**：`apu1` 只统计 unit==1 的 apply 调用，不是 still/JPEG 判据；
+  看 PC 上的 JPEG 文件。
+- **签名缓存**：`apwsig == apsh0/1` 时固件会跳过重传；换表要换签名或拔电池。
+- **SMP 跨核未直接证明**：`ACTLR.SMP` 是否置位、钩子是否在非安装核执行（MPIDR）未验证；
+  FUNNEL/touch/OSD_APPLIER 半字对齐两次 store 之间仍有理论取指窗口。
+- **navv10 / navv11**：navv10 三卡从未上机；navv11（navv10 + LUT）未开始；v4 守卫/SMP 修复
+  尚未带进 navv11。
+- **其他**：触摸后 AF 框复验、`0x8407D030` 刷写、camset、EEPROM 等仍按原计划待做。
+
+## 4. 下一步（建议顺序）
+
+1. **常驻按键钩子**（P0）：GX9 键扫描/发布站点常驻钩子 + 长按组合键 → 重新安装交换钩子并
+   `compose()`；菜单关闭正常 `unhook()`，不再需要 `blank_osd`，相机信息显示不丢。
+2. **多表实时切换**：2 表包上机；若菜单选择不改变画面，做双缓冲重打包 + 签名 serial。
+3. **navv11**：navv10 + LUT apply + LUT 页 + v4 守卫/SMP 修复。
+4. **`0x05`/`0x07` 纯亮度 LUT 对照**。
+5. navv10 三卡、触摸 AF 框、`0x8407D030` 等。
+
+## 5. 关键提交/证据
+
+- 菜单源码（本地分支 `f2b-lut-apply-hook`）：`f047e30` SMP 修复；v6 `96fa6fc5…`。
+  后续 AWAY v7/v8 改动未提交到上游（本地工作树）。
+- 本项目：`806731b`（SMP 文档）、`b2b9998`（AWAY 复盘）、`2f500f9`/`10b1ebe`（菜单+LUT 证据）。
+- 日志：`out/hwlogs/20261209/MENU-LUT-OK-42da7011.NOVAHOLD.LOG`、
+  `out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG`。
+- 照片：`PANA4272-GRHI-MENU-evidence.jpg`（黑白）；`PANA4263-LUT-FIX-evidence.jpg`（暖橙）。

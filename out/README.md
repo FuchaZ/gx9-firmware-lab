@@ -49,7 +49,8 @@
 | [analysis-guard-0x16-2026-12-09.md](analysis-guard-0x16-2026-12-09.md) | `why=0x16` 守卫诊断：像素采样计数、缓存 clean+invalidate、重试、alpha 阈值 | 2026-12-09 | **现行（已修复）** |
 | [analysis-menu-lut-success-2026-12-09.md](analysis-menu-lut-success-2026-12-09.md) | 菜单恢复 + LUT 页闭环：v4 真机日志、GR-HI 黑白 JPEG、剩余缺口 | 2026-12-09 | **现行** |
 | [analysis-away-summon-2026-12-09.md](analysis-away-summon-2026-12-09.md) | 主动呼出调研：上游 NOVA 常驻键钩子、navv10 无呼出、AWAY 失败复盘 | 2026-12-09 | 参考（AWAY 试验已回退） |
-| [analysis-smp-fix-2026-12-09.md](analysis-smp-fix-2026-12-09.md) | SMP 跨核 I-cache 修复：五条补丁路径 + IRQ 锁 + 广播；v6 载荷 | 2026-12-09 | **现行（待真机）** |
+| [analysis-smp-fix-2026-12-09.md](analysis-smp-fix-2026-12-09.md) | SMP 跨核 I-cache 修复：五条补丁路径 + IRQ 锁 + 广播；v6 载荷 | 2026-12-09 | **现行（v8 已验证行为不变）** |
+| [analysis-project-status-2026-12-10.md](analysis-project-status-2026-12-10.md) | **项目状态汇总（2026-12-10）**：已跑通、v8 已知问题、下一步 | 2026-12-10 | **现行** |
 | [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | 上游 natmenu：`nm_set`/`p_ui_call`/level-2 commit；GX9 `p_ui_call` 缺口 | 2026-12-09 | **现行** |
 | [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | GX9 UI 任务 `0x03F6D5B4` / `msg_recv(0xC1)` / 第三个 relay；**原型已构建（`out/card-ui-proto/`，未真机）** | 2026-12-09 | **现行（原型已构建）** |
 | [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局 | 2026-12-06 | **现行参考** |

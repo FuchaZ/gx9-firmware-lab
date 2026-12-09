@@ -33,7 +33,9 @@
 
 ---
 
-## 2. 当前状态（2026-12-09 深夜）
+## 2. 当前状态（2026-12-10 凌晨）
+
+> 完整汇总见 [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ### 2.1 一眼版
 
@@ -45,6 +47,8 @@
 | LUT apply | ✅ 真机生效 | F2B2 预览 + JPEG；2B3b `apst=0`、钩子留下 |
 | LUT 颜色 | ✅ 修正表真机验证 | `PANA4263` 木桌暖橙；GR-HI 高对比黑白 |
 | 菜单守卫 | ✅ 已修复（alpha 50%） | v4 `42da7011…`：`pixres=0`、`pixt=0`、`composed=1`；菜单与 LUT 页真机 |
+| SMP 跨核缓存 | ✅ 已修复（v6） | 五条补丁路径 IRQ 锁 + `gx9_icache_sync_smp`（ICIALLUIS/BPIALLIS）；菜单+LUT 行为不变；跨核执行未直接证明 |
+| 主动呼出 | 🟡 部分 / 已知问题 | auto-hide + AF/AE 成功；Fn2 隐藏会丢相机信息显示；隐藏 Fn2 彻底退出后不能呼出；常驻键钩子未做 |
 | 值写相机 | 🟡 仅离线 | navv10 页 0：24 读 / 22 写；3 行写不进；从未上机 |
 | UI `p_ui_call` | 🟡 离线原型 | `out/card-ui-n1/`；判据见卡包 README |
 | 新卡加载点 `0x8407D030` | ⚠️ 未刷 | 离线包 + 审计通过 |
@@ -70,7 +74,7 @@
 - **修复（已完成并真机验证）**：交换两行、重生成 `NOVALUTS.BIN`（新表 `cef15d2a…`）；
   `tools/test_novaluts_cbcr.py` PASS；2B3b 卡包与 F: 已换新表。**2026-12-09 22:20 真机**：
   `apst=0`、`apcalls=2`、`apwrite=2`、`apwflags=5`、`apsel=3`；木桌恢复暖橙
-  （`PANA4263` 中心 `(204,124,9)`），菜单仍 `REFUSE why=0x16`。证据：
+  （`PANA4263` 中心 `(204,124,9)`）；当次菜单仍 `REFUSE why=0x16`，随后在 v4 修复（§2.2.4）。证据：
   `out/hwlogs/20261209/LUT-FIX-cef15d2a.NOVAHOLD.LOG` 与 `PANA4263-LUT-FIX-evidence.jpg`。详见
   [`out/analysis-lut-cbcr-swap-2026-12-09.md`](out/analysis-lut-cbcr-swap-2026-12-09.md)。
 
@@ -95,6 +99,23 @@
 - `apu1=0` 但 JPEG 仍有 LUT：`apu1` 不是 still/JPEG 的可靠判据；看 PC 上的 JPEG 文件。
 - **还没证明**：多表实时切换（单表 GR-HI）；`0x05`/`0x07` 纯亮度判据；守卫修复尚未进 navv11。
   详见 [`out/analysis-menu-lut-success-2026-12-09.md`](out/analysis-menu-lut-success-2026-12-09.md)。
+
+#### 2.2.5 SMP 与主动呼出（2026-12-10 凌晨）
+
+- **SMP v6** `96fa6fc5…`：swap/mute/osd_off/LUT/UI 五条补丁路径统一 `irq_lock` +
+  `gx9_icache_sync_smp`（DCCMVAC + ICIALLUIS + BPIALLIS）；393 项静态检查 0 失败；
+  菜单+LUT 行为不变。跨核实际执行与 `ACTLR.SMP` 仍未直接验证。
+- **AWAY v7** `1640e453…`：HOLD 15 秒自动隐藏 + AF/AE 呼出成功（用户确认）；
+  隐藏时 `blank_osd` 清 OSD 平面，唤醒时重装 SWALLOW/OSD。
+- **AWAY v8** `6beb341f…`：可见 Fn2 也进入 AWAY；隐藏 AF/AE 呼出，隐藏 Fn2 彻底退出；
+  真机 `awayn=2`、`awake=1`、`awayf=758`、`awaydead=0`。
+- **已知问题**：
+  1. `blank_osd` 清整块 OSD 平面，相机边缘信息显示（曝光/直方图）在隐藏态消失；
+     隐藏 Fn2 彻底退出后信息恢复。
+  2. 隐藏 Fn2 是完整 `unhook()`，之后 AF/AE 不能再呼出；与“Fn2 退出后仍可呼出”不符。
+  3. 正确解是**常驻按键钩子**（上游 NOVA 的 `key_after` 模型），不再依赖 AWAY/交换钩子。
+- **F: 已恢复**为 v4 已知正常卡 `42da7011…`（菜单+LUT、Fn2 正常退出、无 AWAY）。
+  实验卡 `out/card-away1-bad/`、`out/card-away2/`、`out/card-away3/` 不要日常用。
 
 ### 2.3 navv10：三卡计划（未上机）
 
@@ -128,7 +149,8 @@ SMP、选择性静音、`GX9S` 自校验。**从未上真机**；3 行（ISO Lim
 | `navv6-UI` 221,524 B `1ef0177f…` | 11 / 47 / 432 | 🟡 旧 UI 原型；不建议上机，改用 `out/card-ui-n1/` |
 
 - 菜单操作：`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、`Fn2` 或 `AF/AE LOCK` 退出；
-  默认保持 60 秒；`AWAY=1` 常驻代码已落地、未真机。
+  默认保持 60 秒。`AWAY=1` 已真机：auto-hide 后 AF/AE 可呼出；Fn2 隐藏会丢相机信息显示，
+  隐藏 Fn2 彻底退出后不能再呼出（见 §2.2.5）。
 - `NAVV5-trim` 按 GX9 原生菜单裁剪（删 Exposure / Focus 等）；补丁集在
   [`patches/gx9-nova-menu/`](patches/gx9-nova-menu/README.md)（基线 `18e93af`）。
 
@@ -156,7 +178,8 @@ SMP、选择性静音、`GX9S` 自校验。**从未上真机**；3 行（ISO Lim
 3. 除 Camera 页（navv10 页 0）外，Image Quality / Video / Overlays 等页的「值」目前只改显示，
    不写相机设置；逐行映射仍不完整（12 行中 3 可执行 / 3 猜测 / 5 未定位 / 1 需原生屏幕）。
 4. `NAVV5-trim` 已真机（十页；按键/触摸 patch 均应用，`kswst=0`）；触摸后 AF 框行为待复验；
-   `AWAY=1` 仍未真机；navv10 三卡见 §2.3。
+   `AWAY=1` 已真机：auto-hide + AF/AE 可呼出；Fn2 隐藏会丢相机信息显示、隐藏 Fn2 彻底退出后
+   不能呼出（见 §2.2.5）；navv10 三卡见 §2.3。
 5. 干净克隆无法直接构建：上游缺 4 个链接脚本、字体未入库；本地重建与一键命令见
    [`patches/gx9-nova-menu/README.md`](patches/gx9-nova-menu/README.md) 与上游 `BUILD-LOCAL.md`。
 6. 构建速度：编译/link 只占几秒，约 10 分钟花在 Unicorn 测试套件（单线程 CPU 模拟，GPU 帮不上）。
@@ -184,7 +207,7 @@ SMP、选择性静音、`GX9S` 自校验。**从未上真机**；3 行（ISO Lim
 | `0x8407D030` 卡加载点 | 静态 + 另一路线真机十几轮；**本机未刷** |
 | 显示冻结（swap 漏斗 `0x0480A442`） | ✅ v3 真机冻结/释放/退出；`NAVV4` 的 `OSDOFF` 仅离线检查 |
 | 签名全 0 / 验签失败 | ✅ **2026-12-09 复核**：ECDSA 失败是致命的（`0x04027850 bne` → `0x040279F8` 错误出口）；全零签名走单独的 unsigned gate（`sig[0]==0 && [sl+0x68]!=0`）；`policy==1` 是另一条旁路。详见 [`out/analysis-ecdsa-sigzero-2026-12-08.md`](out/analysis-ecdsa-sigzero-2026-12-08.md) |
-| 四核 icache 一致性 | `0x843269A0` 只失效本核，**最大未解风险** |
+| 四核 icache 一致性 | ✅ 载荷补丁路径已改 `gx9_icache_sync_smp`（DCCMVAC + ICIALLUIS + BPIALLIS）+ IRQ 锁（v6/v8）；**跨核执行仍待实测**；固件自身 `0x843269A0` 仍只本核 |
 | `KEY_SITE` | ✅ `0x062191A8`（真机实测，UP/DOWN/SET/BACK/AFAE） |
 | `touch_hook` / `29:59` / `SRC_SITE0/1` | 未定位；`29:59` 在 `NAVV4` 只是 Video 页的显示模型，未接真实录像限制 |
 | 串键 / 串触摸隔离 | 按键 ✅ 真机（`kswinst=3`）；触摸 patch ✅ 应用（`kswst=0`），AF 框行为待复验（见 §2.4） |
