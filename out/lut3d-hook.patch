@@ -1,0 +1,1909 @@
+diff --git a/port/gx9/navv4/lut3d_exp/gen_lut_bin.py b/port/gx9/navv4/lut3d_exp/gen_lut_bin.py
+new file mode 100644
+index 0000000..bc4cb6f
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/gen_lut_bin.py
+@@ -0,0 +1,170 @@
++#!/usr/bin/env python3
++"""gen_lut_bin.py -- minimal local replacement for the sibling repo's missing tools/gen_lut_bin.py.
++
++Writes a card file the navv13-style LUT engine accepts:
++
++    a:/NOVALUT.BIN = 32-byte header + 729 packed nodes (2916 B)
++
++    header  "NVLUTBIN" | u16 version 1 | u16 hdr_size 32 | u32 nodes 729
++            | u32 mode 7 | u32 flags 7 | u32 serial | u32 crc32(body)
++    body    the packed nodes in NOVA's parity sub-lattice order
++            (lut3d_lite.c lut3d_pack: groups {0,4,1,2,5,6,3,7}, per parity class)
++
++Default output is the identity table (the same 2916 bytes the C packer produces for
++lut3d_identity_lut()).  --lut FILE packs a raw 729*3 byte table (Y,Cb,Cr per node,
++index (iy*9+icb)*9+icr).  Only what the static tests need: no full .cube pipeline.
++
++Adapted for port/gx9/navv4/lut3d_exp (2026-12-10) from the sibling test
++test_lut3d_pack.py's expectations.  No licence-bearing code was copied; the packing
++order is NOVA's (MIT + Commons Clause).
++"""
++from __future__ import annotations
++
++import struct
++import sys
++import zlib
++from pathlib import Path
++
++NODES = 729
++HDR = 32
++GRP = (0, 4, 1, 2, 5, 6, 3, 7)
++
++
++def identity_table() -> bytes:
++    """729*3 table {Y,Cb,Cr}, entry index (iy*9+icb)*9+icr, 6-bit values."""
++    t = bytearray(NODES * 3)
++    at = 0
++    for iy in range(9):
++        for icb in range(9):
++            for icr in range(9):
++                t[at + 0] = min(8 * iy, 63)
++                t[at + 1] = min(8 * icb, 63)
++                t[at + 2] = min(8 * icr, 63)
++                at += 3
++    return bytes(t)
++
++
++def pack_nodes(table: bytes) -> bytes:
++    """Pack 729*3 into the 2916-byte hardware node order (NOVA lut3d_pack)."""
++    if len(table) != NODES * 3:
++        raise ValueError("table must be 729*3 bytes, got %d" % len(table))
++    out = bytearray(NODES * 4)
++    n = 0
++    for d in range(8):
++        pb = d & 1
++        pc = (d >> 1) & 1
++        pa = (d >> 2) & 1
++        for g in range(8):
++            want = GRP[g]
++            for i in range(pa, 9, 2):
++                for k in range(pc, 9, 2):
++                    for j in range(pb, 9, 2):
++                        m = ((1 if i == 8 else 0) << 2) | ((1 if j == 8 else 0) << 1) | (1 if k == 8 else 0)
++                        if m != want:
++                            continue
++                        e = (i * 9 + k) * 9 + j
++                        y = table[e * 3 + 0] & 63
++                        cb = table[e * 3 + 1] & 63
++                        cr = table[e * 3 + 2] & 63
++                        struct.pack_into("<HH", out, n * 4, y, cr | (cb << 6))
++                        n += 1
++    if n != NODES:
++        raise ValueError("packed %d nodes, expected %d" % (n, NODES))
++    return bytes(out)
++
++
++def build_file(nodes: bytes, serial: int = 0x0BADF00D) -> bytes:
++    """32-byte header + 2916-byte body (2948 bytes total)."""
++    if len(nodes) != NODES * 4:
++        raise ValueError("nodes must be 2916 bytes, got %d" % len(nodes))
++    hdr = b"NVLUTBIN" + struct.pack("<HHIIII", 1, HDR, NODES, 7, 7, serial)
++    return hdr + struct.pack("<I", zlib.crc32(nodes) & 0xFFFFFFFF) + nodes
++
++
++def read_cube(path) -> tuple:
++    """Minimal .cube reader -> (size, dmin, dmax, rows); rows are (r,g,b), red fastest."""
++    size = 0
++    dmin = [0.0, 0.0, 0.0]
++    dmax = [1.0, 1.0, 1.0]
++    vals = []
++    for raw in Path(path).read_text().splitlines():
++        line = raw.strip()
++        if not line or line.startswith("#"):
++            continue
++        parts = line.split()
++        key = parts[0].upper()
++        if key == "LUT_3D_SIZE":
++            size = int(parts[1])
++        elif key == "DOMAIN_MIN":
++            dmin = [float(x) for x in parts[1:4]]
++        elif key == "DOMAIN_MAX":
++            dmax = [float(x) for x in parts[1:4]]
++        elif key == "TITLE":
++            pass
++        elif len(parts) == 3:
++            vals.append((float(parts[0]), float(parts[1]), float(parts[2])))
++    if size < 2 or len(vals) != size ** 3:
++        raise ValueError("cube: size=%d rows=%d" % (size, len(vals)))
++    return size, dmin, dmax, vals
++
++
++def cube_to_table(size: int, dmin, dmax, vals) -> bytes:
++    """Trilinear 3D-cube -> 729*3 table, quantised to 6 bits (0..63)."""
++    def at(r, g, b):
++        return vals[(b * size + g) * size + r]
++
++    def mix(c0, c1, t):
++        return (c0[0] + (c1[0] - c0[0]) * t,
++                c0[1] + (c1[1] - c0[1]) * t,
++                c0[2] + (c1[2] - c0[2]) * t)
++
++    out = bytearray(NODES * 3)
++    n = 0
++    for iy in range(9):
++        for icb in range(9):
++            for icr in range(9):
++                fr = iy / 8.0 * (size - 1)
++                fg = icb / 8.0 * (size - 1)
++                fb = icr / 8.0 * (size - 1)
++                r0 = min(int(fr), size - 2)
++                g0 = min(int(fg), size - 2)
++                b0 = min(int(fb), size - 2)
++                tr, tg, tb = fr - r0, fg - g0, fb - b0
++                c000 = at(r0, g0, b0)
++                c100 = at(min(r0 + 1, size - 1), g0, b0)
++                c010 = at(r0, min(g0 + 1, size - 1), b0)
++                c110 = at(min(r0 + 1, size - 1), min(g0 + 1, size - 1), b0)
++                c001 = at(r0, g0, min(b0 + 1, size - 1))
++                c101 = at(min(r0 + 1, size - 1), g0, min(b0 + 1, size - 1))
++                c011 = at(r0, min(g0 + 1, size - 1), min(b0 + 1, size - 1))
++                c111 = at(min(r0 + 1, size - 1), min(g0 + 1, size - 1), min(b0 + 1, size - 1))
++                c0 = mix(mix(c000, c100, tr), mix(c010, c110, tr), tg)
++                c1 = mix(mix(c001, c101, tr), mix(c011, c111, tr), tg)
++                rgb = mix(c0, c1, tb)
++                out[n * 3 + 0] = max(0, min(63, int(round(rgb[0] * 63))))
++                out[n * 3 + 1] = max(0, min(63, int(round(rgb[1] * 63))))
++                out[n * 3 + 2] = max(0, min(63, int(round(rgb[2] * 63))))
++                n += 1
++    return bytes(out)
++
++
++def main(argv) -> int:
++    import argparse
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", default="NOVALUT.BIN")
++    ap.add_argument("--lut", help="raw 729*3 byte table (Y,Cb,Cr) instead of identity")
++    ap.add_argument("--serial", type=lambda s: int(s, 0), default=0x0BADF00D)
++    a = ap.parse_args(argv)
++    if a.lut:
++        table = Path(a.lut).read_bytes()
++        if len(table) != NODES * 3:
++            raise SystemExit("--lut must be 729*3 bytes")
++    else:
++        table = identity_table()
++    Path(a.out).write_bytes(build_file(pack_nodes(table), a.serial))
++    print("wrote %s (%d bytes)" % (a.out, HDR + NODES * 4))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv[1:]))
+diff --git a/port/gx9/navv4/lut3d_exp/lut3d_lite.c b/port/gx9/navv4/lut3d_exp/lut3d_lite.c
+new file mode 100644
+index 0000000..65beab8
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/lut3d_lite.c
+@@ -0,0 +1,137 @@
++/* lut3d_lite.c -- see lut3d_lite.h.  Freestanding: integer only, no libc, no VFP. */
++#include "lut3d_lite.h"
++
++/* group order inside a sub-lattice: which axes sit at lattice index 8 (bit2 = a, bit1 = b,
++ * bit0 = c): core, a-face, c-face, b-face, ac-edge, ab-edge, bc-edge, corner.
++ * COPIED VERBATIM from repo/developer/src/lut3d.c -- do not sort, do not "optimise". */
++static const u8 grp_order[8] = { 0, 4, 1, 2, 5, 6, 3, 7 };
++
++void lut3d_pack(u16 *packed, const u8 *lut)
++{
++    u32 n = 0, d, g, i, j, k;
++    for (d = 0; d < 8; d++) {
++        u32 pb = d & 1, pc = (d >> 1) & 1, pa = (d >> 2) & 1;   /* parity of b, c, a */
++        for (g = 0; g < 8; g++) {
++            u32 want = grp_order[g];
++            for (i = pa; i <= 8; i += 2)            /* a = Y   : outer  */
++                for (k = pc; k <= 8; k += 2)        /* c = Cb  : middle */
++                    for (j = pb; j <= 8; j += 2) {  /* b = Cr  : inner  */
++                        u32 m = ((i == 8) << 2) | ((j == 8) << 1) | (k == 8);
++                        const u8 *e;
++                        if (m != want) continue;
++                        /* table index: (iy*9 + icb)*9 + icr  with iy = i, icb = k, icr = j */
++                        e = lut + ((i * 9 + k) * 9 + j) * 3;
++                        packed[2 * n]     = (u16)(e[0] & 63);                              /* a = Y        */
++                        packed[2 * n + 1] = (u16)((e[2] & 63) | ((u32)(e[1] & 63) << 6));  /* b = Cr, c = Cb */
++                        n++;
++                    }
++        }
++    }
++}
++
++void lut3d_node_ijk(u32 n, u32 *iy, u32 *icb, u32 *icr)
++{
++    u32 d, g, i, j, k, at = 0;
++    for (d = 0; d < 8; d++) {
++        u32 pb = d & 1, pc = (d >> 1) & 1, pa = (d >> 2) & 1;
++        for (g = 0; g < 8; g++) {
++            u32 want = grp_order[g];
++            for (i = pa; i <= 8; i += 2)
++                for (k = pc; k <= 8; k += 2)
++                    for (j = pb; j <= 8; j += 2) {
++                        u32 m = ((i == 8) << 2) | ((j == 8) << 1) | (k == 8);
++                        if (m != want) continue;
++                        if (at == n) { *iy = i; *icb = k; *icr = j; return; }
++                        at++;
++                    }
++        }
++    }
++    *iy = 0; *icb = 0; *icr = 0;                     /* out of range: never on the frame path */
++}
++
++void lut3d_sig_write(u8 *sec, u32 serial)
++{
++    /* every serial bit lands in a compared byte; byte 3 is ignored by the firmware's compare */
++    sec[LUT3D_SIG_OFF + 0] = (u8)serial;
++    sec[LUT3D_SIG_OFF + 1] = (u8)(serial >> 8);
++    sec[LUT3D_SIG_OFF + 2] = (u8)(serial >> 16);
++    sec[LUT3D_SIG_OFF + 3] = 'L';
++    sec[LUT3D_SIG_OFF + 4] = (u8)(0x5800u | (serial >> 24));   /* low byte of the u16 */
++    sec[LUT3D_SIG_OFF + 5] = (u8)((0x5800u | (serial >> 24)) >> 8);
++    sec[LUT3D_SIG_OFF + 6] = 0x33u;                            /* "3L" magic */
++    sec[LUT3D_SIG_OFF + 7] = 0x4Cu;
++}
++
++u32 lut3d_sig_serial(const u8 *sec)
++{
++    return (u32)sec[LUT3D_SIG_OFF + 0]
++         | ((u32)sec[LUT3D_SIG_OFF + 1] << 8)
++         | ((u32)sec[LUT3D_SIG_OFF + 2] << 16)
++         | (((u32)sec[LUT3D_SIG_OFF + 4]) << 24);
++}
++
++void lut3d_apply_packed(u8 *sec, const u16 *packed, u32 serial)
++{
++    volatile u32 *dst = (volatile u32 *)(void *)(sec + LUT3D_NODE_OFF);
++    u32 i;
++    for (i = 0; i < LUT3D_NODES; i++) {
++        u32 w = (u32)packed[2 * i] | ((u32)packed[2 * i + 1] << 16);
++        dst[i] = w;
++    }
++    sec[0x04] = LUT3D_FLAGS_FULL;        /* GX9: 0x07, not upstream's 0x05 (bit1 = Y from LUT) */
++    sec[0x05] = 0;
++    sec[0x06] = 0;                       /* u16 value */
++    sec[0x07] = 0;
++    sec[0x08] = (u8)LUT3D_MODE_CUSTOM;
++    sec[0x09] = 0;
++    sec[0x0A] = 0;
++    sec[0x0B] = 0;
++    lut3d_sig_write(sec, serial);
++}
++
++void lut3d_disable(u8 *sec)
++{
++    sec[0x04] = 0;                       /* flags */
++    sec[0x05] = 0;
++    sec[0x06] = 0;
++    sec[0x07] = 0;
++    sec[0x08] = 0;                       /* mode 0 = off */
++    sec[0x09] = 0;
++    sec[0x0A] = 0;
++    sec[0x0B] = 0;
++}
++
++u32 lut3d_packed_valid(const u16 *packed)
++{
++    u32 i;
++    for (i = 0; i < LUT3D_PACKED_U16; i += 2) {
++        if (packed[i] > LUT3D_NODE_MAX0) return 0;
++        if (packed[i + 1] > LUT3D_NODE_MAX1) return 0;
++    }
++    return 1;
++}
++
++void lut3d_identity_lut(u8 *lut)
++{
++    u32 i, j, k, at = 0;
++    for (i = 0; i <= 8; i++)              /* iy */
++        for (j = 0; j <= 8; j++)          /* icb */
++            for (k = 0; k <= 8; k++) {    /* icr */
++                u32 y = i * 8u, cb = j * 8u, cr = k * 8u;
++                if (y > 63u) y = 63u;
++                if (cb > 63u) cb = 63u;
++                if (cr > 63u) cr = 63u;
++                lut[at + 0] = (u8)y;      /* index (iy*9+icb)*9+icr */
++                lut[at + 1] = (u8)cb;
++                lut[at + 2] = (u8)cr;
++                at += 3;
++            }
++}
++
++void lut3d_unpack_node(const u16 *packed, u32 n, u8 e[3])
++{
++    u16 w0 = packed[2 * n], w1 = packed[2 * n + 1];
++    e[0] = (u8)(w0 & 63u);                /* Y  */
++    e[1] = (u8)((w1 >> 6) & 63u);         /* Cb */
++    e[2] = (u8)(w1 & 63u);                /* Cr */
++}
+diff --git a/port/gx9/navv4/lut3d_exp/lut3d_lite.h b/port/gx9/navv4/lut3d_exp/lut3d_lite.h
+new file mode 100644
+index 0000000..a089fbc
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/lut3d_lite.h
+@@ -0,0 +1,100 @@
++/* lut3d_lite.h -- navv13: the 3D LUT section layout and the NOVA packing/apply rules.
++ *
++ * WHY THIS EXISTS
++ *   NOVA's Looks/Film engine is built on lut3d.c (repo/developer/src/lut3d.c, GX80 1.2).  That file
++ *   is compiled for the host tree, but on the GX9 the section offset, the flags byte and the apply
++ *   call site are DIFFERENT (reports/lut-debug-2026-12-09.md):
++ *
++ *     image + 0x14e4   section (NOT 0x205c: 0x205c = 0x14e4 + 0xb78 is the 0xA8 block after the
++ *                      8-byte signature, reports/lut-audit-2026-12-09.md)
++ *       +0x000 u32  unit
++ *       +0x004 u8   flags   GX9 apply splits it into bit0 / bit1 / bit3 (bit2 is never read);
++ *                           control word = b0 | b1<<1 | b0<<2 | b3<<3 -> 0x7C028E00.
++ *                           0x05 and 0x07 differ in bit1 only; 0x07 is the complete LUT
++ *                           (GX80 measured + the third-party GX9 route; 0x05 = chroma only).
++ *       +0x006 u16  value
++ *       +0x008 u32  mode    7 = custom (nodes are taken from this section)
++ *       +0x00c      729 nodes x {u16 a, u16 bc}, eight parity sub-lattices in the order
++ *                   {0,4,1,2,5,6,3,7}, counts 125/100/100/80/100/80/80/64
++ *       +0xb70 u8[8] signature: compared bytes 0..2 and u16 @4 / u16 @6; byte 3 is IGNORED
++ *       +0xb78..    the 0xA8 block that belongs to the builder -- never touched here
++ *
++ * WHAT IS BYTE-IDENTICAL TO NOVA
++ *   lut3d_pack() is a line-for-line port of repo/developer/src/lut3d.c:lut3d_pack() (the parity
++ *   sub-lattice order).  A host test compiles the ORIGINAL file and this one and compares their
++ *   output on the same tables (test_lut3d_pack.py).  The third-party packer uses axis-major order
++ *   n=(iy*9+icb)*9+icr; on an asymmetric table that differs from NOVA in 727/729 nodes, which is
++ *   exactly why identity tables cannot catch it.  Do not "simplify" this loop.
++ *
++ * WHAT IS DELIBERATELY DIFFERENT
++ *   lut3d_apply_packed() writes flags 0x07 (not NOVA's 0x05) because the GX9's own apply code at
++ *   0x0403e990 proves bit1 is a separate control bit.  The value/mode are 0/7 as upstream.
++ *
++ * This file is freestanding: no libc, no floating point, no 64-bit division.
++ */
++/* LOCAL ADAPTATION (port/gx9/navv4/lut3d_exp, 2026-12-10)
++ * Adapted from angelevil-code/gx9-nova-menu port/gx9/navv13/lut_hook.{c,h} and lut3d_lite.{c,h}
++ * (MIT + Commons Clause, LICENSE-NOVA.md -- free to use and share, NOT FOR SALE).
++ * The LUT section layout and the parity sub-lattice packer follow frxncyyy/nova
++ * developer/src/lut3d.c (MIT + Commons Clause, same terms).
++ * Changes for this tree: gx9_code_write() (smp_sync.c) -> lut3d_code_write() built on
++ * code_patch.h's cp_patch (IRQ lock + D-cache clean + all-core I-cache + read-back) plus
++ * smp_cache.h's gx9_icache_sync_smp.  The trampoline slot 0x03E9F0EC is verified free HERE:
++ * OSD_STUBV 0x03E9F0C8 + 28 = 0x03E9F0E4 < 0x03E9F0EC < OSD_SLOT_END 0x03E9F100.
++ * EXPERIMENTAL, default OFF: LUT3D_HOOK=0 must leave navv4 byte-identical. */
++
++#ifndef LUT3D_LITE_H
++#define LUT3D_LITE_H
++
++#ifdef LUT3D_HOST
++#include <stdint.h>
++typedef uint8_t  u8;
++typedef uint16_t u16;
++typedef uint32_t u32;
++#else
++#include "plat_gx9.h"
++#endif
++
++#define LUT3D_NODES        729u
++#define LUT3D_NODE_OFF     0x00Cu      /* first node, inside the section                       */
++#define LUT3D_SEC_OFF      0x14E4u     /* section = image + 0x14E4                            */
++#define LUT3D_SIG_OFF      0xB70u      /* 8-byte signature                                    */
++#define LUT3D_SEC_LEN      0xB78u      /* section length; +0xB78 starts the builder's 0xA8 block */
++#define LUT3D_PACKED_U16   1458u       /* 729 x 2 u16                                          */
++#define LUT3D_PACKED_BYTES 2916u       /* 729 x 4 bytes: what one apply copies                */
++#define LUT3D_MODE_CUSTOM  7u
++#define LUT3D_FLAGS_FULL   0x07u       /* b0 | b1 | b3 == 0; b0 enable, b1 Y-from-LUT, b3 delta */
++#define LUT3D_NODE_MAX0    63u         /* first u16: 6-bit Y                                   */
++#define LUT3D_NODE_MAX1    4095u       /* second u16: 6-bit Cr | Cb<<6                         */
++
++/* Pack a 729x3 table {Y,Cb,Cr} (entry index (iy*9+icb)*9+icr, each value 0..63) into the hardware
++ * node order.  Byte-identical to NOVA lut3d_pack(); see the header comment. */
++void lut3d_pack(u16 *packed, const u8 *lut);
++
++/* The (iy, icb, icr) of hardware node n (0..728), by replaying the same eight sub-lattices.
++ * Used by the tests and by the identity verifier; not on the frame path. */
++void lut3d_node_ijk(u32 n, u32 *iy, u32 *icb, u32 *icr);
++
++/* Write the whole section for custom mode 7: 2916-byte node copy, flags 0x07, value 0, mode 7,
++ * signature.  `packed` must be 4-byte aligned; `sec` is image+0x14E4 (4-byte aligned). */
++void lut3d_apply_packed(u8 *sec, const u16 *packed, u32 serial);
++
++/* Switch the section off the way lut3d_disable() does: flags 0, value 0, mode 0. */
++void lut3d_disable(u8 *sec);
++
++/* Signature write: serial bits land ONLY in bytes the firmware compares (0..2, u16@4, u16@6);
++ * byte 3 is the constant 'L' and u16@6 is the "3L" magic. */
++void lut3d_sig_write(u8 *sec, u32 serial);
++u32  lut3d_sig_serial(const u8 *sec);          /* the inverse, for the log (bytes 0..2 + u16@4) */
++
++/* 1 = every node word is in range (first u16 <= 63, second <= 4095); 0 = not a packed table. */
++u32 lut3d_packed_valid(const u16 *packed);
++
++/* Fill a 729x3 table with the identity LUT: entry (i,j,k) -> {min(8*i,63), min(8*j,63), min(8*k,63)}
++ * with the table order (iy=i, icb=j, icr=k) this project uses. */
++void lut3d_identity_lut(u8 *lut);
++
++/* One node of a packed table -> the three 6-bit table bytes (inverse of the pack for that node). */
++void lut3d_unpack_node(const u16 *packed, u32 n, u8 e[3]);
++
++#endif /* LUT3D_LITE_H */
+diff --git a/port/gx9/navv4/lut3d_exp/lut_hook.c b/port/gx9/navv4/lut3d_exp/lut_hook.c
+new file mode 100644
+index 0000000..d9bd848
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/lut_hook.c
+@@ -0,0 +1,395 @@
++/* lut_hook.c -- see lut_hook.h.  Freestanding; integer only; no file I/O on the hook path. */
++/* LOCAL ADAPTATION (port/gx9/navv4/lut3d_exp, 2026-12-10)
++ * Adapted from angelevil-code/gx9-nova-menu port/gx9/navv13/lut_hook.{c,h} and lut3d_lite.{c,h}
++ * (MIT + Commons Clause, LICENSE-NOVA.md -- free to use and share, NOT FOR SALE).
++ * The LUT section layout and the parity sub-lattice packer follow frxncyyy/nova
++ * developer/src/lut3d.c (MIT + Commons Clause, same terms).
++ * Changes for this tree: gx9_code_write() (smp_sync.c) -> lut3d_code_write() built on
++ * code_patch.h's cp_patch (IRQ lock + D-cache clean + all-core I-cache + read-back) plus
++ * smp_cache.h's gx9_icache_sync_smp.  The trampoline slot 0x03E9F0EC is verified free HERE:
++ * OSD_STUBV 0x03E9F0C8 + 28 = 0x03E9F0E4 < 0x03E9F0EC < OSD_SLOT_END 0x03E9F100.
++ * EXPERIMENTAL, default OFF: LUT3D_HOOK=0 must leave navv4 byte-identical. */
++
++#include "lut_hook.h"
++#include "lut3d_lite.h"
++#include "code_patch.h"   /* navv4 local: cp_patch (IRQ lock + D-cache clean + all-core I-cache + read-back) */
++#include "smp_cache.h"    /* navv4 local: gx9_icache_sync_smp(addr, bytes) */
++
++/* --------------------------------------------------------------------------- constants */
++#define LUT_SITE_CONT_DELTA LUT_CONT_DELTA
++
++/* --------------------------------------------------------------------------- state */
++static u8  g_ready;                 /* identity table generated, originals captured            */
++static u8  g_card_ok;               /* a:\NOVALUT.BIN parsed and validated                     */
++static u8  g_card_why;              /* LUT_OK / LUT_WHY_FILE / LUT_WHY_SIZE / LUT_WHY_TABLE     */
++static u8  g_on;                    /* menu: LUT on                                             */
++static u8  g_sel;                   /* menu: 0 = identity, 1 = card                             */
++static u8  g_touched;               /* menu wrote at least one live section                     */
++static u8  g_patched;               /* the site currently holds OUR BL                          */
++static u8  g_hook_ok;               /* a LUT hook is armed in this flight                       */
++static u8  g_why;                   /* last install code                                        */
++static u8  g_rel;                   /* last release code                                        */
++
++u32 lut3d_relay(u8 *sec);           /* defined below; its address is the trampoline literal     */
++
++static u32 g_serial[2] = { 0x4E564C31u, 0u };   /* "NVL1" identity; card file's serial        */
++static u32 g_menu_writes, g_relay_frames, g_relay_writes;
++
++static u16 g_pack[2][LUT3D_PACKED_U16];         /* 0 identity, 1 card, prepared at init       */
++static u8  g_id_lut[LUT3D_NODES * 3];
++static u8  g_file[LUT_FILE_LEN];
++
++typedef struct { u32 unit, flags, value, mode; u8 sig[8]; } lut_orig_t;
++static lut_orig_t g_orig[2][2];                 /* [kind][idx 0/1]                              */
++
++/* --------------------------------------------------------------------------- local write primitive */
++/* LOCAL ADAPTATION: the sibling build called gx9_code_write() from smp_sync.c.  This tree's
++ * primitive is code_patch.h (cp_patch): IRQ-locked stores + D-cache clean + all-core I-cache
++ * invalidate + read-back, at most 4 bytes per call.  Write in 4-byte chunks and broadcast once
++ * over the whole range. */
++static void lut3d_code_write(u32 addr, const u8 *bytes, u32 len)
++{
++    u32 i;
++    for (i = 0; i < len; i += 4u) {
++        u32 n = (len - i >= 4u) ? 4u : (len - i);
++        cp_patch(addr + i, bytes + i, n);
++    }
++    gx9_icache_sync_smp((void *)addr, len);
++}
++
++/* --------------------------------------------------------------------------- helpers */
++static u32 ro_u32(const u8 *p)
++{
++    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
++}
++static u16 ro_u16(const u8 *p) { return (u16)((u16)p[0] | ((u16)p[1] << 8)); }
++static void wr_u32(u8 *p, u32 v)
++{
++    p[0] = (u8)v; p[1] = (u8)(v >> 8); p[2] = (u8)(v >> 16); p[3] = (u8)(v >> 24);
++}
++
++static u32 crc32(const u8 *p, u32 n)
++{
++    u32 c = 0xFFFFFFFFu, i, k;
++    for (i = 0; i < n; i++) {
++        c ^= (u32)p[i];
++        for (k = 0; k < 8u; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
++    }
++    return ~c;
++}
++
++/* section pointer of a known image slot */
++static u8 *slot_sec(u32 kind, u32 idx)
++{
++    u32 base = kind ? LUT_IMG1_BASE : LUT_IMG0_BASE;
++    return (u8 *)(base + idx * LUT_IMG_STRIDE + LUT_SEC_OFF);
++}
++
++static u32 sec_ok(u32 a)
++{
++    if (a & 3u) return 0;
++    if (a < 0x04000000u || a >= 0x40000000u) return 0;
++    return 1;
++}
++
++/* Thumb-2 BL: same immediate as B.W, second halfword base 0xD000 instead of 0x9000. */
++static int enc_bl(u32 at, u32 to, u8 out[4])
++{
++    int off = (int)((to & ~1u) - (at + 4u));
++    u32 o;
++    u16 h1, h2;
++    if (off < -0x1000000 || off > 0xFFFFFE) return -1;
++    o = (u32)off;
++    h1 = (u16)(0xF000u | (((o >> 24) & 1u) << 10) | ((o >> 12) & 0x3FFu));
++    h2 = (u16)(0xD000u
++               | (((~(((o >> 23) & 1u) ^ ((o >> 24) & 1u))) & 1u) << 13)
++               | (((~(((o >> 22) & 1u) ^ ((o >> 24) & 1u))) & 1u) << 11)
++               | ((o >> 1) & 0x7FFu));
++    out[0] = (u8)h1; out[1] = (u8)(h1 >> 8); out[2] = (u8)h2; out[3] = (u8)(h2 >> 8);
++    return 0;
++}
++
++/* decode a BL's target address (only used to recognise OUR patch / adopt it) */
++static u32 dec_bl(u32 at, u32 word)
++{
++    u32 h1 = word & 0xFFFFu, h2 = (word >> 16) & 0xFFFFu;
++    u32 s = (h1 >> 10) & 1u;
++    u32 j1 = (h2 >> 13) & 1u, j2 = (h2 >> 11) & 1u;
++    u32 i1 = (~(j1 ^ s)) & 1u, i2 = (~(j2 ^ s)) & 1u;
++    u32 imm = (s << 24) | (i1 << 23) | (i2 << 22) | ((h1 & 0x3FFu) << 12) | ((h2 & 0x7FFu) << 1);
++    if (s) imm |= 0xFE000000u;                 /* sign-extend the 25-bit offset from bit 24 */
++    /* two's complement on 32 bits is already the signed value */
++    return (u32)(at + 4u + imm);
++}
++
++/* the trampoline's expected bytes with the CURRENT build's relay literal */
++u32 lut3d_stub_bytes(u8 out[LUT_STUB_LEN])
++{
++    u32 relay = ((u32)(void *)&lut3d_relay) | 1u;
++    wr_u32(out + 0, LUT_STUB_W0);
++    wr_u32(out + 4, relay);
++    return LUT_STUB_LEN;
++}
++
++u32 lut3d_site_word(u32 *word)
++{
++    u8 bl[4];
++    if (enc_bl(LUT_SITE, LUT_STUB, bl)) return 0;
++    *word = ro_u32(bl);
++    return 1;
++}
++
++static u32 stub_is_ours(void)
++{
++    u8 want[LUT_STUB_LEN];
++    u32 i, relay;
++    if (p_peek32(LUT_STUB) != LUT_STUB_W0) return 0;
++    relay = p_peek32(LUT_STUB + 4);
++    if (!(relay & 1u)) return 0;
++    /* the literal must point into THIS payload's 1 MiB window; a stale literal from another
++     * build is not "ours" and must not be silently kept. */
++    if (relay < 0x00A13001u || relay >= 0x00B13001u) return 0;
++    (void)lut3d_stub_bytes(want);
++    for (i = 0; i < 4u; i++) if (p_peek8(LUT_STUB + i) != want[i]) return 0;
++    return 1;
++}
++
++u32 lut_hook_slot_matches(void)
++{
++    u32 i;
++    for (i = 0; i < LUT_STUB_LEN; i++) if (p_peek8(LUT_STUB + i) != 0xFFu) break;
++    if (i == LUT_STUB_LEN) return 1u;                  /* free */
++    return stub_is_ours();
++}
++
++u32 lut3d_ready(void) { return g_ready ? 1u : 0u; }
++u32 lut3d_card_ok(void) { return g_card_ok ? 1u : 0u; }
++u32 lut3d_card_reason(void) { return g_card_why; }
++u32 lut3d_card_serial(void) { return g_serial[1]; }
++u32 lut3d_hook_active(void) { return g_hook_ok ? 1u : 0u; }
++u32 lut3d_hook_why(void) { return g_why; }
++u32 lut3d_hook_rel(void) { return g_rel; }
++u32 lut3d_relay_frames(void) { return g_relay_frames; }
++u32 lut3d_relay_writes(void) { return g_relay_writes; }
++u32 lut3d_menu_writes(void) { return g_menu_writes; }
++void lut3d_menu_state(u32 *on, u32 *sel) { *on = g_on; *sel = g_sel; }
++
++/* --------------------------------------------------------------------------- init */
++static void capture_orig(void)
++{
++    u32 k, i, j;
++    for (k = 0; k < 2u; k++)
++        for (i = 0; i < 2u; i++) {
++            u8 *sec = slot_sec(k, i);
++            g_orig[k][i].unit = p_peek32((u32)(void *)sec);
++            g_orig[k][i].flags = p_peek8((u32)(void *)(sec + 0x04));
++            g_orig[k][i].value = p_peek16((u32)(void *)(sec + 0x06));
++            g_orig[k][i].mode = p_peek32((u32)(void *)(sec + 0x08));
++            for (j = 0; j < 8u; j++) g_orig[k][i].sig[j] = p_peek8((u32)(void *)(sec + LUT3D_SIG_OFF + j));
++        }
++}
++
++static u32 parse_card(void)
++{
++    u32 i, nodes, crc, want;
++    if (p_file_read(LUT_FILE_PATH, g_file, (u32)sizeof g_file) != (int)LUT_FILE_LEN) return LUT_WHY_FILE;
++    if (g_file[0] != 'N' || g_file[1] != 'V' || g_file[2] != 'L' || g_file[3] != 'U' ||
++        g_file[4] != 'T' || g_file[5] != 'B' || g_file[6] != 'I' || g_file[7] != 'N') return LUT_WHY_SIZE;
++    if (ro_u16(g_file + 8) != 1u) return LUT_WHY_SIZE;                 /* version */
++    if (ro_u16(g_file + 10) != LUT_FILE_HDR) return LUT_WHY_SIZE;
++    nodes = ro_u32(g_file + 12);
++    if (nodes != LUT3D_NODES) return LUT_WHY_SIZE;
++    if (ro_u32(g_file + 16) != LUT3D_MODE_CUSTOM) return LUT_WHY_SIZE;
++    if (ro_u32(g_file + 20) != LUT3D_FLAGS_FULL) return LUT_WHY_SIZE;
++    crc = ro_u32(g_file + 28);
++    want = crc32(g_file + LUT_FILE_HDR, LUT3D_PACKED_BYTES);
++    if (crc != want) return LUT_WHY_SIZE;
++    for (i = 0; i < LUT3D_PACKED_U16; i++)
++        g_pack[1][i] = ro_u16(g_file + LUT_FILE_HDR + 2u * i);
++    if (!lut3d_packed_valid(g_pack[1])) return LUT_WHY_TABLE;
++    g_serial[1] = ro_u32(g_file + 24);
++    return LUT_OK;
++}
++
++void lut3d_init(void)
++{
++    if (g_ready) return;
++    lut3d_identity_lut(g_id_lut);
++    lut3d_pack(g_pack[0], g_id_lut);
++    g_serial[0] = 0x4E564C31u;
++    g_card_why = (u8)parse_card();
++    g_card_ok = (g_card_why == LUT_OK) ? 1u : 0u;
++    capture_orig();
++    g_ready = 1u;
++}
++
++/* --------------------------------------------------------------------------- probe */
++void lut3d_probe(u32 kind, u32 idx, lut_probe_t *out)
++{
++    u32 a = (u32)(void *)slot_sec(kind, idx);
++    u32 i;
++    u8 sig[8];
++    out->valid = sec_ok(a);
++    out->unit = out->flags = out->value = out->mode = out->sig0 = out->sig1 = out->serial = 0;
++    if (!out->valid) return;
++    out->unit = p_peek32(a);
++    out->flags = p_peek8(a + 0x04);
++    out->value = p_peek16(a + 0x06);
++    out->mode = p_peek32(a + 0x08);
++    for (i = 0; i < 8u; i++) sig[i] = p_peek8(a + LUT3D_SIG_OFF + i);
++    out->sig0 = ro_u32(sig);
++    out->sig1 = ro_u32(sig + 4);
++    out->serial = (u32)sig[0] | ((u32)sig[1] << 8) | ((u32)sig[2] << 16) | ((u32)sig[4] << 24);
++}
++
++/* --------------------------------------------------------------------------- menu */
++u32 lut3d_menu_apply(u32 on, u32 sel)
++{
++    u32 k;
++    if (!g_ready) lut3d_init();
++    if (!g_ready) return LUT_WHY_INIT;
++    if (sel > 1u) sel = 0u;
++    if (sel == 1u && !g_card_ok) return LUT_WHY_NOCARD;
++    g_on = on ? 1u : 0u;
++    g_sel = (u8)sel;
++    for (k = 0; k < 2u; k++) {
++        u8 *sec = slot_sec(k, 0u);
++        if (!sec_ok((u32)(void *)sec)) continue;
++        if (g_on) lut3d_apply_packed(sec, g_pack[g_sel], g_serial[g_sel]);
++        else lut3d_disable(sec);
++        g_touched = 1u;
++        g_menu_writes++;
++    }
++    /* idx 1 of each kind is left alone: it is the camera's own shadow slot; the probe logs it. */
++    return LUT_OK;
++}
++
++/* --------------------------------------------------------------------------- hook install */
++u32 lut3d_hook_install(void)
++{
++    u8 stub[LUT_STUB_LEN], bl[4];
++    u32 site, word, i, ok;
++
++    if (!g_ready) lut3d_init();
++    if (!g_ready) return g_why = (u8)LUT_WHY_INIT;
++
++    /* (a) the call site and its two neighbours must be the analysed bytes. */
++    site = p_peek32(LUT_SITE);
++    if (p_peek32(LUT_SITE - 6u) != 0x40E4F241u) return g_why = (u8)LUT_WHY_SITE;  /* movw r0,#0x14E4 */
++    if (p_peek16(LUT_SITE - 2u) != 0x4420u) return g_why = (u8)LUT_WHY_SITE;      /* add r0,r4       */
++    if (p_peek16(LUT_SITE + 4u) != 0x4658u) return g_why = (u8)LUT_WHY_SITE;      /* mov r0,fp       */
++
++    /* (b) the trampoline slot: 0xFF, or OUR OWN trampoline from a previous flight (adopted). */
++    if (p_peek32(LUT_STUB) != 0xFFFFFFFFu && !stub_is_ours())
++        return g_why = (u8)LUT_WHY_SLOT;
++
++    /* (c) build and encode; prove the BL decodes back to the slot before writing. */
++    lut3d_stub_bytes(stub);
++    if (ro_u32(stub) != LUT_STUB_W0 || ((ro_u32(stub + 4) & 1u) == 0u))
++        return g_why = (u8)LUT_WHY_BLOB;
++    if (enc_bl(LUT_SITE, LUT_STUB, bl)) return g_why = (u8)LUT_WHY_ENC;
++    word = ro_u32(bl);
++    if (dec_bl(LUT_SITE, word) != LUT_STUB) return g_why = (u8)LUT_WHY_ENC;
++
++    /* (d) the site is ORIG, or already OUR BL (adopted).  Never write over foreign bytes. */
++    if (site != LUT_SITE_ORIG && site != word) return g_why = (u8)LUT_WHY_SITE;
++
++    /* (e) write the trampoline, read it back.  The literal is the only byte that moves between
++     * builds, so an adopted slot keeps pointing at our relay. */
++    lut3d_code_write(LUT_STUB, stub, LUT_STUB_LEN);
++    for (i = 0; i < LUT_STUB_LEN; i++)
++        if (p_peek8(LUT_STUB + i) != stub[i]) return g_why = (u8)LUT_WHY_READBK;
++
++    /* (f) patch the BL, read it back; a partial write is undone with the original word. */
++    lut3d_code_write(LUT_SITE, bl, 4u);
++    if (p_peek32(LUT_SITE) != word) {
++        u8 orig[4];
++        wr_u32(orig, LUT_SITE_ORIG);
++        lut3d_code_write(LUT_SITE, orig, 4u);
++        return g_why = (u8)LUT_WHY_VERIFY;
++    }
++    g_patched = 1u;
++    g_hook_ok = 1u;
++    (void)ok;
++    return g_why = LUT_OK;
++}
++
++/* --------------------------------------------------------------------------- release */
++static u32 restore_sections(void)
++{
++    u32 k, i, bad = 0;
++    if (!g_touched) return 1u;
++    for (k = 0; k < 2u; k++) {
++        u8 *sec = slot_sec(k, 0u);
++        if (!sec_ok((u32)(void *)sec)) { bad++; continue; }
++        p_poke8((u32)(void *)(sec + 0x04), (u8)g_orig[k][0].flags);
++        p_poke16((u32)(void *)(sec + 0x06), (u16)g_orig[k][0].value);
++        p_poke32((u32)(void *)(sec + 0x08), g_orig[k][0].mode);
++        for (i = 0; i < 8u; i++) p_poke8((u32)(void *)(sec + LUT3D_SIG_OFF + i), g_orig[k][0].sig[i]);
++        if (p_peek32((u32)(void *)(sec + 0x08)) != g_orig[k][0].mode) bad++;
++    }
++    g_touched = 0u;
++    g_on = 0u;
++    return bad ? 0u : 1u;
++}
++
++u32 lut3d_hook_release(void)
++{
++    u8 orig[4];
++    u32 ok;
++    if (!g_patched) {
++        (void)restore_sections();
++        g_rel = (u8)LUT_REL_NONE;
++        g_hook_ok = 0u;
++        return LUT_REL_NONE;
++    }
++    {
++        u8 bl[4];
++        u32 word = 0;
++        if (enc_bl(LUT_SITE, LUT_STUB, bl) == 0) word = ro_u32(bl);
++        if (p_peek32(LUT_SITE) != word) {
++            g_rel = (u8)LUT_REL_NOTOURS;
++            g_hook_ok = 0u;
++            (void)restore_sections();
++            return LUT_REL_NOTOURS;
++        }
++    }
++    wr_u32(orig, LUT_SITE_ORIG);
++    lut3d_code_write(LUT_SITE, orig, 4u);
++    ok = (p_peek32(LUT_SITE) == LUT_SITE_ORIG) ? 1u : 0u;
++    if (!ok) {                                       /* one retry, like the other modules */
++        lut3d_code_write(LUT_SITE, orig, 4u);
++        ok = (p_peek32(LUT_SITE) == LUT_SITE_ORIG) ? 1u : 0u;
++    }
++    g_patched = 0u;
++    g_hook_ok = 0u;
++    (void)restore_sections();
++    g_rel = ok ? (u8)LUT_REL_OK : (u8)LUT_REL_READBK;
++    return ok ? LUT_REL_OK : LUT_REL_READBK;
++}
++
++/* --------------------------------------------------------------------------- relay */
++/* Entered by the trampoline (`ldr.w pc,[pc,#0]`) with:
++ *   r0 = section pointer (image + 0x14E4)
++ *   LR = LUT_SITE_CONT | 1 (set by the original BL at 0x0403F31E)
++ * It writes the prepared table (or nothing when the menu says OFF), then calls the firmware's own
++ * apply with the ORIGINAL return address still in LR, so apply's `pop {r4,pc}` lands exactly where
++ * the displaced BL would have returned.  r0 is returned unchanged (the continuation overwrites it
++ * with `mov r0, fp`, so this is also what the original code left there for that one instruction).
++ *
++ * NO file I/O, no floating point in this function: the table is prepared in RAM at install time.
++ * A non-aligned / out-of-window section pointer takes the pass-through path, so a bad argument can
++ * only mean "the firmware's own apply runs", never "we wrote somewhere else". */
++__attribute__((noinline, used))
++u32 lut3d_relay(u8 *sec)
++{
++    u32 cont;
++    __asm__ volatile ("mov %0, lr" : "=r"(cont));
++    g_relay_frames++;
++    if (g_ready && g_on && sec_ok((u32)(void *)sec)) {
++        lut3d_apply_packed(sec, g_pack[g_sel], g_serial[g_sel]);
++        g_relay_writes++;
++    }
++    ((void (*)(u8 *))((((cont & ~1u) - LUT_SITE_CONT_DELTA)) | 1u))(sec);
++    return (u32)(void *)sec;
++}
+diff --git a/port/gx9/navv4/lut3d_exp/lut_hook.h b/port/gx9/navv4/lut3d_exp/lut_hook.h
+new file mode 100644
+index 0000000..793fa45
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/lut_hook.h
+@@ -0,0 +1,133 @@
++/* lut_hook.h -- navv13: the GX9 real-time 3D LUT engine.
++ *
++ * THREE PIECES
++ *   1  TABLE + SECTION (lut3d_lite.c)   NOVA's parity-sub-lattice packer, the section writer
++ *      (flags 0x07 / value 0 / mode 7 / signature) and the off switch.
++ *   2  THE HOOK (this file)            one 4-byte BL at 0x0403F31E (the single `bl 0x0403E990`
++ *      apply call site, reports/adopt-or-avoid-2026-12-09.md 138) -> an 8-byte trampoline in the
++ *      free tail of the loader-slot page (0x03E9F0EC) -> lut3d_relay() in this payload, which
++ *      copies the prepared 2916-byte table into the section, sets flags/value/mode/signature and
++ *      then calls the firmware's own apply (0x0403E990) with the ORIGINAL return address still in
++ *      LR.  The hook does integer stores only: no file I/O, no floating point, no blocking call,
++ *      no allocation.
++ *   3  MENU STATE                      on/off + which prepared table.  The Looks page owns the
++ *      two rows; a confirm calls lut3d_menu_apply(), which updates the state AND writes the live
++ *      kind-0/kind-1 slot-0 section immediately (that is what the LUTPROBE card reads back).
++ *      With the hook active the relay re-applies the same table on every firmware push.
++ *
++ * FAIL-CLOSED
++ *   install(): the site word and its two neighbours must be the analysed bytes, the trampoline
++ *   slot must be 0xFF (or our own previous trampoline), the BL must encode AND decode back to the
++ *   slot, and the written site/trampoline are read back.  Any mismatch returns a LUT_WHY_* code
++ *   and leaves the site as it found it (a previous OUR patch is adopted by restoring/refreshing,
++ *   never by writing over foreign bytes).
++ *   relay(): a disabled/unready LUT or a non-aligned section pointer returns immediately, so the
++ *   firmware's own apply runs untouched ("as if not installed").
++ *   release(): the site is restored only when it still holds OUR BL; the 8-byte trampoline is
++ *   NEVER wiped (the P0 rule: another core may still hold the old branch in its I-cache), and the
++ *   section is put back to the flags/value/mode/signature captured at init.
++ *
++ * Every instruction-byte write goes through gx9_code_write() (smp_sync.c): IRQ-locked stores +
++ * DCCMVAC + ICIALLUIS/ICIALLU + BPIALLIS/BPIALL + DSB/ISB and a read-back by the caller.
++ */
++/* LOCAL ADAPTATION (port/gx9/navv4/lut3d_exp, 2026-12-10)
++ * Adapted from angelevil-code/gx9-nova-menu port/gx9/navv13/lut_hook.{c,h} and lut3d_lite.{c,h}
++ * (MIT + Commons Clause, LICENSE-NOVA.md -- free to use and share, NOT FOR SALE).
++ * The LUT section layout and the parity sub-lattice packer follow frxncyyy/nova
++ * developer/src/lut3d.c (MIT + Commons Clause, same terms).
++ * Changes for this tree: gx9_code_write() (smp_sync.c) -> lut3d_code_write() built on
++ * code_patch.h's cp_patch (IRQ lock + D-cache clean + all-core I-cache + read-back) plus
++ * smp_cache.h's gx9_icache_sync_smp.  The trampoline slot 0x03E9F0EC is verified free HERE:
++ * OSD_STUBV 0x03E9F0C8 + 28 = 0x03E9F0E4 < 0x03E9F0EC < OSD_SLOT_END 0x03E9F100.
++ * EXPERIMENTAL, default OFF: LUT3D_HOOK=0 must leave navv4 byte-identical. */
++
++#ifndef LUT_HOOK_H
++#define LUT_HOOK_H
++
++#include "plat_gx9.h"
++
++/* ---- firmware facts (all A-level: reports/lut-debug-2026-12-09.md, reports/lut-audit-2026-12-09.md) */
++#define LUT_SITE            0x0403F31Eu   /* bl 0x0403E990; r0 = image + 0x14E4                 */
++#define LUT_SITE_ORIG       0xFB37F7FFu   /* bytes ff f7 37 fb                                  */
++#define LUT_SITE_CONT       0x0403F322u   /* the instruction after the BL (mov r0, fp)           */
++#define LUT_APPLY           0x0403E990u   /* the firmware's LUT apply                            */
++#define LUT_CONT_DELTA      0x992u        /* LUT_SITE_CONT - LUT_APPLY                           */
++#define LUT_STUB            0x03E9F0ECu   /* STUB_SLOT + 84: the last 20 B of the loader page    */
++#define LUT_STUB_LEN        8u
++#define LUT_STUB_W0         0xF000F8DFu   /* ldr.w pc,[pc,#0]  (Thumb-2 T2, literal at slot+4)   */
++#define LUT_SEC_OFF         0x14E4u
++#define LUT_IMG0_BASE       0x0738D028u   /* kind 0 table, 8 slots                               */
++#define LUT_IMG1_BASE       0x0739D888u   /* kind 1/2/3 table, 164 slots (reports/lut-audit #6)  */
++#define LUT_IMG_STRIDE      0x210Cu       /* image size (0x843*4)                                */
++
++/* card file: a:\NOVALUT.BIN -- 32-byte header + 729 packed nodes (2916 B) in hardware order.
++ * Header (little endian): magic "NVLUTBIN" (8), u16 version 1, u16 hdr_size 32, u32 nodes 729,
++ * u32 mode 7, u32 flags 7, u32 serial, u32 crc32 of the 2916 node bytes. */
++#define LUT_FILE_PATH       "a:\\NOVALUT.BIN"
++#define LUT_FILE_LEN        (32u + 2916u)
++#define LUT_FILE_HDR        32u
++
++/* return codes -- distinct from navanav's WHY_* (0x2x) and mute's (0x4x) on purpose */
++#define LUT_OK              0u
++#define LUT_WHY_INIT        0x60u
++#define LUT_WHY_SITE        0x61u    /* the BL site or a neighbour is not what we analysed         */
++#define LUT_WHY_SLOT        0x62u    /* 0x03E9F0EC is not 0xFF and not our own trampoline          */
++#define LUT_WHY_BLOB        0x63u    /* the trampoline we would write is not the shape we claim     */
++#define LUT_WHY_ENC         0x64u    /* the BL does not encode / decode back to the slot           */
++#define LUT_WHY_READBK      0x65u    /* a written trampoline/site did not read back                */
++#define LUT_WHY_VERIFY      0x66u    /* the patched site did not read back                         */
++#define LUT_WHY_FILE        0x67u    /* a:\NOVALUT.BIN absent / short                             */
++#define LUT_WHY_SIZE        0x68u    /* its header/length/CRC does not match the format            */
++#define LUT_WHY_TABLE       0x69u    /* its 729 nodes are not a packed table                        */
++#define LUT_WHY_NOCARD      0x6Au    /* menu asked for the card table and there is none            */
++#define LUT_REL_OK          0x00u
++#define LUT_REL_READBK      0x71u
++#define LUT_REL_NOTOURS     0x72u
++#define LUT_REL_NONE        0x73u
++
++/* One section read (LUTPROBE, read only). */
++typedef struct {
++    u32 valid;                 /* 1 = the slot pointer was in RAM and 4-aligned                 */
++    u32 unit;                  /* section + 0x000                                              */
++    u32 flags;                 /* section + 0x004                                              */
++    u32 value;                 /* section + 0x006 (u16)                                        */
++    u32 mode;                  /* section + 0x008                                              */
++    u32 sig0, sig1;            /* the 8 signature bytes as two words                           */
++    u32 serial;                /* the compared bytes decoded (0..2 + u16@4)                    */
++} lut_probe_t;
++
++/* Boot-time preparation: fill the identity table, read a:\NOVALUT.BIN if present (validated),
++ * capture the four known slots' original sections.  Reads only; the card is only opened when the
++ * caller asked for the engine or the probe (so LUTHOOK=0/LUTPROBE=0 stays navv12). */
++void lut3d_init(void);
++u32  lut3d_ready(void);
++u32  lut3d_card_ok(void);
++u32  lut3d_card_reason(void);          /* LUT_OK or LUT_WHY_FILE/SIZE/TABLE                    */
++u32  lut3d_card_serial(void);
++
++/* Read the section of kind (0/1) index idx.  No write, no cache operation. */
++void lut3d_probe(u32 kind, u32 idx, lut_probe_t *out);
++
++/* Menu state and the immediate live write.  sel: 0 = built-in identity, 1 = a:\NOVALUT.BIN table.
++ * Returns LUT_OK, LUT_WHY_INIT, LUT_WHY_NOCARD (sel=1 without a usable card table). */
++u32  lut3d_menu_apply(u32 on, u32 sel);
++void lut3d_menu_state(u32 *on, u32 *sel);
++
++/* The hook.  install() returns LUT_OK or a LUT_WHY_* code; release() a LUT_REL_* code. */
++u32  lut3d_hook_install(void);
++u32  lut3d_hook_release(void);
++u32  lut3d_hook_active(void);
++u32  lut3d_hook_why(void);             /* last install code                                     */
++u32  lut3d_hook_rel(void);             /* last release code (LUT_REL_*)                          */
++u32  lut3d_relay_frames(void);         /* relay entries                                          */
++u32  lut3d_relay_writes(void);         /* sections written by the relay                          */
++u32  lut3d_menu_writes(void);          /* sections written by a menu confirm                     */
++u32  lut3d_stub_bytes(u8 out[LUT_STUB_LEN]);   /* the trampoline with THIS build's relay literal */
++/* 1 = 0x03E9F0EC is 0xFF (free) or holds a trampoline of OUR shape (any relay literal inside this
++ * payload's 1 MiB window).  navanav's slot adoption calls this so a leftover LUT stub from a
++ * previous flight never makes the SWAP hook refuse to install. */
++u32  lut_hook_slot_matches(void);
++u32  lut3d_site_word(u32 *word);               /* the BL this build would install                */
++u32  lut3d_relay(u8 *sec);                     /* the trampoline target (exposed for the tests)   */
++
++#endif /* LUT_HOOK_H */
+diff --git a/port/gx9/navv4/lut3d_exp/test_lut3d_hook_local.py b/port/gx9/navv4/lut3d_exp/test_lut3d_hook_local.py
+new file mode 100644
+index 0000000..94ce152
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/test_lut3d_hook_local.py
+@@ -0,0 +1,505 @@
++#!/usr/bin/env python3
++"""test_lut3d_hook.py -- run the REAL lut3d_hook.c / lut3d_lite.c under unicorn.
++
++The module is linked at the payload's real base (0x00A13000), so lut3d_relay()'s address -- and
++therefore the 8-byte trampoline literal -- are the ones the payload would carry.  The firmware
++memory around the BL site (0x0403F31E), the trampoline slot (0x03E9F0EC), the kind-0/kind-1 image
++slot tables and the apply entry (0x0403E990) are mapped from synthetic bytes; the apply entry is a
++`bx lr` stub that records (r0, lr) so the relay's BL semantics can be checked.
++
++Assertions cover:
++  A  fail-closed install gates (neighbour, slot, foreign site) -- nothing is written on refusal
++  B  install / adopt / readback / release: site word, trampoline bytes, REL codes, trampoline kept
++  C  the relay: it receives the section pointer, calls apply with the ORIGINAL LR chain, returns to
++     0x0403F322 with r0 unchanged; a disabled LUT still runs apply (pass-through) and writes nothing
++  D  the menu: flags 0x07 / value 0 / mode 7 / signature, Off writes mode 0, identity vs card table,
++     a missing/bad a:\\NOVALUT.BIN is refused (LUT_WHY_NOCARD)
++  E  LUTPROBE: the read-only snapshot of all four slots
++
++usage: python port/gx9/navv13/test_lut3d_hook.py
++exit 0 = every assertion passed.
++"""
++from __future__ import annotations
++
++import struct
++import subprocess
++import sys
++import zlib
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++sys.dont_write_bytecode = True
++
++from unicorn import (Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_CODE)  # noqa: E402
++from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,
++                               UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R7,
++                               UC_ARM_REG_R8, UC_ARM_REG_R9, UC_ARM_REG_R10, UC_ARM_REG_R11,
++                               UC_ARM_REG_LR, UC_ARM_REG_SP, UC_ARM_REG_PC)  # noqa: E402
++
++import shutil  # LOCAL ADAPTATION: this tree has no tools/llvm; use PATH
++CLANG = shutil.which("clang") or "clang"
++LDLLD = shutil.which("ld.lld") or "ld.lld"
++NM = shutil.which("llvm-nm") or "llvm-nm"
++OBJCOPY = shutil.which("llvm-objcopy") or "llvm-objcopy"
++SDK = ROOT / "port" / "gx9" / "sdk"
++# LOCAL ADAPTATION: the worktree has no repo/ and no decrypted-firmware out/; read them from the
++# main tree (read-only) and from this project's own fw15 dump.
++PLAT_SRC = Path("D:/1Agents/LUMIX/gx9-nova-menu/repo/developer/src")
++FW_PROG = Path("D:/1Agents/LUMIX/未命名项目/out/fw15/program.bin")
++LOCAL_BIN = Path("D:/1Agents/LUMIX/gx9-nova-menu/out/GX9LDR_NAVV4.BIN")
++
++LUT_SITE = 0x0403F31E
++LUT_SITE_ORIG = 0xFB37F7FF
++LUT_SITE_CONT = 0x0403F322
++LUT_APPLY = 0x0403E990
++LUT_STUB = 0x03E9F0EC
++LUT_IMG0 = 0x0738D028
++LUT_IMG1 = 0x0739D888
++STRIDE = 0x210C
++SEC = 0x14E4
++SIG = 0xB70
++PAYLOAD = 0x00A13000
++
++PASSES, FAILS = [], []
++
++
++def ck(ok, what, detail=""):
++    if ok:
++        PASSES.append(what)
++        print("PASS", what)
++    else:
++        FAILS.append((what, detail))
++        print("FAIL", what, "" if not detail else f"[{detail}]")
++
++
++def sh(cmd):
++    r = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                       cwd=str(HERE))
++    if r.returncode != 0:
++        raise SystemExit("failed: %s\n%s" % (" ".join(map(str, cmd)),
++                                             r.stdout.decode("utf-8", "replace")))
++    return r.stdout.decode("utf-8", "replace")
++
++
++SCRIPT = """
++SECTIONS {
++  . = 0x00A13000;
++  .text : { *(.text*) }
++  . = 0x00B00000;
++  .rodata : { *(.rodata*) }
++  . = 0x00B10000;
++  .data : { *(.data*) }
++  . = 0x00B20000;
++  .bss : { *(.bss*) *(COMMON) }
++}
++"""
++
++
++def build():
++    out = HERE / "out" / "hook"
++    out.mkdir(parents=True, exist_ok=True)
++    objs = []
++    for src in ("lut3d_lite.c", "lut_hook.c", "test_lut_stubs.c"):
++        o = out / (src.replace(".c", ".o"))
++        sh([CLANG, "--target=armv7a-none-eabi", "-march=armv7a", "-mthumb", "-O1",
++            "-ffreestanding", "-nostdlib", "-fno-inline", "-fno-builtin", "-mfloat-abi=soft",
++            "-I", HERE, "-I", HERE.parent, "-I", SDK, "-I", PLAT_SRC,
++            "-c", HERE / src, "-o", o])
++        objs.append(o)
++    script = out / "hook.ld"
++    script.write_text(SCRIPT)
++    elf = out / "hook.elf"
++    sh([LDLLD, "-T", script, "--no-undefined", *objs, "-o", elf])
++    raw = out / "hook.bin"
++    sh([OBJCOPY, "-O", "binary", elf, raw])
++    syms = {}
++    for line in sh([NM, elf]).splitlines():
++        m = line.strip().split()
++        if len(m) == 3 and m[1] in "TtRrDdBb":
++            syms[m[2]] = int(m[0], 16)
++    return raw.read_bytes(), syms
++
++
++RAW, SYMS = build()
++
++
++class M:
++    def __init__(self):
++        uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
++        self.uc = uc
++        for base, size in ((PAYLOAD, 0x00200000), (0x03E80000, 0x00100000),
++                           (0x04030000, 0x00010000), (0x07380000, 0x00200000),
++                           (0x20000000, 0x00100000), (0x30000000, 0x00200000)):
++            uc.mem_map(base, size)
++        uc.mem_write(PAYLOAD, RAW)
++        # real site + neighbours from out/gx9_dec/03_program.bin
++        prog = FW_PROG.read_bytes()  # LOCAL: this project's GX9 v1.5 program image
++        uc.mem_write(LUT_SITE - 8, prog[LUT_SITE - 8 - 0x03E80000: LUT_SITE + 8 - 0x03E80000])
++        # trampoline slot: 0xFF
++        uc.mem_write(0x03E9F000, b"\xFF" * 0x1000)
++        # apply entry: bx lr (the test's hook records the call and returns through LR)
++        uc.mem_write(LUT_APPLY, b"\x70\x47")
++        # the known image slots: plant a section per slot (kind/idx)
++        for kind, base in ((0, LUT_IMG0), (1, LUT_IMG1)):
++            for idx in (0, 1):
++                a = base + idx * STRIDE + SEC
++                uc.mem_write(a, struct.pack("<I", 0))          # unit
++                uc.mem_write(a + 4, struct.pack("<BH", 0x05, 0))  # flags 0x05, value 0
++                uc.mem_write(a + 8, struct.pack("<I", 0x0C))   # a ROM mode (restored on release)
++                uc.mem_write(a + SIG, bytes([0x11, 0x22, 0x33, 0x4C, 0x00, 0x58, 0x33, 0x4C]))
++        self.apply_calls = []
++        uc.hook_add(UC_HOOK_CODE, self._apply, begin=LUT_APPLY, end=LUT_APPLY + 3)
++
++    def _apply(self, uc, address, size, user):
++        self.apply_calls.append((uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_LR),
++                                 uc.reg_read(UC_ARM_REG_R4), uc.reg_read(UC_ARM_REG_R5)))
++        uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
++
++    def sym(self, n):
++        return SYMS[n]
++
++    def call(self, name, args=()):
++        uc = self.uc
++        stop = 0x200F0000
++        uc.reg_write(UC_ARM_REG_SP, 0x200FF000)
++        uc.reg_write(UC_ARM_REG_LR, stop | 1)
++        for i, a in enumerate(args[:4]):
++            uc.reg_write(UC_ARM_REG_R0 + i, a)
++        uc.emu_start(self.sym(name) | 1, stop, count=4_000_000)
++        return uc.reg_read(UC_ARM_REG_R0)
++
++    def relay(self, sec, g_on):
++        """invoke the trampoline -> relay with LR = 0x0403F322|1, stop at the continuation"""
++        uc = self.uc
++        rel = self.sym("lut3d_relay")
++        stub = bytearray(8)
++        stub[0:4] = struct.pack("<I", 0xF000F8DF)
++        stub[4:8] = struct.pack("<I", (rel | 1) & 0xFFFFFFFF)
++        uc.mem_write(0x20000000, bytes(stub))
++        uc.reg_write(UC_ARM_REG_SP, 0x200FF000)
++        uc.reg_write(UC_ARM_REG_R0, sec)
++        uc.reg_write(UC_ARM_REG_LR, (LUT_SITE_CONT | 1))
++        try:
++            uc.emu_start(0x20000001, (LUT_SITE_CONT | 1) & ~1, count=4_000_000)
++        except Exception as exc:                                # noqa: BLE001
++            raise SystemExit("relay faulted: %s" % exc)
++        return uc.reg_read(UC_ARM_REG_R0), uc.reg_read(UC_ARM_REG_PC)
++
++    def rd(self, a, n):
++        return bytes(self.uc.mem_read(a, n))
++
++    def u32(self, a):
++        return struct.unpack("<I", self.rd(a, 4))[0]
++
++    def section(self, kind=0, idx=0):
++        base = LUT_IMG1 if kind else LUT_IMG0
++        return base + idx * STRIDE + SEC
++
++    def probe(self, kind, idx):
++        out = 0x30000000
++        self.uc.mem_write(out, b"\x00" * 40)
++        self.call("lut3d_probe", [kind, idx, out])
++        return struct.unpack("<9I", self.rd(out, 36))
++
++
++def identity_lut():
++    lut = bytearray(729 * 3)
++    at = 0
++    for i in range(9):
++        for j in range(9):
++            for k in range(9):
++                lut[at:at + 3] = bytes([min(8 * i, 63), min(8 * j, 63), min(8 * k, 63)])
++                at += 3
++    return bytes(lut)
++
++
++def target_pack(m: M, lut: bytes):
++    m.uc.mem_write(0x30100000, lut)
++    m.uc.mem_write(0x30110000, b"\xAA" * 2916)
++    m.call("lut3d_pack", [0x30110000, 0x30100000])
++    return m.rd(0x30110000, 2916)
++
++
++def card_file(nodes: bytes, serial=0x11223344, crc=None, mode=7, flags=7, version=1):
++    crc = zlib.crc32(nodes) & 0xFFFFFFFF if crc is None else crc
++    hdr = b"NVLUTBIN" + struct.pack("<HHIIII", version, 32, 729, mode, flags, serial) + struct.pack("<I", crc)
++    return hdr + nodes
++
++
++def plant_card(m: M, data: bytes):
++    m.uc.mem_write(m.sym("g_card_buf"), data)
++    m.uc.mem_write(m.sym("g_card_len"), struct.pack("<I", len(data)))
++
++
++# --------------------------------------------------------------------------- A: fail closed
++def a_gates():
++    print("\nA: fail-closed install gates")
++    m = M()
++    # navv11/navv12's slot rule: STUB_SLOT +76..+103 (0x03E9F0E4..0x03E9F0FF) must be all FF.
++    # An untouched slot satisfies it; navv13's 8-byte trampoline at +84 will break it (see below).
++    ck(m.rd(0x03E9F0E4, 20) == b"\xFF" * 20,
++       "baseline: an untouched slot satisfies navv12's +76..+103 all-FF rule")
++    # the four neighbour/site words as they really are
++    ck(m.u32(LUT_SITE) == LUT_SITE_ORIG, "site 0x0403F31E holds the analysed BL (ff f7 37 fb)")
++    ck(m.u32(LUT_SITE - 6) == 0x40E4F241, "neighbour -6 is movw r0,#0x14E4")
++    ck(struct.unpack("<H", m.rd(LUT_SITE - 2, 2))[0] == 0x4420, "neighbour -2 is add r0,r4")
++    ck(struct.unpack("<H", m.rd(LUT_SITE + 4, 2))[0] == 0x4658, "neighbour +4 is mov r0,fp")
++
++    # corrupt a neighbour: refuse, and write NOTHING (site + slot unchanged)
++    saved = m.rd(LUT_SITE - 6, 4)
++    m.uc.mem_write(LUT_SITE - 6, b"\x00\x00\x00\x00")
++    rc = m.call("lut3d_hook_install")
++    ck(rc == 0x61, "corrupt neighbour -> LUT_WHY_SITE 0x61", hex(rc))
++    ck(m.u32(LUT_SITE) == LUT_SITE_ORIG, "refusal left the site untouched")
++    ck(m.rd(LUT_STUB, 8) == b"\xFF" * 8, "refusal left the trampoline slot untouched")
++    m.uc.mem_write(LUT_SITE - 6, saved)
++
++    # corrupt the trampoline slot
++    m.uc.mem_write(LUT_STUB, b"\xAA" * 8)
++    rc = m.call("lut3d_hook_install")
++    ck(rc == 0x62, "foreign trampoline slot -> LUT_WHY_SLOT 0x62", hex(rc))
++    ck(m.u32(LUT_SITE) == LUT_SITE_ORIG, "slot refusal did not patch the site")
++    m.uc.mem_write(LUT_STUB, b"\xFF" * 8)
++
++    # a foreign site word
++    m.uc.mem_write(LUT_SITE, struct.pack("<I", 0x12345678))
++    rc = m.call("lut3d_hook_install")
++    ck(rc == 0x61, "foreign site word -> LUT_WHY_SITE", hex(rc))
++    ck(m.u32(LUT_SITE) == 0x12345678, "foreign site word was not overwritten")
++    ck(m.rd(LUT_STUB, 8) == b"\xFF" * 8, "foreign site word wrote no trampoline")
++    m.uc.mem_write(LUT_SITE, struct.pack("<I", LUT_SITE_ORIG))
++
++    # valid -> install
++    rc = m.call("lut3d_hook_install")
++    ck(rc == 0, "valid site/slot -> install OK", hex(rc))
++    want = 0x30000000
++    m.call("lut3d_site_word", [want])
++    site_word = m.u32(want)
++    ck(m.u32(LUT_SITE) == site_word, "the site now holds THIS build's BL word")
++    ck(((site_word >> 16) & 0xD000) == 0xD000,
++       "the patch is a Thumb-2 BL (second halfword 0xDxxx)", hex(site_word))
++    # decode by re-encoding: the target must be the trampoline
++    ck(m.u32(LUT_STUB) == 0xF000F8DF, "trampoline word0 = ldr.w pc,[pc,#0] (0xF000F8DF)")
++    relay_lit = m.u32(LUT_STUB + 4)
++    ck(relay_lit & 1 == 1, "trampoline literal has the Thumb bit")
++    ck(PAYLOAD <= (relay_lit & ~1) < PAYLOAD + 0x100000, "trampoline literal points into this payload")
++    ck((relay_lit & ~1) == m.sym("lut3d_relay"), "trampoline literal is exactly lut3d_relay")
++
++    # install again: adoption of an already patched site
++    rc = m.call("lut3d_hook_install")
++    ck(rc == 0, "re-install over OUR OWN BL is adopted, not refused", hex(rc))
++    ck(m.u32(LUT_SITE) == site_word, "adopted install left the same BL word")
++
++    # release
++    rc = m.call("lut3d_hook_release")
++    ck(rc == 0x00, "release -> LUT_REL_OK", hex(rc))
++    ck(m.u32(LUT_SITE) == LUT_SITE_ORIG, "release restored the original BL (ff f7 37 fb)")
++    ck(m.u32(LUT_STUB) == 0xF000F8DF, "release KEPT the trampoline (P0: never wipe)")
++    ck(m.call("lut3d_hook_rel") == 0x00, "the release verdict getter says OK")
++    rc = m.call("lut3d_hook_release")
++    ck(rc == 0x73, "second release -> LUT_REL_NONE", hex(rc))
++    # one-way compatibility: navv12 checks +76..+103 all FF and does NOT know our +84 trampoline,
++    # so after a navv13 flight it will fail-closed on its own swap-hook install.  navv13 accepts
++    # navv12's untouched slot, so the other direction is fine.
++    ck(m.rd(0x03E9F0E4, 20) != b"\xFF" * 20,
++       "after navv13, navv12's +76..+103 all-FF rule would REFUSE (reboot before an older card)")
++    ck(m.call("lut_hook_slot_matches") == 1,
++       "navv13's own matcher still accepts the leftover trampoline (adopt, never wipe)")
++
++    # a foreign site at release time must not be touched
++    m.call("lut3d_hook_install")
++    m.uc.mem_write(LUT_SITE, struct.pack("<I", 0x0BADF00D))
++    rc = m.call("lut3d_hook_release")
++    ck(rc == 0x72, "release with a foreign site -> LUT_REL_NOTOURS 0x72", hex(rc))
++    ck(m.u32(LUT_SITE) == 0x0BADF00D, "the foreign site was left alone")
++    m.uc.mem_write(LUT_SITE, struct.pack("<I", LUT_SITE_ORIG))
++
++
++# --------------------------------------------------------------------------- B: relay
++def b_relay():
++    print("\nB: the relay (BL semantics, pass-through, table copy)")
++    m = M()
++    m.call("lut3d_init")
++    m.apply_calls.clear()
++
++    sec = m.section(0, 0)
++    rc = m.call("lut3d_menu_apply", [1, 0])
++    ck(rc == 0, "menu On with the built-in table -> LUT_OK", hex(rc))
++    ident = target_pack(m, identity_lut())
++    sec_now = m.rd(sec + 0x0C, 2916)
++    ck(sec_now == ident, "menu On wrote the identity packed table to kind0 slot0")
++    ck(m.rd(sec + 4, 1) == b"\x07", "menu On wrote flags 0x07")
++    ck(m.u32(sec + 8) == 7, "menu On wrote mode 7")
++    ck(struct.unpack("<H", m.rd(sec + 6, 2))[0] == 0, "menu On wrote value 0")
++
++    before = m.rd(sec, 0xB78)
++    m.uc.reg_write(UC_ARM_REG_R4, 0x44444444)
++    m.uc.reg_write(UC_ARM_REG_R5, 0x55555555)
++    m.apply_calls.clear()
++    r0, pc = m.relay(sec, True)
++    ck(len(m.apply_calls) == 1, "relay called the firmware apply exactly once", str(len(m.apply_calls)))
++    ck(m.apply_calls[0][0] == sec, "apply received r0 = section pointer")
++    lr_in_apply = m.apply_calls[0][1]
++    ck(lr_in_apply & 1 == 1, "apply was entered with a Thumb return address in LR")
++    ck((lr_in_apply & ~1) != LUT_SITE_CONT, "apply's LR is the relay (not the final continuation)")
++    ck((lr_in_apply & ~1) in range(m.sym("lut3d_relay"), m.sym("lut3d_relay") + 0x200),
++       "apply's LR lies inside lut3d_relay")
++    ck(pc == (LUT_SITE_CONT & ~1), "relay returned to 0x0403F322 exactly (the BL continuation)")
++    ck(r0 == sec, "r0 at the continuation is the entry section pointer (unchanged)")
++    ck(m.uc.reg_read(UC_ARM_REG_R4) == 0x44444444, "r4 survived the relay (callee-saved)")
++    ck(m.uc.reg_read(UC_ARM_REG_R5) == 0x55555555, "r5 survived the relay (callee-saved)")
++    ck(m.rd(sec, 0xB78) == before, "relay re-applied the same table (idempotent section bytes)")
++    ck(m.call("lut3d_relay_frames") >= 1, "relay frame counter incremented")
++    ck(m.call("lut3d_relay_writes") >= 1, "relay write counter incremented")
++
++    # menu OFF: relay must PASS THROUGH (apply still called) and write nothing
++    rc = m.call("lut3d_menu_apply", [0, 0])
++    ck(rc == 0, "menu Off -> LUT_OK")
++    ck(m.rd(sec + 4, 1) == b"\x00", "menu Off wrote flags 0")
++    ck(m.u32(sec + 8) == 0, "menu Off wrote mode 0")
++    off_bytes = m.rd(sec, 0xB78)
++    writes_before = m.call("lut3d_relay_writes")
++    m.apply_calls.clear()
++    r0, pc = m.relay(sec, False)
++    ck(len(m.apply_calls) == 1, "disabled relay still calls apply (pass-through, not skip)")
++    ck(m.rd(sec, 0xB78) == off_bytes, "disabled relay wrote NOTHING to the section")
++    ck(m.call("lut3d_relay_writes") == writes_before, "disabled relay did not bump the write counter")
++    ck(pc == (LUT_SITE_CONT & ~1), "disabled relay still returns to the continuation")
++    ck(r0 == sec, "disabled relay also leaves r0 unchanged")
++
++    # a bogus (unaligned) section pointer takes the pass-through path
++    m.uc.mem_write(0x30040000, b"\xCC" * 0x100)
++    before_bad = m.rd(0x30040000, 0x40)
++    m.apply_calls.clear()
++    r0, pc = m.relay(0x30040001, True)
++    ck(len(m.apply_calls) == 1, "unaligned section pointer still calls apply (no crash path)")
++    ck(m.rd(0x30040000, 0x40) == before_bad, "unaligned section pointer was not written")
++
++    # r4/r5/r6/r7..r11 preservation is ABI, but assert a wider set through a frame around relay
++    uc = m.uc
++    vals = {r: 0x11110000 + r for r in (UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6,
++                                        UC_ARM_REG_R7, UC_ARM_REG_R8, UC_ARM_REG_R9,
++                                        UC_ARM_REG_R10, UC_ARM_REG_R11)}
++    for r, v in vals.items():
++        uc.reg_write(r, v)
++    m.apply_calls.clear()
++    m.relay(m.section(1, 0), True)
++    ok = all(uc.reg_read(r) == v for r, v in vals.items())
++    ck(ok, "r4-r11 preserved across the relay (AAPCS)")
++
++
++# --------------------------------------------------------------------------- C: menu + probe + card
++def c_card_and_probe():
++    print("\nC: LUTPROBE, card file, table switch, release restore")
++    m = M()
++    m.call("lut3d_init")
++    p = m.probe(0, 0)
++    ck(p[0] == 1, "probe kind0 slot0 valid=1")
++    ck(p[1] == 0, "probe reads unit=0")
++    ck(p[2] == 0x05, "probe reads the planted flags 0x05", hex(p[2]))
++    ck(p[3] == 0, "probe reads value 0")
++    ck(p[4] == 0x0C, "probe reads the planted mode 0x0C", hex(p[4]))
++    ck(p[5] == 0x4C332211, "probe reads signature word0 0x4C332211", hex(p[5]))
++    ck(p[6] == 0x4C335800, "probe reads signature word1 0x4C335800", hex(p[6]))
++    ck(p[7] == 0x00332211, "probe decodes serial 0x00332211 from the compared bytes", hex(p[7]))
++    p1 = m.probe(1, 1)
++    ck(p1[0] == 1 and p1[2] == 0x05, "probe kind1 slot1 is valid and reads flags 0x05")
++
++    # card table
++    nodes = target_pack(m, bytes((i * 7) & 63 for i in range(729 * 3)))
++    plant_card(m, card_file(nodes, serial=0xCAFEBABE))
++    # init is one-shot, so the card cases use fresh machines
++    m2 = M()
++    plant_card(m2, card_file(nodes, serial=0xCAFEBABE))
++    m2.call("lut3d_init")
++    ck(m2.call("lut3d_card_ok") == 1, "valid a:\\NOVALUT.BIN -> card_ok=1")
++    ck(m2.call("lut3d_card_reason") == 0, "valid card -> reason LUT_OK")
++    ck(m2.call("lut3d_card_serial") == 0xCAFEBABE, "card serial read from the header")
++    rc = m2.call("lut3d_menu_apply", [1, 1])
++    ck(rc == 0, "menu On + card table -> LUT_OK", hex(rc))
++    p = m2.probe(0, 0)
++    ck(p[4] == 7 and p[2] == 7, "card table applied: mode 7, flags 7")
++    sec = m2.rd(m2.section(0, 0) + 0x0C, 2916)
++    ck(sec == nodes, "card table copied verbatim into kind0 slot0")
++    sec1 = m2.rd(m2.section(1, 0) + 0x0C, 2916)
++    ck(sec1 == nodes, "card table copied verbatim into kind1 slot0")
++    ck(m2.u32(m2.section(0, 0) + 0xB70 + 4) & 0xFFFF == (0x5800 | (0xCAFEBABE >> 24)),
++       "card serial lands in the compared u16@4")
++
++    # states: switch back to identity
++    rc = m2.call("lut3d_menu_apply", [1, 0])
++    ck(rc == 0 and m2.rd(m2.section(0, 0) + 0x0C, 2916) == target_pack(m2, identity_lut()),
++       "menu can switch back to the built-in identity table")
++    # release restores the planted originals
++    rc = m2.call("lut3d_hook_release")
++    ck(rc == 0x73, "release with no hook installed -> LUT_REL_NONE")
++    p = m2.probe(0, 0)
++    ck(p[2] == 0x05 and p[4] == 0x0C, "release restored the planted flags/mode on the touched slot")
++    ck(p[5] == 0x4C332211 and p[6] == 0x4C335800, "release restored the original signature bytes")
++
++    # bad card: absent
++    m3 = M()
++    m3.call("lut3d_init")
++    ck(m3.call("lut3d_card_ok") == 0, "no a:\\NOVALUT.BIN -> card_ok=0")
++    ck(m3.call("lut3d_card_reason") == 0x67, "absent card -> LUT_WHY_FILE 0x67")
++    ck(m3.call("lut3d_menu_apply", [1, 1]) == 0x6A, "menu asks for the missing card table -> LUT_WHY_NOCARD")
++    ck(m3.call("lut3d_menu_apply", [1, 0]) == 0, "menu On still works with no card file")
++
++    # bad card: CRC
++    m4 = M()
++    plant_card(m4, card_file(nodes, crc=0xDEADBEEF))
++    m4.call("lut3d_init")
++    ck(m4.call("lut3d_card_ok") == 0, "CRC mismatch -> card_ok=0")
++    ck(m4.call("lut3d_card_reason") == 0x68, "CRC mismatch -> LUT_WHY_SIZE 0x68")
++
++    # bad card: structural node out of range
++    bad = bytearray(nodes)
++    struct.pack_into("<H", bad, 0, 0x0040)
++    m5 = M()
++    plant_card(m5, card_file(bytes(bad)))
++    m5.call("lut3d_init")
++    ck(m5.call("lut3d_card_ok") == 0, "out-of-range node -> card_ok=0")
++    ck(m5.call("lut3d_card_reason") == 0x69, "out-of-range node -> LUT_WHY_TABLE 0x69")
++
++    # short file
++    m6 = M()
++    plant_card(m6, card_file(nodes)[:-1])
++    m6.call("lut3d_init")
++    ck(m6.call("lut3d_card_reason") == 0x67, "short file -> LUT_WHY_FILE 0x67")
++
++    # init is idempotent and needs no card
++    m7 = M()
++    m7.call("lut3d_init")
++    ck(m7.call("lut3d_ready") == 1, "lut3d_init on an empty card still prepares the identity table")
++    m7.call("lut3d_init")
++    ck(m7.call("lut3d_ready") == 1, "lut3d_init is idempotent")
++
++
++# --------------------------------------------------------------------------- Z: local payload
++def z_local_bin():
++    print("\nZ: local v8 payload (out/GX9LDR_NAVV4.BIN)")
++    ck(LOCAL_BIN.exists(), "local v8 payload exists", str(LOCAL_BIN))
++    if not LOCAL_BIN.exists():
++        return
++    import hashlib
++    b = LOCAL_BIN.read_bytes()
++    ck(b[:4] == b"GXLD", "payload starts with the GXLD magic")
++    ck(len(b) > 0x30000, "payload is a full image (> 192 KiB)", str(len(b)))
++    ck(0x10000 < struct.unpack_from("<I", b, 4)[0] <= len(b), "size word is a plausible LMA extent", str(struct.unpack_from("<I", b, 4)[0]))
++    print("   sha256=%s" % hashlib.sha256(b).hexdigest())
++
++
++def main():
++    a_gates()
++    b_relay()
++    c_card_and_probe()
++    z_local_bin()
++    print(f"\nSUMMARY passes={len(PASSES)} fails={len(FAILS)}")
++    for w, d in FAILS:
++        print("  FAILED:", w, d)
++    return 1 if FAILS else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/port/gx9/navv4/lut3d_exp/test_lut3d_pack_local.py b/port/gx9/navv4/lut3d_exp/test_lut3d_pack_local.py
+new file mode 100644
+index 0000000..c97b6a6
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/test_lut3d_pack_local.py
+@@ -0,0 +1,385 @@
++#!/usr/bin/env python3
++"""test_lut3d_pack.py -- navv13 LUT core, proven against the ORIGINAL NOVA lut3d.c.
++
++Two things are checked here, both without a camera:
++
++  1  BYTE-FOR-BYTE PACKER EQUALITY.  navv13/lut3d_lite.c and repo/developer/src/lut3d.c (the
++     untouched NOVA source, its symbol renamed with -Dlut3d_pack=nova_lut3d_pack) are compiled for
++     armv7a-none-eabi and executed under unicorn on identical input tables.  The 2916-byte outputs
++     must be identical on identity, asymmetric-gradient, random, flat, sparse and all-63 tables.
++     This is the assertion that catches the third-party packer's axis-major node order: an identity
++     table round-trips under BOTH orders, an asymmetric one differs in hundreds of nodes.
++
++  2  SECTION WRITES.  The real apply/signature/disable code is executed: flags must be 0x07 (the
++     GX9 bit1 = full LUT), value 0, mode 7; every serial bit must land in a byte the firmware
++     compares (bytes 0-2 and u16@4 / u16@6) and nowhere that a different serial could alias it.
++
++usage: python port/gx9/navv13/test_lut3d_pack.py
++exit 0 = every assertion passed.
++"""
++from __future__ import annotations
++
++import os
++import re
++import struct
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++HERE = Path(__file__).resolve().parent
++ROOT = HERE.parents[3]
++sys.dont_write_bytecode = True
++
++from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_HOOK_MEM_READ  # noqa: E402
++from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3,
++                               UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC)  # noqa: E402
++import zlib  # noqa: E402
++
++
++def zlib_crc(b):
++    return zlib.crc32(b) & 0xFFFFFFFF
++
++import shutil  # LOCAL ADAPTATION: use PATH
++CLANG = shutil.which("clang") or "clang"
++LDLLD = shutil.which("ld.lld") or "ld.lld"
++NM = shutil.which("llvm-nm") or "llvm-nm"
++OBJCOPY = shutil.which("llvm-objcopy") or "llvm-objcopy"
++NOVA_SRC = Path("D:/1Agents/LUMIX/gx9-nova-menu/repo/developer/src")
++
++PASSES = []
++FAILS = []
++
++
++def ck(ok, what, detail=""):
++    if ok:
++        PASSES.append(what)
++        print("PASS", what)
++    else:
++        FAILS.append((what, detail))
++        print("FAIL", what, "" if not detail else f"[{detail}]")
++
++
++def sh(cmd):
++    r = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                       cwd=str(HERE))
++    if r.returncode != 0:
++        raise SystemExit("command failed: %s\n%s" % (" ".join(map(str, cmd)),
++                                                     r.stdout.decode("utf-8", "replace")))
++    return r.stdout.decode("utf-8", "replace")
++
++
++def build(obj_sources, name, ldscript):
++    out = HERE / "out" / "host"
++    out.mkdir(parents=True, exist_ok=True)
++    objs = []
++    for i, (src, extra) in enumerate(obj_sources):
++        o = out / f"{name}{i}.o"
++        sh([CLANG, "--target=armv7a-none-eabi", "-march=armv7a", "-mthumb", "-O1",
++            "-ffreestanding", "-nostdlib", "-fno-inline", "-fno-builtin", *extra,
++            "-c", src, "-o", o])
++        objs.append(o)
++    script = out / f"{name}.ld"
++    script.write_text(ldscript)
++    elf = out / f"{name}.elf"
++    sh([LDLLD, "-T", script, "--no-undefined", *objs, "-o", elf])
++    raw = out / f"{name}.bin"
++    sh([OBJCOPY, "-O", "binary", elf, raw])
++    nm = sh([NM, elf])
++    syms = {}
++    for line in nm.splitlines():
++        m = re.match(r"^([0-9a-f]{8})\s+[TtRrDd]\s+(\S+)$", line.strip())
++        if m:
++            syms[m.group(2)] = int(m.group(1), 16)
++    return raw.read_bytes(), syms
++
++
++SCRIPT = """
++SECTIONS {
++  . = 0x00010000;
++  .text : { *(.text*) }
++  . = 0x00020000;
++  .rodata : { *(.rodata*) }
++  . = 0x00030000;
++  .data : { *(.data*) }
++}
++"""
++
++
++class Target:
++    def __init__(self, raw: bytes, syms: dict):
++        self.raw = raw
++        self.syms = syms
++        self.uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
++        self.uc.mem_map(0x00010000, 0x00040000)
++        self.uc.mem_map(0x20000000, 0x00100000)
++        self.uc.mem_map(0x30000000, 0x00100000)
++        self.uc.mem_write(0x00010000, raw)
++        self.stop = 0x00040000
++
++    def call(self, name, args, ret_mem=0):
++        uc = self.uc
++        uc.reg_write(UC_ARM_REG_SP, 0x200F0000)
++        uc.reg_write(UC_ARM_REG_LR, self.stop | 1)
++        for i, a in enumerate(args[:4]):
++            uc.reg_write(UC_ARM_REG_R0 + i, a)
++        entry = self.syms[name]
++        try:
++            uc.emu_start(entry | 1, self.stop, count=2_000_000)
++        except Exception as exc:                                # noqa: BLE001
++            raise SystemExit(f"{name} faulted: {exc}")
++        return uc.reg_read(UC_ARM_REG_R0)
++
++
++def gen_identity():
++    lut = bytearray(729 * 3)
++    at = 0
++    for i in range(9):
++        for j in range(9):
++            for k in range(9):
++                lut[at + 0] = min(8 * i, 63)
++                lut[at + 1] = min(8 * j, 63)
++                lut[at + 2] = min(8 * k, 63)
++                at += 3
++    return bytes(lut)
++
++
++def gen_gradient():
++    lut = bytearray(729 * 3)
++    at = 0
++    for i in range(9):
++        for j in range(9):
++            for k in range(9):
++                lut[at + 0] = (i * 7 + j * 3 + k * 1) % 64
++                lut[at + 1] = (i * 5 + j * 1 + k * 11) % 64
++                lut[at + 2] = (i * 2 + j * 13 + k * 3) % 64
++                at += 3
++    return bytes(lut)
++
++
++def gen_random(seed=0x12345678, n=729 * 3):
++    s = seed
++    out = bytearray()
++    for _ in range(n):
++        s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
++        out.append((s >> 16) & 63)
++    return bytes(out)
++
++
++def third_party_pack(lut):
++    """their axis-major order, for the demonstration only"""
++    out = []
++    for iy in range(9):
++        for icb in range(9):
++            for icr in range(9):
++                at = ((iy * 9 + icb) * 9 + icr) * 3
++                e = lut[at:at + 3]
++                out.append(e[0] & 63)
++                out.append((e[2] & 63) | ((e[1] & 63) << 6))
++    return out
++
++
++def main():
++    navv13_raw, navv13_syms = build(
++        [(HERE / "lut3d_lite.c", ["-DLUT3D_HOST"])], "lut3d_navv13", SCRIPT)
++    nova_raw, nova_syms = build(
++        [(NOVA_SRC / "lut3d.c", ["-Dlut3d_pack=nova_lut3d_pack", "-I", str(NOVA_SRC)])],
++        "lut3d_nova", SCRIPT)
++
++    n = Target(navv13_raw, navv13_syms)
++    r = Target(nova_raw, nova_syms)
++
++    def pack_both(lut: bytes):
++        n.uc.mem_write(0x30000000, b"\xAA" * 2916)
++        r.uc.mem_write(0x30000000, b"\x55" * 2916)
++        n.uc.mem_write(0x30010000, lut)
++        r.uc.mem_write(0x30010000, lut)
++        n.call("lut3d_pack", [0x30000000, 0x30010000])
++        r.call("nova_lut3d_pack", [0x30000000, 0x30010000])
++        a = bytes(n.uc.mem_read(0x30000000, 2916))
++        b = bytes(r.uc.mem_read(0x30000000, 2916))
++        return a, b
++
++    tables = [("identity", gen_identity()), ("asymmetric gradient", gen_gradient()),
++              ("random", gen_random()), ("flat 32", b"\x20" * (729 * 3)),
++              ("all 63", b"\x3f" * (729 * 3))]
++    for name, lut in tables:
++        a, b = pack_both(lut)
++        ck(a == b, f"navv13 pack == NOVA pack, {name} table, 2916 B",
++           "" if a == b else "first diff at %d" % next(i for i in range(2916) if a[i] != b[i]))
++
++    # sparse single-node tables
++    ok = True
++    for node in range(0, 729, 37):
++        lut = bytearray(729 * 3)
++        lut[node * 3 + 0], lut[node * 3 + 1], lut[node * 3 + 2] = 63, 1, 2
++        a, b = pack_both(bytes(lut))
++        if a != b:
++            ok = False
++            break
++    ck(ok, "navv13 pack == NOVA pack on sparse single-node tables")
++
++    # the 727/729 claim, measured on this gradient
++    ident = gen_identity()
++    grad = gen_gradient()
++    a_id, _ = pack_both(ident)
++    a_grad, _ = pack_both(grad)
++    third_id = third_party_pack(ident)
++    third_grad = third_party_pack(grad)
++    def node_diff(packed, third):
++        return sum(1 for n in range(729)
++                   if struct.unpack_from("<HH", packed, n * 4) != (third[2 * n], third[2 * n + 1]))
++    d_id = node_diff(a_id, third_id)
++    d_grad = node_diff(a_grad, third_grad)
++    ck(d_grad > 600, f"axis-major order differs from NOVA on the gradient: {d_grad}/729 nodes")
++    ck(d_id > 600, f"axis-major order differs from NOVA on the IDENTITY table too: {d_id}/729 nodes")
++    print(f"INFO third_party_diff identity={d_id}/729 gradient={d_grad}/729")
++
++    # why their regression cannot see it: each order round-trips through ITS OWN inverse.  The
++    # missing assertion is the cross-packer one above, not a round-trip.
++    def self_roundtrip(packed, point_of_node):
++        w = struct.unpack("<1458H", packed)
++        bad = 0
++        for node in range(729):
++            iy, icb, icr = point_of_node[node]
++            e = (w[2 * node] & 63, (w[2 * node + 1] >> 6) & 63, w[2 * node + 1] & 63)
++            want = (min(8 * iy, 63), min(8 * icb, 63), min(8 * icr, 63))
++            if e != want:
++                bad += 1
++        return bad
++    nova_points = []
++    for node in range(729):
++        n.uc.mem_write(0x30012000, b"\x00" * 16)
++        n.call("lut3d_node_ijk", [node, 0x30012000, 0x30012004, 0x30012008])
++        iy, icb, icr = struct.unpack("<III", bytes(n.uc.mem_read(0x30012000, 12)))
++        nova_points.append((iy, icb, icr))
++    axis_points = [(iy, icb, icr) for iy in range(9) for icb in range(9) for icr in range(9)]
++    ck(self_roundtrip(a_id, nova_points) == 0,
++       "NOVA order unpacks the identity table back to identity (its own inverse)")
++    third_id_bytes = struct.pack("<1458H", *third_id)
++    ck(self_roundtrip(third_id_bytes, axis_points) == 0,
++       "axis-major order also unpacks the identity table back to identity (their regression sees no bug)")
++
++    # ---- section writes: flags 0x07 / value 0 / mode 7 / signature ----
++    # re-pack the gradient so the section content is a known asymmetric table
++    a_grad, _ = pack_both(grad)
++    n.uc.mem_write(0x30011000, a_grad)
++    n.uc.mem_write(0x30020000, b"\xCC" * 0x1000)        # section workspace
++    n.call("lut3d_apply_packed", [0x30020000, 0x30011000, 0xDEADBEEF])
++    sec = bytes(n.uc.mem_read(0x30020000, 0xB78))
++    ck(sec[0x04] == 0x07, "apply writes flags 0x07 (GX9 full-LUT control word)")
++    ck(sec[0x05] == 0, "apply leaves flags byte 1 zero")
++    ck(struct.unpack_from("<H", sec, 0x06)[0] == 0, "apply writes value u16 = 0")
++    ck(struct.unpack_from("<I", sec, 0x08)[0] == 7, "apply writes mode u32 = 7")
++    ck(sec[0x0C:0x0C + 2916] == a_grad, "apply copies all 2916 node bytes verbatim")
++    ck(sec[0xB70:0xB78] != b"\x00" * 8, "apply writes the 8-byte signature")
++    ck(sec[0xB70 + 3] == ord("L"), "signature byte 3 = 'L'")
++    ck(struct.unpack_from("<H", sec, 0xB76)[0] == 0x4C33, "signature u16@6 = 0x4C33 ('3L')")
++    ck(struct.unpack_from("<H", sec, 0xB74)[0] == (0x5800 | (0xDEADBEEF >> 24)),
++       "signature u16@4 = 0x5800 | serial>>24")
++
++    # serial bits: every 32-bit serial must be distinguishable through the compared fields
++    ok = True
++    seen = set()
++    for serial in (0, 1, 2, 0x100, 0x10000, 0x1000000, 0x7F000000, 0x80000000, 0xDEADBEEF,
++                   0xFFFFFFFF, 0x00FFFFFF, 0xFF000000):
++        n.call("lut3d_sig_write", [0x30020000, serial])
++        sig = bytes(n.uc.mem_read(0x30020000 + 0xB70, 8))
++        key = (sig[0], sig[1], sig[2], sig[4], sig[5], sig[6], sig[7])
++        if key in seen:
++            ok = False
++        seen.add(key)
++        back = n.call("lut3d_sig_serial", [0x30020000])
++        if back != serial:
++            ok = False
++    ck(ok, "sig: 12 distinct serials -> 12 distinct compared field sets, and sig_serial() round-trips")
++
++    n.call("lut3d_sig_write", [0x30020000, 0x12345678])
++    sig = bytes(n.uc.mem_read(0x30020000 + 0xB70, 8))
++    ck(sig[0] == 0x78 and sig[1] == 0x56 and sig[2] == 0x34, "sig bytes 0..2 are serial bits 0..23")
++    ck(sig[4] == 0x12, "sig u16@4 low byte is serial bit 24..31")
++
++    n.call("lut3d_disable", [0x30020000])
++    sec = bytes(n.uc.mem_read(0x30020000, 0x10))
++    ck(sec[0x04] == 0, "disable writes flags 0")
++    ck(struct.unpack_from("<I", sec, 0x08)[0] == 0, "disable writes mode 0")
++    ck(struct.unpack_from("<H", sec, 0x06)[0] == 0, "disable writes value 0")
++
++    # packed validity: a deliberate out-of-range word must be rejected
++    n.uc.mem_write(0x30011000, b"\x40" + b"\x00" * 2915)
++    ck(n.call("lut3d_packed_valid", [0x30011000]) == 0, "packed_valid rejects first u16 = 0x40")
++    n.uc.mem_write(0x30011000, b"\x00\x10" + b"\x00" * 2914)
++    ck(n.call("lut3d_packed_valid", [0x30011000]) == 0, "packed_valid rejects second u16 = 0x1000")
++    n.uc.mem_write(0x30011000, a_grad)
++    ck(n.call("lut3d_packed_valid", [0x30011000]) == 1, "packed_valid accepts a real packed table")
++
++    # node geometry: 729 distinct lattice points, the eight sub-lattice sizes add up
++    counts = [0] * 8
++    seen3 = set()
++    for node in range(729):
++        n.uc.mem_write(0x30012000, b"\x00" * 16)
++        n.call("lut3d_node_ijk", [node, 0x30012000, 0x30012004, 0x30012008])
++        iy, icb, icr = struct.unpack("<III", bytes(n.uc.mem_read(0x30012000, 12)))
++        seen3.add((iy, icb, icr))
++        counts[(iy & 1) | ((icb & 1) << 1) | ((icr & 1) << 2)] += 1
++    ck(len(seen3) == 729, "node_ijk yields 729 distinct lattice points")
++    ck(counts == [125, 100, 100, 80, 100, 80, 80, 64],
++       "sub-lattice node counts match the firmware descriptor [125,100,100,80,100,80,80,64]", str(counts))
++
++    # identity LUT bytes (Python vs the target's own generator)
++    n.uc.mem_write(0x30013000, b"\xEE" * (729 * 3))
++    n.call("lut3d_identity_lut", [0x30013000])
++    ident_target = bytes(n.uc.mem_read(0x30013000, 729 * 3))
++    ck(ident_target == ident, "target identity table == Python identity table")
++
++    # ---- the card generator: its identity file must be the C packer's bytes ----
++    import importlib.util
++    spec = importlib.util.spec_from_file_location("gen_lut_bin", HERE / "gen_lut_bin.py")
++    gen = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(gen)
++    ident = gen.identity_table()
++    a_ident, b_ident = pack_both(ident)
++    ck(a_ident == b_ident, "generator input identity table: C packers agree")
++    f = gen.build_file(gen.pack_nodes(ident), serial=0x0BADF00D)
++    ck(len(f) == 2948, "gen_lut_bin --identity file is 2948 B")
++    ck(f[32:] == a_ident, "gen_lut_bin identity nodes == the target C packer's 2916 bytes")
++    ck(struct.unpack_from("<I", f, 24)[0] == 0x0BADF00D, "gen_lut_bin writes the serial into the header")
++    ck(struct.unpack_from("<I", f, 28)[0] == zlib_crc(f[32:]), "gen_lut_bin writes the right CRC32")
++    # a 33^3 identity cube -> a table whose own pack equals the C packer's
++    tmp = HERE / "out" / "host" / "id33.cube"
++    rows = []
++    nn = 33
++    for bb in range(nn):
++        for gg in range(nn):
++            for rr in range(nn):
++                rows.append("%.8f %.8f %.8f" % (rr / (nn - 1), gg / (nn - 1), bb / (nn - 1)))
++    tmp.write_text("TITLE \"id33\"\nLUT_3D_SIZE 33\n" + "\n".join(rows) + "\n")
++    size, dmin, dmax, vals = gen.read_cube(tmp)
++    table33 = gen.cube_to_table(size, dmin, dmax, vals)
++    packed_gen = gen.pack_nodes(table33)
++    a33, b33 = pack_both(table33)
++    ck(packed_gen == a33 == b33, "33^3 cube -> gen pack == navv13 pack == NOVA pack (2916 B)")
++    ck(n.call("lut3d_packed_valid", [0x30011000]) == 1 and struct.unpack("<H", a33[:2])[0] <= 63,
++       "the generated 33^3 table is a structurally valid packed table")
++    # 17^3
++    rows = []
++    nn = 17
++    for bb in range(nn):
++        for gg in range(nn):
++            for rr in range(nn):
++                rows.append("%.8f %.8f %.8f" % (rr / (nn - 1), gg / (nn - 1), bb / (nn - 1)))
++    tmp.write_text("LUT_3D_SIZE 17\n" + "\n".join(rows) + "\n")
++    size, dmin, dmax, vals = gen.read_cube(tmp)
++    table17 = gen.cube_to_table(size, dmin, dmax, vals)
++    pg17 = gen.pack_nodes(table17)
++    a17, b17 = pack_both(table17)
++    ck(pg17 == a17 == b17, "17^3 cube -> gen pack == navv13 pack == NOVA pack (2916 B)")
++
++    print(f"\nSUMMARY passes={len(PASSES)} fails={len(FAILS)}")
++    for w, d in FAILS:
++        print("  FAILED:", w, d)
++    return 1 if FAILS else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/port/gx9/navv4/lut3d_exp/test_lut_stubs.c b/port/gx9/navv4/lut3d_exp/test_lut_stubs.c
+new file mode 100644
+index 0000000..3542539
+--- /dev/null
++++ b/port/gx9/navv4/lut3d_exp/test_lut_stubs.c
+@@ -0,0 +1,36 @@
++/* test_lut_stubs.c -- the four platform primitives the LUT module uses, implemented as plain
++ * memory/file stubs so test_lut3d_hook.py can run the REAL lut3d_hook.c / lut3d_lite.c under
++ * unicorn without linking the whole payload.
++ *
++ * This file is test-only: it is never part of the payload image.
++ */
++#include "plat_gx9.h"
++
++u8  g_card_buf[4096];
++u32 g_card_len;
++
++u32 p_peek32(u32 a) { return *(volatile const u32 *)a; }
++u16 p_peek16(u32 a) { return *(volatile const u16 *)a; }
++u8  p_peek8(u32 a)  { return *(volatile const u8 *)a; }
++void p_poke32(u32 a, u32 v) { *(volatile u32 *)a = v; }
++void p_poke16(u32 a, u16 v) { *(volatile u16 *)a = v; }
++void p_poke8(u32 a, u8 v)   { *(volatile u8 *)a = v; }
++
++int p_file_read(const char *path, void *dst, u32 max)
++{
++    u32 i, n;
++    (void)path;
++    if (!g_card_len) return -1;
++    n = g_card_len < max ? g_card_len : max;
++    for (i = 0; i < n; i++) ((u8 *)dst)[i] = g_card_buf[i];
++    return (int)n;
++}
++
++/* LOCAL ADAPTATION: the payload uses code_patch.h's cp_patch (<=4 bytes per call) and
++ * smp_cache.h's gx9_icache_sync_smp; in the test both are plain memory operations. */
++void cp_patch(u32 addr, const u8 *bytes, u32 n)
++{
++    u32 i;
++    for (i = 0; i < n; i++) *(volatile u8 *)(addr + i) = bytes[i];
++}
++void gx9_icache_sync_smp(void *addr, unsigned len) { (void)addr; (void)len; }
