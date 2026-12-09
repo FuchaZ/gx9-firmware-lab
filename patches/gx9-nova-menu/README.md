@@ -15,7 +15,7 @@
 | `0005-feat-GX9-trim-drop-the-pages-the-GX9-already-has.patch` | **GX9 裁剪**：删 Exposure/Focus 两页与 GX9 原生已有的行 → **10 页 / 46 行 / 416 值**；`v4-edits.patch` 重算 | `aa4b31d` |
 | `0006-fix-touch-site-signature-the-bl-bearing-word-is-not-an.patch` | **触摸签名修复**：改用入口+邻接+身份字扫描（`0x0102EBA9`），`SIG3` 只进日志；加只读 32 字节探针与 `kswtsig/kswt0..7` | `1b601a9` |
 | `0007-feat-navv4-AWAY-1-keeps-the-hook-installed-and-hidden.patch` | **`AWAY=1` 常驻**：到期不 unhook 而隐藏，`AWAYKEY` 唤起、`AWAYMAX` 兜底；默认 0 行为不变 | `6d18f51` |
-| `0008-feat-avprobe-read-avio-slot-table.patch` | **AVPROBE**：只读 AVIO `0x86357328+0x13c/+0x140`、8 槽状态表 `0x86357f08`/`0x86357f28`、`0x8405056C(1,idx)` 的 mode/签名；`LUT=0` 不装 hook。**普通 diff，用 `git apply`，不是 `git am`** | 工作树（未提交） |
+| `0008-feat-avprobe-read-avio-slot-table.patch` | **AVPROBE + LUTWRITE**：只读 AVIO `0x86357328+0x13c/+0x140`、8 槽状态表 `0x86357f08`/`0x86357f28`、两个 image 基址的 mode/签名、全局表 `0x85EEE9FC`；`LUTWRITE=1/2` 写 kind=0 / kind=1 槽 0 的 LUT section（写前备份、退出恢复或保留）。**普通 diff，用 `git apply`，不是 `git am`** | 工作树（未提交） |
 
 `build_navv4_local.sh` 是本地构建脚本（相对上游 `build_navv4.sh` 的差异）：
 
@@ -45,7 +45,7 @@ cd port/gx9/navv4
 NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.sh
 ```
 
-产物：`out/GX9LDR_NAVV4.BIN` **215,076 B / sha256 `b1de6217cf60e97345885ce386827e55eb9ace9043519ba77a95b66827d0f570`**（含 AVPROBE），
+产物：`out/GX9LDR_NAVV4.BIN` **217,800 B / sha256 `086a1c62fc719b3ed7ef55ec6e538030743cfabbe1cb73133d32d30c0175c3cf`**（含 AVPROBE + LUTWRITE），
 语言包 `port/gx9/navv4/out/NOVALANG.BIN` 55,200 B。
 
 ## 许可证

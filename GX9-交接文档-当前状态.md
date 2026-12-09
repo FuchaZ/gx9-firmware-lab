@@ -320,17 +320,23 @@ libusb 在 `C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\s
 | **版本常量** | **`0x03F60000`** | `program+0xE0000`，官方 1.5 为 `0x0151`。是程序常量，不随刷写变化 |
 | AES key | `0x847502C4` | `27e7c02234c61867935861fe5fb823d0` |
 
-> **🟢 2026-12-09 晚更新：LUT 重新打开，已找到 AVIO apply 路径。**
+> **🟡 2026-12-09 晚事实更新：AVIO 路径已定位，但写入尚未生效。**
 >
 > `0x83F6FA42/0x83F6FB14`（AVIO 任务）→ `0x8403D77A` → `0x8403E042` →
 > `0x8403EE68(channel, idx, aux, 1)` → 先查 `table[idx] @ 0x86357f08`（8×u32）；
 > `table[idx] != 0` 才走 `0x8405056C(channel, idx)` → `0x8403E990(image+0x14E4)`
 > （LUT apply）→ `0x8403E87E` → `0x84040D18` → `0x84046828`（全局表 `0x85EEE9FC`）。
 > AVIO 结构 `0x86357328`：`+0x13c` = idx，`+0x140` = aux。
-> 真机 `avid=0 avaux=0 avimg=0x0739D888 avmode=0xFF5FFCE1`（非法）；
-> `kswinst=3 kswst=0`。`avmode` 非法说明 `table[0]==0`，AVIO 走了轻量路径。
-> 最新探针 215,076 B `b1de6217…` 已加 `avtab/avtab2`，待真机读回。
-> 详见 `PROGRESS.md` §2/§5。
+>
+> 真机 `AVPROBE=1`：`avtab` 8 槽全 1、`avtab2=0E/07..0D`、`avid=0`；
+> kind=0 槽 0（`0x0738D028`）unit=0 / section mode=0 / 签名非零；
+> kind=1 槽 0（`0x0739D888`）unit=`0x3776FB70` / section mode=`0xFF5FFCE1`；
+> 全局表 `0x85EEE9FC` 全 0。
+>
+> `LUTWRITE=1` 写 kind=0 槽 0：`lw=1`、`lwmode=7`，但写入后 `lwavg` 仍全 0、
+> `lwavm1`/`lwd1u` 未变；手动白平衡下退出菜单看取景，**没有 LUT**。
+> `LUTWRITE=2`（退出后复制 kind=0 模板到 kind=1 + 写 LUT section）已构建到卡上，
+> **尚未上机**。详见 `PROGRESS.md` §1.5/§4。
 >
 > **仍然不要** hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
 >

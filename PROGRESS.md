@@ -1,178 +1,167 @@
-# GX9 × NOVA 进度与待办
+# GX9 × NOVA 进度与待办（事实版）
 
-> 2026-12-09 晚 · 当前分支 `main` · 相机正常工作
-> 本文是顶层进度快照；细节见 `README.md` §2、`GX9-交接文档-当前状态.md` §2、
-> `out/analysis-luminol-s5-lut.md` 与 `GX9-地址表-v0.md`。
+> 2026-12-09 晚 · 只记录已确认的事实、日志与实验结果。
+> 推断、假设和可行性估计不写入本文；未验证项单独列在 §5。
 
 ---
 
 ## 0. 一句话
 
-**菜单、输入隔离、刷机/救回已经跑通；LUT 实时应用从“已停止”重新打开——已找到 AVIO 输出层的
-apply 路径，现在卡在“AVIO 的 8 槽状态表 `0x86357f08` 里哪个槽是激活的”，只差一次真机只读探针。**
+菜单、输入隔离、刷机/救回已真机跑通；LUT 实时应用已定位到 AVIO 输出层，
+但截至最后一次真机实验，**还没有任何一次写入让 LUT 真正生效**。
 
 ---
 
-## 1. 当前状态
+## 1. 已确认的事实
 
-| 项 | 状态 | 证据 |
-|---|---|---|
-| 相机 | ✅ 正常工作 | 多次真机飞行 |
-| flash | `GX9_auto_stage1_3key.bin`（项目公钥 + 三键入口恢复官方） | README §2 |
-| 刷写 / 回滚 | ✅ 回放模式可用 | 已验证两次 |
-| 黑屏救回 | ✅ `PLAYBACK + Q.MENU` + 插卡 | 真机 |
-| 三键冷启动 | ✅ 国行组合 `Playback + AF/AE LOCK + ↑` | 真机 |
-| 卡载荷 | ✅ 三键 / auto / 热插卡 | 真机 |
-| NOVA 菜单 | ✅ **11 页 / 47 行 / 432 值**，翻页、编辑、持久化、中文 | `navv6-LUT` 真机 |
-| 按键隔离 | ✅ `SWALLOW=3`：`kswinst=3`，矩阵键串键消失 | 2026-12-09 真机 |
-| 触摸隔离 | ✅ **本次 `kswst=0`**：触摸构造器 patch 也成功 | 2026-12-09 晚真机 |
-| LUT 页 | ✅ `Off` + 15 个 LUT，可选、可存 `NOVAUI.CFG` | 真机 |
-| LUT 图像应用 | 🟡 **路径已定位，待真机确认激活槽** | 见 §2 |
-| 相机设置写入 | 🟡 3 个 setter 候选，全部 `verified=0`，未接线 | `nav_camset.c` |
-| Photo Style / tone | 🟡 地址齐（表 `0x844CB6B4`、tone `0x844CAEFE`、重算位 `+0xFBC bit6`），未接线 | 地址表 |
-| 视频增强 / S9 菜单 / Webcam | 🔴 未开始 | — |
+### 1.1 相机与刷机
 
----
+| 事实 | 证据 |
+|---|---|
+| 相机正常工作 | 多次真机飞行 |
+| flash 是 `GX9_auto_stage1_3key.bin` | README §2 |
+| 回放模式可刷项目签名包、可回滚 | 已验证两次 |
+| 黑屏救回 `PLAYBACK + Q.MENU` + 插卡 | 真机 |
+| 三键冷启动 `Playback + AF/AE LOCK + ↑` | 真机 |
 
-## 2. LUT 实时应用：当前结论
+### 1.2 菜单与输入
 
-### 2.1 之前的失败（已停止，不要再试）
+| 事实 | 证据 |
+|---|---|
+| 菜单 11 页 / 47 行 / 432 值 | `navv6-LUT` 真机 |
+| 翻页、编辑、持久化、中文 | 真机 |
+| 按键隔离 `SWALLOW=3`：`kswinst=3` | 真机日志 |
+| 触摸隔离 `SWALLOW=3`：`kswst=0` | 2026-12-09 晚真机日志 |
+| LUT 页 `Off` + 15 个 LUT，可选可存 | 真机 |
 
-| 做法 | 结果 |
+### 1.3 LUT 旧路径（已失败）
+
+| 做法 | 真机结果 |
 |---|---|
 | hook builder `0x841BAFC0` | `lutcalls=0`，菜单期间不触发 |
-| 从 swap hook 每帧直写 kind=1 槽 | 菜单没起来（写槽可能致命） |
-| hook `0x8405056C` 函数入口（C / 纯汇编） | 读卡后关机 / 读卡中死机 |
+| hook `0x8405056C` 函数入口（C） | 读卡后关机 |
+| hook `0x8405056C` 函数入口（纯汇编） | 读卡中死机 |
+| 直写 kind=1 槽（固定 `LUTIDX=0`，旧版） | 菜单没起来（未走到 `log_final`） |
+| 旧探针扫 kind=1 前 8 槽 | `lutrb=0xFF57ECE1`、`lutfind=0xFFFFFFFF` |
 
-**教训**：不要 hook 函数入口，不要在没有确认目标槽之前盲写。GX80 的 `ip_tramp` 挂的是
-**单一调用点** `0xe6842`，不是 `0xf7024` 的函数入口。
+### 1.4 AVIO 路径（静态 + 真机日志）
 
-### 2.2 新发现：AVIO 输出层的 apply 路径
+反汇编确认的调用链：
 
 ```
 0x83F6FA42 / 0x83F6FB14        AVIO 输出任务（通道 0x23 / 0x22）
-  -> 0x8403D77A(chan, ?, avio)
-     -> 0x8403D2A6
-        -> 0x8403D600           读 avio+0x13c / +0x140
-           -> 0x8403E0B4 / 0x8403E042
-              -> 0x8403EE68(channel, idx, aux, 1)
-                 -> table[idx] @ 0x86357f08（8 x u32）
-                    == 0 -> 0x8403EEA0 轻量路径，**不应用 LUT**
-                    != 0 -> 0x8405056C(channel, idx) -> 0x8403E990(image+0x14E4)
-                            -> 0x84040D00 / 0x84040D0C（AVIO 控制）
-                            -> 0x8403E87E -> 0x84040D18 -> 0x84046828
-                               -> 全局 LUT 表 0x85EEE9FC
+  -> 0x8403D77A -> 0x8403D2A6 -> 0x8403D600
+     -> 0x8403E0B4 / 0x8403E042
+        -> 0x8403EE68(channel, idx, aux, 1)
+           -> table[idx] @ 0x86357f08（8 x u32）
+              == 0 -> 0x8403EEA0（不调用 0x8403E990）
+              != 0 -> 0x8405056C(channel, idx) -> 0x8403E990(image+0x14E4)
+                      -> 0x8403E87E -> 0x84040D18 -> 0x84046828
+                      -> 0x85EEE9FC
 ```
 
-关键结构：
-
-| 项 | 值 |
+| 事实 | 证据 |
 |---|---|
-| AVIO 结构 | `0x86357328` |
-| `+0x13c` | **idx**（传给 `0x8405056C` 的第二个参数） |
-| `+0x140` | aux（第二个字段） |
-| 槽状态表 | `0x86357f08`，**8 × u32** |
-| 伴随状态表 | `0x86357f28`，**8 × u16** |
-| LUT apply | `0x8403E990(image+0x14E4)` |
-| 全局 LUT 表 | `0x85EEE9FC` |
+| AVIO 结构 `0x86357328`；`+0x13c` 传给 `0x8403EE68` 作为 idx；`+0x140` 是 aux | 反汇编 `0x8403E042` |
+| `0x8405056C(channel, idx)` 的 channel=0x22/0x23 >= 9，走 kind>=9 分支，base `0x0739D888` | 反汇编 + 地址表 §2.2 |
+| `0x8403EE68` 先查 `table[idx] @ 0x86357f08`；`==0` 走 `0x8403EEA0`，不调用 `0x8403E990` | 反汇编 |
+| `0x8403E990` 读 section 的 unit/value/flags，调用 `0x84040D00/0D0C`，再 `0x8403E87E` | 反汇编 |
+| `0x8403E87E` 在 mode != 7 时跳过签名比较 | 反汇编 |
+| `0x84046828` 把节点写到 `0x85EEE9FC` | 反汇编 |
 
-**结论**：LUT 不是“等 builder 每帧跑”，而是 **AVIO 输出路径每次输出时应用**。builder 只负责
-在 event 0x304 更新 image。只要写对 AVIO 认可的槽，LUT 就会在下一帧生效。
-
-### 2.3 真机探针结果（2026-12-09 晚）
+真机 `AVPROBE=1` 日志（多次）：
 
 ```
-avid=0  avaux=0  avimg=0x0739D888  avmode=0xFF5FFCE1  avsig=0x96964D0F/0xD2ECF33B
-kswreq=3  kswinst=3  kswst=0
+avid=0  avaux=0 或 0xFFFFFFFF
+avtab=00000001/.../00000001       # 8 槽全 1
+avtab2=0000000E/07/08/09/0A/0B/0C/0D
+avm0=0x00000000                   # kind=0 槽 0 section mode
+avm1=0xFF5FFCE1                   # kind=1 槽 0 section mode
+avg=00000000/...                  # 全局表 0x85EEE9FC 全 0
+d0=00000000/200001F8/00000000/8527C1F7/F35FFF5E/00000000
+d1=3776FB70/8454FCBF/FF5FFCE1/96964D0F/D2ECF33B/1B2E7CF9
 ```
 
-- `avid=0`：AVIO 当前选的 idx 是 0。
-- `avimg=0x0739D888`：`0x8405056C(1, 0)` 的返回值，kind=1 基址。
-- `avmode=0xFF5FFCE1`：**非法 mode**（合法 0..0x4D）。说明该槽的 LUT section 未初始化，
-  或者 `0x8403EE68` 因 `table[0]==0` 走了轻量路径，根本没读这个 section。
-- `kswinst=3 kswst=0`：按键 + 触摸两个 patch 都成功，屏蔽已恢复。
+已确认：
 
-### 2.4 下一步（只差一次真机）
+- `avtab` 8 槽全 1。
+- `avtab2` 8 个槽的模式是 `0x0E/0x07..0x0D`。
+- kind=0 槽 0（`0x0738D028`）的 unit=0、section mode=0、签名非零。
+- kind=1 槽 0（`0x0739D888`）的 unit=`0x3776FB70`、section mode=`0xFF5FFCE1`、签名为垃圾。
+- 全局表 `0x85EEE9FC` 全 0。
 
-最新探针（`GX9LDR.BIN` 215,076 B / `b1de6217…`）已加：
+### 1.5 LUTWRITE 实验
+
+**`LUTWRITE=1`（写 kind=0 槽 0）**：
 
 ```
-avtab=0x......../...   # 0x86357f08[0..7]
-avtab2=0x..../...      # 0x86357f28[0..7]
+lw=1
+lwmode=0x00000007
+lwsig=0x00CD204F/0x554D63A9
+lwavg=00000000/...       # 写入后全局表仍全 0
+lwavm1=0xFF5FFCE1        # kind=1 槽 0 mode 未变
+lwd1u=0x3776FB70         # kind=1 槽 0 unit 未变
 ```
 
-读回后判读：
+- 写入 kind=0 成功（`lwmode=7`）。
+- 写入后 AVIO 的全局表仍全 0。
+- kind=1 槽 0 未变化。
+- 用户设置手动白平衡后，退出菜单看取景，**没有 LUT 效果**。
 
-- `avtab[1..7]` 有非零：那些是 AVIO 认可的 LUT 槽；把 LUT 写到那个槽。
-- `avtab[0..7]` 全 0：当前没有激活槽；需要找谁写 `0x86357f08`（Photo Style / LUT 开关路径），
-  或手动置位。
+**`LUTWRITE=2`（菜单退出后复制 kind=0 模板到 kind=1 + 写 LUT section）**：
+
+- 卡上已就绪（`GX9LDR.BIN` 217,800 B `086a1c62…`，CFG `LUTWRITE=2`）。
+- **尚未上机**。
 
 ---
 
-## 3. 已完成
+## 2. 当前卡上状态
 
-- 固件解密 / 重打包 / 项目签名 / 回放刷写 / 救砖。
-- 卡载荷（三键、auto、热插卡）+ 显示接管（swap funnel + OSD 合成）。
-- NOVA 菜单 11 页 / 47 行 / 432 值，中文、翻页、编辑、持久化。
-- 按键隔离（`SWALLOW=3`，`kswinst=3`）；触摸隔离（`kswst=0`）。
-- LUT 页 UI（`Off` + 15 个 LUT，可选可存）。
-- LUT 的 AVIO apply 路径、AVIO 结构、8 槽状态表已定位。
-- Luminol（S5）实时 LUT 机制研究：AVIO 层、单一 BL、slot 表、dirty、Playback/HLG/V-Log guard。
+| 文件 | 值 |
+|---|---|
+| `GX9LDR.BIN` | 217,800 B / `086a1c62…` |
+| `NOVAHOLD.CFG` | `SWALLOW=3`、`LUT=0`、`LUTWRITE=2`、`AVPROBE=1` |
+| `NOVALUTS.BIN` | 33,188 B，15 条表 |
+| `NOVAUI.CFG` | 无 `LUT_IDX`（默认 Off） |
 
 ---
 
-## 4. 待做：纯静态分析（不需要相机）
+## 3. 待做：纯静态分析
 
-| # | 任务 | 目标 |
+| # | 任务 |
+|---|---|
+| S1 | 找 `0x86357f08`（table）与 `0x86357f28`（table2）的写入者 |
+| S2 | 分析 `0x8403EEA0` 轻量路径的语义 |
+| S3 | 分析 `0x8403E990` / `0x8403E87E` / `0x84040D18` / `0x84046828` 的完整条件 |
+| S4 | 分析 `0x83F6FA42` / `0x83F6FB14` 的 AVIO 任务入口与 `0x86357328` 初始化 |
+| S5 | 分析 `0x0739D888` 为什么是垃圾：谁初始化/释放它 |
+| S6 | 分析 `0x8403E87E` 的 mode/signature 条件与 `0x85EEE9FC` 的写入条件 |
+| S7 | 对比 GX9 section 与 S5 0xBEEF 表（研究参考） |
+
+## 4. 待做：需要真机
+
+| # | 任务 | 前置 |
 |---|---|---|
-| S1 | 分析 `0x86357f08`（table）与 `0x86357f28`（table2）的写入者 | 找谁激活 LUT 槽 |
-| S2 | 反汇编 `0x8403EEA0` 轻量路径 | 确认 `table[idx]==0` 时到底做了什么 |
-| S3 | 反汇编 `0x8403E990` / `0x8403E87E` / `0x84040D18` / `0x84046828` | 确认全局表 `0x85EEE9FC` 的格式与硬件消费方式 |
-| S4 | 反汇编 `0x83F6FA42` / `0x83F6FB14` 的 AVIO 任务入口 | 确认 `0x86357328` 的初始化/更新时机 |
-| S5 | 对比 GX9 LUT section 与 S5 0xBEEF 表 | 确认节点轴序/签名可复用性 |
-| S6 | 把 `AVPROBE` 探针整理成正式补丁 | `patches/gx9-nova-menu/0008-…` |
-| S7 | 更新地址表 / 总纲的 LUT 段落 | 加入 AVIO 路径与 8 槽表 |
-| S8 | 分析 `table2` 高字节与 `0x86126b28+0x71c` | 确认槽有效位/初始化标志 |
+| H1 | `LUTWRITE=2` 上机：退出后看取景，读 `lw2/lw2mode/lw2avg` | 卡已就绪 |
+| H2 | 如果 H1 不生效：在 `AWAY`/swap hook 期间写 kind=1 | H1 |
+| H3 | 如果 H1 不生效：找 event 0x304 触发 builder，让 builder 初始化 kind=1 | S5 |
+| H4 | 读 `avtab/avtab2` 的写入者/语义（写测试，需先只读确认） | S1 |
+| H5 | 触摸隔离复验、AWAY 常驻、camset diff、P-1、`0x8407D030` | 非 LUT |
 
 ---
 
-## 5. 待做：需要真机
+## 5. 未验证项（不作为事实）
 
-| # | 任务 | 前置 | 风险 |
-|---|---|---|---|
-| H1 | 读 `avtab[0..7]` / `avtab2[0..7]`，找激活槽 | 最新 BIN 已就绪 | 只读，低 |
-| H2 | 读激活槽 image 的 mode/signature | H1 | 只读，低 |
-| H3 | 写激活槽的 LUT section（备份 + `dcache_clean` + 读回） | H2 确认 mode 合法 | 中；失败恢复 |
-| H4 | 如果 `avtab` 全 0：找/写 `table[idx]`，或让相机进入 LUT 模式 | S1/S2 | 中；先只读 |
-| H5 | 验证写 LUT 后取景/拍照画面变化 | H3 | 中 |
-| H6 | 触摸隔离复验：点屏不再改对焦区域 | `kswst=0` 已成功 | 低 |
-| H7 | `AWAY=1` 常驻真机验证 | 代码已完成 | 低 |
-| H8 | camset 3 行候选的单字段真机 diff | S6/地址表 | 中；只读 diff |
-| H9 | P-1 touch tramp 的 `install()` 接入 + 真机可写性 | `cp_patch` 已就绪 | 中 |
-| H10 | `0x8407D030` 卡加载点真机刷入 | 离线包已审计 | 高；有回滚 |
+- `0x0739D888` 是否可写、是否是 AVIO 真正使用的 image。
+- `LUTWRITE=2` 是否能让 LUT 生效。
+- `avtab2` 的 `0x0E` 等值是否对应 LUT 模式。
+- 写 kind=1 是否会导致菜单起不来/黑屏。
+- S5 的方法论是否适用于 GX9 的 kind=1 槽。
 
 ---
 
-## 6. 关键地址速查
+## 6. 安全边界
 
-| 用途 | 地址 |
-|---|---|
-| AVIO 结构 | `0x86357328` |
-| AVIO idx / aux | `+0x13c` / `+0x140` |
-| 槽状态表 table / table2 | `0x86357f08` / `0x86357f28` |
-| AVIO apply 入口 | `0x8403D77A` -> `0x8403EE68` -> `0x8403E990` |
-| 取 image | `0x8405056C(kind, idx)`；kind=1 → `0x0739D888 + idx*0x210C` |
-| LUT section | `image + 0x14E4`，mode `+8`，签名 `+0xB70` |
-| 全局 LUT 表 | `0x85EEE9FC` |
-| builder / hook 点 | `0x841BA9EC` / `0x841BAFC0`（**不要再 hook**） |
-| 按键 / 触摸 patch | `0x041B4EE4` / `0x041F8A8A`（`SWALLOW=3`） |
-| 设置块 | `0x03EAF000`，长 `0x664` |
-| PS 重算位 | `settings+0xFBC` bit6 |
-
----
-
-## 7. 安全边界
-
-- **不要再** hook `0x8405056C` 函数入口、`0x841BAFC0`、或盲写 image 槽。
-- 新路径只碰 AVIO 的 `0x86357f08` / `0x85EEE9FC` 之前，先只读；写前备份、写后读回。
-- 卡载荷不持久，异常时拔卡重启即可。
+- 不要再 hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
+- 新写入实验前先只读；写前备份、写后读回。
+- 卡载荷不持久，异常时拔卡重启。

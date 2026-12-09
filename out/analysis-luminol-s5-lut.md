@@ -175,7 +175,7 @@ GX9 的 `cp_patch` 应采用同样原则：**只改单一 BL，不替换函数�
 
 ### 5.6 2026-12-09 晚真机结果
 
-最新探针（`GX9LDR.BIN` 215,076 B `b1de6217…`，`AVPROBE=1`、`LUT=0`、`SWALLOW=3`）：
+最新探针（`GX9LDR.BIN` 217,800 B `086a1c62…`，`AVPROBE=1`、`LUT=0`、`SWALLOW=3`）：
 
 ```
 avid=0  avaux=0  avimg=0x0739D888  avmode=0xFF5FFCE1  avsig=0x96964D0F/0xD2ECF33B
@@ -184,12 +184,21 @@ kswreq=3  kswinst=3  kswst=0
 
 - `avid=0`：AVIO 当前选的 idx 是 0；`avaux=0` 是第二个字段。
 - `avimg=0x0739D888`：`0x8405056C(1, 0)` 的返回值，kind=1 基址。
-- `avmode=0xFF5FFCE1`：**非法 mode**（合法 0..0x4D）。说明 `table[0]==0`，
-  `0x8403EE68` 走了 `0x8403EEA0` 轻量路径，**没有读这个 image 的 LUT section**。
+- `avmode=0xFF5FFCE1`：**非法 mode**（合法 0..0x4D）。AVIO 全局表 `0x85EEE9FC` 全 0；
+  kind=1 槽 0 的 unit/mode 都是垃圾（见 `d1`）。
 - `kswinst=3 kswst=0`：按键 + 触摸两个 patch 都成功，屏蔽已恢复。
 
-**下一步**：最新 BIN 已加 `avtab` / `avtab2`（`0x86357f08[0..7]` / `0x86357f28[0..7]`）。
-读回后找 `avtab[i] != 0` 的槽；如果全 0，则需要找谁写 `0x86357f08`，或手动置位。
+**2026-12-09 晚后续：`LUTWRITE=1` 写 kind=0 槽 0**
+
+```
+lw=1  lwmode=0x00000007  lwsig=0x00CD204F/0x554D63A9
+lwavg=00000000/...       # 写入后全局表仍全 0
+lwavm1=0xFF5FFCE1        # kind=1 槽 0 mode 未变
+lwd1u=0x3776FB70         # kind=1 槽 0 unit 未变
+```
+
+写入 kind=0 成功，但 AVIO 的全局表没有变化；手动白平衡下退出菜单看取景，没有 LUT。
+`LUTWRITE=2`（退出后复制 kind=0 模板到 kind=1 + 写 LUT section）已构建到卡上，尚未上机。
 
 ---
 
