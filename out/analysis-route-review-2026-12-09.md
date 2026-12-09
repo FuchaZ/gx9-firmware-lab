@@ -6,6 +6,27 @@
 >
 > 方法：只读。所有 GX9 结论均用本仓库 `out/fw15/program.bin`（官方 1.5 明文）
 > 重新反汇编核对；没有连相机、没有写任何东西。
+>
+> **2026-12-09 晚补记（对方回信后）**：首选钩点改为 **`0x8403E990` 入口**（扇入 2、序言干净），
+> 一个 4 字节 `b.w` 同时覆盖 `0x8403F31E bl` 与 `0x8403F7B6 b.w` 两条 apply 路径；
+> 双单点保留为 fallback。入口 stub 必须重放 `push {r4,lr}; sub sp,#0x20; mov r4,r0`，
+> 工作后 `mov r0,r4; b.w 0x8403E996`（不要 `ldr pc,=偶数地址`，会切 ARM）。
+> 先做只读计数版，确认每次输出都被调用，再开写入。
+>
+> **2026-12-09 17:53 Flight 2A 真机结果（已飞）**：
+> `apst=0`、`apcalls=269`、`apbl=0/apbw=0/apoth=269`、`aplr=0x0403F323`、
+> `apsec=0x0738E50C`、`apunit=0`、`apmode=0`、`apsig=0x8527C1F7/0xF35FFF5E`；
+> `intact=36/36`、`held_ms=13525`、`kswinst=3 kswst=0`。
+> **实际是 dispatcher 路径**（`aplr` 是 `0x0403F31E bl` 的返回地址 `0x0403F322` + Thumb 位，
+> 且按 0x04 linked alias 执行）；`apbl/apbw=0` 是探针只比较 service/even 常量的分类 bug。
+> **apply 看到的是 kind=0 slot 0**（`0x0738D028+0x14E4`），不是 kind=1；mode 0。
+> `LUTWRITE=2` 写 kind=1 对这条路径无效；`LUTWRITE=1` 的 mode 7/自定义签名没有存活到本次。
+> mode 7 的签名逻辑在 `0x0403E87E`（社区 issue #1 更正）：`0x423C628` 比较 bytes 0/1/2 +
+> `u16@4/u16@6`（忽略 byte 3），0=相同、1=不同；不同时把 **section 签名拷到 shadow**、置
+> `r6=1` 后 apply。shadow 是“上次已应用签名”，不是期望值；F2B 要写**变化**的签名，
+> 不能复制 shadow。
+> 下一步 F2B：在入口钩里写 **kind=0** section，mode=7、flags=0x07，写一个与 shadow 在被比较
+> 字节上不同的签名；代码 patch/relay 改用 SMP 广播 I-cache 同步（`ICIALLUIS`）。
 
 ---
 
@@ -207,7 +228,7 @@ str  r1, [r0, r2]      ; mode = 0
 
 ## 4. 推荐的 LUT 架构（与 nova / Luminol 同构）
 
-### 4.1 两个单点钩子
+### 4.1 两个单点钩子（fallback；首选入口钩见顶部补记）
 
 | 站点 | 原指令 | 作用 | 覆盖 |
 |---|---|---|---|
@@ -311,7 +332,7 @@ LUT 要用于**拍照/录像**，就必须在菜单关闭后继续存在。
 如果 `lwavg`（全局表）在写后变成非 0，说明 `0x84046828` 被触发，section 被 apply 接受；
 如果仍是全 0，说明 apply 没走到这个 section，Flight 2 的钩子才是答案。
 
-### Flight 2（钩子，正式方案）：双单点钩
+### Flight 2（钩子，正式方案）：首选 `0x8403E990` 入口钩（见顶部补记）；双单点 fallback
 
 - 备份原 4 字节，校验 `0x8403F31E == ff f7 37 fb` 和/或 `0x8403F7B6 == ff f7 eb b8`；
 - 用 B.W/BL 编码器跳到 trampoline；写后回读、`dcache_clean`、`icache_invalidate_all`；
@@ -328,6 +349,48 @@ LUT 要用于**拍照/录像**，就必须在菜单关闭后继续存在。
 4. 菜单退出后（AWAY）仍然生效；
 5. 拍一张 JPEG，与 `Off` 对比 —— 若 JPEG 也有 LUT，直出成立；
 6. 回放/自动回看没有双层 LUT（若出现，再加 playback guard）。
+
+### Flight 2A 结果（2026-12-09 17:53）与 Flight 2B 设计
+
+Flight 2A（只读计数）已飞，日志见 `out/hwlogs/20261209/FLIGHT2A-3349ca0a.NOVAHOLD.LOG`：
+
+- `apst=0`、`apcalls=269`、`apbl=0/apbw=0/apoth=269`、`aplr=0x0403F323`；
+- `apsec=0x0738E50C`（kind=0 slot 0）、`apunit=0`、`apmode=0`、
+  `apsig=0x8527C1F7/0xF35FFF5E`；
+- 菜单稳定：`intact=36/36`、`repairs=0`、`held_ms=13525`、`kswinst=3 kswst=0`。
+
+结论：
+
+1. **live 路径是 dispatcher**。`aplr=0x0403F323` 是 `0x0403F31E bl 0x8403E990` 的返回地址
+   `0x0403F322` 加 Thumb 位；调用代码按 0x04 linked alias 执行。探针比较的是
+   `0x8403F322/0x8403E07A`（service/even），所以 269 次全落进 `apoth`——分类 bug，
+   不是“路径不明”。备用固定图像路径（`0x8403E07A`）没有出现。
+2. **apply 看的是 kind=0 slot 0**（`0x0738D028+0x14E4`），不是 kind=1。
+   `LUTWRITE=2` 写 kind=1 对这条路径无效。`LUTWRITE=1` 写的 kind=0 在本次飞行里
+   mode 已经是 0、签名是原始值——那次 mode 7/自定义签名没有存活到这次。
+3. **mode 7 的签名逻辑（社区 issue #1 更正）**：`0x423C628(section+0xB70, shadow)` 只比较
+   bytes 0/1/2 + `u16@4/u16@6`（**忽略 byte 3**），返回 **0=相同、1=不同**。相同时 `r6=0`，
+   跳过 LUT；**不同时**它把 section 的 8 字节 **拷到 shadow**（`memcpy(shadow, section, 8)`），
+   置 `r6=1`，然后才 apply。**shadow 是“上次已应用签名”，不是期望值**——把 shadow 复制进
+   section 会让比较变成“相同”→跳过。`nav_lut_apply()` 的 FNV 签名本身可用；若它与 shadow
+   恰好相同，翻转 byte 0（被比较字节）再写。
+
+Flight 2B（写入）设计：
+
+- 在 `0x8403E990` 入口钩里写 **kind=0** section（`sec = 0x0738E50C`）：
+  - 复用 `nav_lut_apply()` 的 729 节点写入（`sec+0xC`，8 组）；
+  - `flags=0x07`、`value=0`、`mode=7`；
+  - **写一个会变化的签名**（FNV 即可），并保证它与 shadow 在 bytes 0/1/2 或
+    `u16@4/u16@6` 上不同；不要复制 shadow；byte 3 不参与比较，不能把 serial 只放在 byte 3；
+  - 写后 `dcache_clean`；第一次写后如果固件重置，下一次 apply 再写（或每次检查
+    `mode/sig` 后按需重写）；
+  - 日志加 `apwrite/apsh0/apsh1`，`apcalls` 继续计数。
+- 代码 patch/relay 安装改用 SMP 广播 I-cache 同步（`ICIALLUIS`），不要只依赖
+  `0x043269A0` 的本核失效。
+- 先在取景看 LUT 是否出现；再切 LUT/Off、退出菜单看是否跟随。
+
+> 2026-12-09 晚：F2B 卡已构建并写 F:（222,464 B / `80352f11…`），
+> `LUTAPPLY=2`、`LUT_IDX=3`、`NOVALUTS.BIN` 在卡上；待真机。
 
 ### Flight 3（直出与回放 guard）
 
