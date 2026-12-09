@@ -71,3 +71,27 @@ v8 载荷 **223,348 B / `6beb341f…`**，卡包 `out/card-away3/`，日志
 - 日志：`out/hwlogs/20261209/MENU-LUT-OK-42da7011.NOVAHOLD.LOG`、
   `out/hwlogs/20261210/AWAY8-6beb341f.NOVAHOLD.LOG`。
 - 照片：`PANA4272-GRHI-MENU-evidence.jpg`（黑白）；`PANA4263-LUT-FIX-evidence.jpg`（暖橙）。
+
+---
+
+## 6. 2026-12-10 补记：安全闸门已移植到本地 v8 分支
+
+- 来源：兄弟项目 `navv15` 的 `fuse.c/h`、`idgate.c/h`、`payload_verify.c/h`、`payload_seal.py`。
+- 新产物 `out/GX9LDR_NAVV4.BIN` **229,780 B / `bac6338b…`**（裸包 229,740 B + 40 B GX9S 尾）；
+  卡包 `out/card-safety-gates-2026-12-10/`，功能仍是菜单 + GR-HI LUT。
+- CFG 新键 `FUSE=1 / SAFE=1 / IDGATE=1`（默认全开）；拒绝码 `0x31` fuse、`0x32` safefile、
+  `0x33` 版本、`0x34` 机型、`0x35` 站点、`0x36` loader；拒绝时 `stub=0`。
+- 离线验证：静态 414/0、novahold 124/0、store 38/0、edit 406/0、pages 423/0、navv5 pages 167/0；
+  GX9S 的坏 CRC/坏长度/多余字节/截尾四条路径均“无日志、无卡写、无补丁”。
+- 仍**未上机**；FUSE 会写 64 B 卡状态，若要保持“只改 RAM”可 `FUSE=0`。
+
+
+---
+
+## 7. 2026-12-10 补记：LUT 静态收口
+
+- `LUTFLAGS` 默认 0x07 / 0x05 可切；`LUTPROBE=1` 零写；多表重打包 + 签名 serial；`LUT3D_HOOK=1` 调用点钩默认关。
+- 验证：check 426/0；edit 406/0；pages 423/0；navv5 167/0；LUT3D pack 39/0、hook 95/0；轴序 47/47；LUTPROBE 0 写。
+- 主 BIN：`LUT3D_HOOK=0` 站点不动；`=1` 写 BL/跳板、释放恢复。
+- 仍未上机：0x07/0x05 画面 A/B、LUTKEEP、多表 UI、hook 真机可写性。
+- 早报：`out/lut-static-report-2026-12-10.md`。

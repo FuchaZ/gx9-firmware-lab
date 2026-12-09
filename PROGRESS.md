@@ -675,3 +675,54 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 - 不要再 hook `0x8405056C` 函数入口、`0x841BAFC0`，或盲写 image 槽。
 - 新写入实验前先只读；写前备份、写后读回。
 - 卡载荷不持久，异常时拔卡重启。
+
+---
+
+## 7. 2026-12-10：载荷安全闸门移植（FUSE / SAFE / IDGATE + GX9S）
+
+**来源**：兄弟项目 `gx9-nova-menu` 的 `navv15`（`fuse.c/h`、`idgate.c/h`、`payload_verify.c/h`、
+`payload_seal.py`），按本地 v8 分支的站点/CFG 适配后接入 `port/gx9/navv4/navanav.c`。
+
+**实现**
+- `FUSE=1`（默认）：卡根 `a:\GX9BOOT.RUN` 64 B；`install()` 前写 ARMED 并整份回读，首帧 compose 后写 READY；
+  连续 3 次 ARMED 未到 READY / 文件损坏 / 写不进 → 零钩子，`why=0x31 refuse=fuse`。
+- `SAFE=1`（默认）：卡根存在 `a:\GX9SAFE.TXT`（内容不读）→ 零钩子，`why=0x32 refuse=safefile`。
+- `IDGATE=1`（默认）：`0x03F60002 ∈ {0x0151,0x0154}`、`DC-GX9 @0x03F1C020`、loader 钩字 `0x0407D030`、
+  本飞站点原值（swap `0x0480A442`；`SWALLOW!=0` 时 `0x041B4EE4`；`UIHOOK=1` 时 `0x03F6D5B4`）；
+  拒绝码 `0x33/0x34/0x36/0x35`。
+- `GX9S`：`payload_seal.py` 追加 40 B 尾；`entry()` 先 `payload_verify()`，坏 CRC/坏长度/多余字节/截尾
+  直接 `return 0` 到原厂路径（无日志、无卡写、无补丁）；旧格式（恰好在 GXLD size word 结束）仍运行。
+- 日志新增 `seal= fuse= boot= fail= stage= refuse=`；拒绝时 `stub=0`。
+
+**产物**：`out/GX9LDR_NAVV4.BIN` **229,780 B / `bac6338ba4661d7fc7678d8227830101532f69d9875a435578611e944fc584be`**
+（裸包 229,740 B / `5c19084a…`；安全闸门阶段的 226,072 B 是历史）。卡包：`out/card-safety-gates-2026-12-10/`。
+
+**离线验证（全部本机 unicorn/静态）**
+- `check_navv4.py` 414/0（新增闸门组）；novahold 回归 124/0；store 38/0；edit 406/0；pages 423/0；navv5 pages 167/0。
+- 闸门探针：fresh → `stage=2 fail=0` 且写 64 B 卡文件；SAFE → `0x32`；fail=3 / ARMED fail=2 → `0x31`；
+  IDGATE 坏版本/坏机型/坏 loader → `0x33/0x34/0x36`；`FUSE=0 SAFE=0 IDGATE=0` → 旧行为。
+- GX9S 探针：sealed → `seal=0`；raw → `seal=1`；坏 CRC/坏 size word/多余字节/截尾 → 无日志、无卡写。
+
+**边界**
+- **未上真机**。FUSE 是卡上持久状态；同一张卡才连续计数，换卡换计数。
+- 真机顺序：先只读卡（探针v3/设置读取）→ 再安全闸门卡；换版本先关机重启。
+- `FUSE=1` 会在卡上写 64 B `GX9BOOT.RUN`，与“只改 RAM”的旧承诺不同；可以 `FUSE=0` 只保留 SAFE+IDGATE。
+
+
+---
+
+## 8. 2026-12-10：LUT 静态收口（默认不改变已验证路径）
+
+**做了什么**
+- `LUTFLAGS=0x05/0x07`：默认 **0x07**（F2B2 真机 + navv13 bit1 = Y from LUT）；0x05 可切回旧行为，做上机 A/B。
+- `LUTPROBE=1`：只读 kind0/1 slot0/1 的 `unit/flags/value/mode/sig0/sig1`，**零写**。
+- 多表：`nav_lut_set()` 触发 `nav_lut_apply_repack()`，每次重打包换签名 serial；选择 0 有显式 disable。
+- `LUT3D_HOOK=1`（默认 0）：合并兄弟 navv13 的调用点钩 `0x0403F31E`、跳板 `0x03E9F0EC`、relay；与 `LUTAPPLY` 强制互斥；默认 0 完全走旧路径。
+- 新增 `tools/test_lut_pack_order.py`：复算 727/729、检查本地 15 张 `NOVALUTS` 表、非对称渐变轴序。
+
+**验证**：`check_navv4` 426/0；novahold 124/0；store 38/0；edit 406/0；pages 423/0；navv5 pages 167/0；LUT3D pack 39/0、hook 95/0；本地轴序 47/47；Cb/Cr PASS；LUTPROBE 对 LUT 区 0 写。
+主 BIN 验证：`LUT3D_HOOK=0` 站点不动；`=1` 写 BL/跳板、`l3dst=0`，释放恢复 `ff f7 37 fb`。
+
+**仍未上机**：0x07/0x05 画面/JPEG A/B、LUTKEEP 拔电池、多表 UI 切换、LUT3D_HOOK 真机可写性、8 B 跳板两次 4 B 写窗口。
+
+**早报**：`out/lut-static-report-2026-12-10.md`。

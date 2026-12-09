@@ -54,6 +54,11 @@
 
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
+  - [out/analysis-upstream-nova-nonlut-2026-12-10.md](../out/analysis-upstream-nova-nonlut-2026-12-10.md) —— **上游 NOVA 除 LUT 外的可移植功能调研**（视频规格/评级/容器后处理/设置通道；证据分级 + P0–P3）
+  - [out/analysis-10bit-gx9-2026-12-10.md](../out/analysis-10bit-gx9-2026-12-10.md) —— **GX9 内录 10bit 现状**（102 个档位定义存在、运行时 `enable=no`；取代主报告的 10bit 结论）
+  - [out/lut-static-report-2026-12-10.md](../out/lut-static-report-2026-12-10.md) —— **LUT 静态收口早报**（flags / 727/729 轴序 / 零写探针 / 多表 / 调用点钩）
+  - [out/lut3d-hook-report-2026-12-10.md](../out/lut3d-hook-report-2026-12-10.md) —— **LUT3D_HOOK 子会话报告**（95/95 hook、39/39 pack、接线与未证边界）
+  - [out/card-safety-gates-2026-12-10/README.md](../out/card-safety-gates-2026-12-10/README.md) —— **安全闸门卡**（FUSE/SAFE/IDGATE + GX9S；未上机）
   - [out/analysis-lut-cbcr-swap-2026-12-09.md](../out/analysis-lut-cbcr-swap-2026-12-09.md) —— LUT 变蓝根因（Cb/Cr 轴写反）与修复
   - [out/analysis-project-status-2026-12-10.md](../out/analysis-project-status-2026-12-10.md) —— **项目状态汇总（2026-12-10）**：菜单/LUT/SMP/AWAY 现状与下一步
   - [out/analysis-menu-lut-success-2026-12-09.md](../out/analysis-menu-lut-success-2026-12-09.md) —— 菜单恢复 + LUT 页闭环（alpha 50%、GR-HI 黑白）

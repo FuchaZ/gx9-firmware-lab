@@ -22,6 +22,11 @@
 | [analysis-ldrhook-p0.md](analysis-ldrhook-p0.md) | 新卡加载点 `0x8407D030` 离线包与审计 | **现行参考** |
 | [analysis-native-loader.md](analysis-native-loader.md) | 最小原生插件 loader（A 方向原型） | **现行参考** |
 | [analysis-swap-probe-plan.md](analysis-swap-probe-plan.md) | 显示冻结范围探针设计与风险 | **现行参考** |
+| [analysis-upstream-nova-nonlut-2026-12-10.md](analysis-upstream-nova-nonlut-2026-12-10.md) | **上游 NOVA 除 LUT 外的可移植功能调研**：视频规格/评级/容器后处理/设置通道；含证据等级与 P0–P3 | **现行（只读调研）** |
+| [analysis-10bit-gx9-2026-12-10.md](analysis-10bit-gx9-2026-12-10.md) | **GX9 内录 10bit 现状**：`postboot5` 有 102 个 10bit 档位定义但运行时全 `enable=no`；推翻“硬件不存在” | **现行（只读；取代主报告 10bit 结论）** |
+| [lut-static-report-2026-12-10.md](lut-static-report-2026-12-10.md) | **LUT 静态收口早报**：flags、727/729 轴序、零写探针、多表、调用点钩；实际解决了什么 | **现行（未上机）** |
+| [lut3d-hook-report-2026-12-10.md](lut3d-hook-report-2026-12-10.md) | 子会话的 `LUT3D_HOOK` 调用点钩报告：95/95 hook、39/39 pack、接线与未证边界 | **现行（静态）** |
+| [card-safety-gates-2026-12-10/README.md](card-safety-gates-2026-12-10/README.md) | **安全闸门卡**：FUSE/SAFE/IDGATE + GX9S 自校验的本地 v8 卡包 | **现行（未上机）** |
 
 ## 全部分析
 

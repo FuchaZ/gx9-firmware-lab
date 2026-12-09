@@ -30,6 +30,8 @@
 | 卡载荷菜单 | ✅ | 11 页 / 47 行 / 432 值；中文界面；按键隔离真机 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
+| 载荷安全闸门 | 🟡 | `FUSE/SAFE/IDGATE` + `GX9S` 自校验已进本地 v8 分支；静态 426/0、novahold/store/edit/pages 全过；**未上机**；卡包 `out/card-safety-gates-2026-12-10/` |
+| LUT 静态收口 | 🟡 | `LUTFLAGS` 默认 0x07 / 0x05 可切；`LUTPROBE` 零写；多表重打包；`LUT3D_HOOK` 默认关；轴序 727/729 测试；**未上机**；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
 | 主动呼出 | 🟡 | AWAY auto-hide + AF/AE 成功；Fn2 隐藏丢相机信息、隐藏 Fn2 彻底退出后不能呼出 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
@@ -38,6 +40,8 @@
 | 新卡加载点 `0x8407D030` | ⚠️ | 离线包 + 审计通过，未刷 |
 
 **当前卡**：v4 载荷 `42da7011…`（222,976 B），菜单 + LUT，GR-HI 单表；<SD卡> 为干净开发卡。
+**安全闸门 + LUT 静态收口卡**：`out/card-safety-gates-2026-12-10/`，载荷 **229,780 B / `bac6338b…`**
+（v8 + FUSE/SAFE/IDGATE + 40 B `GX9S` 尾 + LUTFLAGS/LUTPROBE/LUT3D_HOOK），功能仍是菜单 + GR-HI LUT；未上机。
 **完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) · [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ---
