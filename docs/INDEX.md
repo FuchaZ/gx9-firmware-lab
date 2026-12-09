@@ -45,7 +45,7 @@
 | [GX9-造包链验证报告.md](../GX9-造包链验证报告.md) | 造包/验签链验证记录 | **参考** | 工具仍在用；以 `gx9_analyze verify` 为准 |
 | [GX9-变砖诊断与挽回评估.md](../GX9-变砖诊断与挽回评估.md) | v6 事故全过程与救回 | **历史（必读）** | 事故态识别与救回步骤仍有效 |
 | [GX9-刷机成功记录-2026-12-08.md](../GX9-刷机成功记录-2026-12-08.md) | 中文菜单真机成功里程碑 | **历史** | `policy=1` 操作顺序仍有效 |
-| [GX9-SD卡hook方案-交付说明.md](../GX9-SD卡hook方案-交付说明.md) | 早期 SD hook 方案与 250 B 改造 | **历史** | 现行卡载荷路线见 README §2.1 |
+| [GX9-SD卡hook方案-交付说明.md](../GX9-SD卡hook方案-交付说明.md) | 早期 SD hook 方案与 250 B 改造 | **历史** | 现行卡载荷路线见 README §2（当前状态）/ §6（卡用法） |
 | [patches/gx9-nova-menu/README.md](../patches/gx9-nova-menu/README.md) | 上游菜单补丁集（8 个补丁） | **现行** | 构建/应用顺序以它为准 |
 
 ---
@@ -88,7 +88,7 @@
 
 | 位置 | 过时/易误读内容 | 替代 |
 |---|---|---|
-| `README.md` §2.1 旧 LUT 失败表 | 三次 builder/入口 hook 的失败记录 | 保留为历史；现行判断见 `out/analysis-route-review-2026-12-09.md` |
+| `README.md` 旧 LUT 失败表 | 三次 builder/入口 hook 的失败记录 | 已移出 README；原文保留在 `out/analysis-route-review-2026-12-09.md` |
 | `GX9-总纲.md` §4.3 | “当前卡在 8 槽表哪个槽激活” | 真正的门是 `avio+0x138`；apply 两个调用点见复查报告 |
 | `GX9-总纲.md` §5.2 旧调用链 | `0x841BAFC0 → builder` 作为 LUT hook | 只作历史；不要再用 builder hook |
 | `GX9-地址表-v0.md` §2.2 的旧口误 | 曾把 stride 说成 `0x20CC` | 已在该节勘误：`0x843×4 = 0x210C` |
@@ -96,7 +96,7 @@
 | `out/analysis-luminol-s5-lut.md` §5.4 | “下一步读 avio+0x13c/+0x140” | 补读 `avio+0x138`；apply 在 `0x8403F31E` 与 `0x8403F7B6` |
 | `out/analysis-route-split-and-offline-plan.md` | 2026-12-08 的“对方/我们”分工 | 2026-12-09 复查已重排 LUT 优先级 |
 | `out/analysis-github-recon*.md` | 2026-12-06/07 的上游快照 | 上游状态以实时 GitHub 为准 |
-| `out/analysis-cube-loader.md` | 早期读卡版 LUT 载荷 | 现行卡载荷见 README §2.1 |
+| `out/analysis-cube-loader.md` | 早期读卡版 LUT 载荷 | 现行卡载荷见 README §2 / §6 |
 | `nav_camset.h` 的“只能写设置块”说明 | 缺 `p_ui_call` 时的退路，不是正解 | 上游 natmenu 路线见 `out/analysis-native-menu-upstream-2026-12-09.md` |
 | `out-dispatch-*.md`（已移入 archive/sessions） | 会话“下一步” | 以 `PROGRESS.md` §3/§4 为准 |
 
@@ -141,6 +141,6 @@ PY
 ## 7. 当前维护待办
 
 - [x] `GX9-地址表-v0.md` 的 AVIO 段补“两个 apply 调用点 + `avio+0x138`”的交叉引用（2026-12-09 已加顶部补注与表格行）。
-- [x] `README.md` §2.1 的 LUT 状态块在 Flight 0 之后更新一次（2026-12-09 已更新到 F2B2/F2B3b）。
+- [x] `README.md` §2 的 LUT/菜单状态块更新（2026-12-09/10 已更新到 F2B2/F2B3b/菜单+LUT/SMP）。
 - [x] `out/README.md` 的状态表随每次新分析追加一行（fb3b432 已追加 natmenu / UI 任务两行）。
 - [x] 归档文档加状态横幅 / 归档说明（`archive/README.md`、`archive/sessions/README.md`、`archive/collab/README.md`）。
