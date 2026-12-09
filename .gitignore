@@ -78,3 +78,7 @@ out/collab-*.md
 *.tmp
 *.orig
 *.rej
+
+# ---- 会话临时分析脚本（不入库）----
+tmp/
+out/keyswallow/
