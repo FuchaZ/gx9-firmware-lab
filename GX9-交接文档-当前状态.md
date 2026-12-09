@@ -18,6 +18,8 @@
 >
 > | 卡包 | 载荷 / 大小 / sha256 | 页 / 行 | 状态 |
 > |---|---|---|---|
+> | `out/card-nova-v5/` | **`NAVV5` 211,692 B `e4cef720…`** + CFG(`KEY_PREV=0x40`,`KEY_NEXT=0x20`,`SWALLOW=0`) + 52,660 B 语言包 | **12 / 61** | ✅ **真机十二页跑通**（2026-12-09）：`pages=12`、`pagesw=19`、`page=9`、`edits=7`、`keys=50`，`verdict=HOOKED-THEN-RELEASED why=0`；中文标题/标签正常 |
+> | `out/card-nova-v5-s3/` | 同上，CFG `SWALLOW=3`（菜单内静音相机按键+触摸） | 12 / 61 | 🚧 已写卡，**未真机** |
 > | `out/card-nova-v3/` | `NAVV3` 204,448 B `d8b45b77…` + CFG(`KEY_PREV=0x40`,`KEY_NEXT=0x20`) + 37,512 B 语言包 | 4 / 17 | ✅ **真机四页跑通**（界面/图像质量/曝光/对焦），←/→ 翻页、↑/↓ 选行、SET 编辑、Fn2 退出 |
 > | `out/card-nova-zh/` | `NOVAHOLD_ZH` 196,404 B `7a5a43b3…` | 1 / 4 | ✅ 真机（单页「界面」，最小基线） |
 > | `out/card-novanav-edit/` 对应 | `NOVANAV-EDIT` 199,236 B `104b0b9a…` | 1 / 4 | ✅ 真机（单页编辑版） |

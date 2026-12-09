@@ -51,12 +51,16 @@
 
 ## 三、醒来后的真机清单
 
-1. **B 页面**：卡根换 `out/GX9LDR_NAVV4.BIN` + `port/gx9/navv4/out/NOVALANG.BIN`，插卡 → ←/→ 翻到
-   Looks / Tone / Colour / Hue / Tools / About，确认 12 页可翻、中文标题/标签无 `?`。
-2. **A 吞键/触摸**：CFG 先 `SWALLOW=0` 跑一遍（应与原 navv4 完全一致），再 `SWALLOW=3`：
+1. **B 页面 ✅ 已完成（2026-12-09）**：卡根换 `out/GX9LDR_NAVV4.BIN` + `port/gx9/navv4/out/NOVALANG.BIN`，
+   插卡 → ←/→ 翻到 Looks / Tone / Colour / Hue / Tools / About，**12 页全部可翻、中文无 `?`**。
+   日志证据：`pages=12 pagesw=19 page=9 ui=Hue per colour rows=8 edits=7 keys=50`，
+   `verdict=HOOKED-THEN-RELEASED why=0`，归档 `out/hwlogs/20261209/NAVV5-12pages-SW0.NOVAHOLD.LOG`。
+   串键/串触摸确实依旧（与 `SWALLOW=0` 预期一致）。
+2. **A 吞键/触摸**：CFG 先 `SWALLOW=0` 跑一遍（✅ 已跑，行为与 navv4 一致），再 `SWALLOW=3`：
    - 按 ↓/↑/SET/Fn2：相机不再改驱动模式/自拍；
    - 点屏：不再改对焦区域；
    - 退出后相机按键功能恢复（release 有 60 ms 安静等待）；若异常立即 `Fn2` 或断电（RAM 载荷可逆）。
+   - 卡包已备好：`out/card-nova-v5-s3/`，卡上 `NOVAHOLD.CFG` 已换成 `SWALLOW=3`。
 3. **C 字段**：service 模式导出 `GX9U` → 只改一个设置（如 Aspect Ratio）→ 再导出 → diff；
    同时读 `0x3EAF000+off` / `0x0612A410+off` / `0x0613Bxxx`，确定 `get_addr` 该指哪份。
 
