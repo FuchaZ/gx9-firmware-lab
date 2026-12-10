@@ -33,17 +33,20 @@
 | 载荷安全闸门 | ✅ | `FUSE/SAFE/IDGATE` + `GX9S` 自校验；2026-12-10 上机通过（`stage=2 fail=0 refuse=-`、`GX9BOOT.RUN` 64 B）；首版 `why=0x33` 因本机固件字 0x0153 不在白名单，已补 `0x0152/0x0153` 重建 |
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
-| 主动呼出 | 🟡 | AWAY auto-hide + AF/AE 成功；Fn2 隐藏丢相机信息、隐藏 Fn2 彻底退出后不能呼出 |
+| 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出，可多次复现；2026-12-10 上机通过（`reopen=4`）；AWAY 退役 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
 | 值写相机 | 🟡 | navv10 页 0：24 读 / 22 写，仅离线；从未上机 |
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
 | 新卡加载点 `0x8407D030` | ⚠️ | 离线包 + 审计通过，未刷 |
 
-**当前卡**：安全闸门 + LUT 静态收口修正版 `1cda2a30…`（229,776 B），菜单 + GR-HI LUT + 三道装前闸门。
-**上一张已知正常卡**：v4 载荷 `42da7011…`（222,976 B），备份在 `out/card-root-backup-2026-12-10/v4-42da7011/`。
+**当前卡**：N12+LUT 组合测试卡 **`88bac8f7…`**（231,248 B）：常驻键钩子（`PERSIST=1`）+
+`LUTAPPLY=2 / LUTKEEP=1`（GR-HI 单表）+ 三道装前闸门；Fn2 退出后 AF/AE 半秒长按可呼出
+（2026-12-10 上机通过，`reopen=4`）。**测试模式**，换卡前拔电池 ≥10 s。
+**上一张已验证卡**：安全闸门 + LUT 静态 `1cda2a30…`（229,776 B），备份在
+`out/card-root-backup-2026-12-10/n12-pre/`。
 **安全闸门 + LUT 静态收口卡**：`out/card-safety-gates-2026-12-10/`，载荷 **229,776 B / `1cda2a30…`**
-（v8 + FUSE/SAFE/IDGATE + 40 B `GX9S` 尾 + LUTFLAGS/LUTPROBE/LUT3D_HOOK），功能仍是菜单 + GR-HI LUT；
-首版 `bac6338b…` 上机被 IDGATE `why=0x33` 拒（本机 0x0153），修正版待复测。
+（v8 + FUSE/SAFE/IDGATE + 40 B `GX9S` 尾 + LUTFLAGS/LUTPROBE/LUT3D_HOOK），功能是菜单 + GR-HI LUT；
+首版 `bac6338b…` 上机被 IDGATE `why=0x33` 拒（本机 0x0153），修正版已上机通过。
 **完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) · [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ---
@@ -60,8 +63,9 @@
 
 ### 已知限制
 
-- **主动呼出**：AWAY 只是近似实现。Fn2 隐藏会清掉相机边缘信息；隐藏 Fn2 是彻底退出，
-  之后 AF/AE 不能再呼出。正确解是**常驻按键钩子**（上游 NOVA 模型），尚未实现。
+- **主动呼出**：N12 常驻键钩子（`PERSIST=1`）已上机；Fn2 退出后 AF/AE 半秒长按可呼出，
+  可多次复现。限制：`PERSIST` 是测试模式（钩子活过 `entry()`，换卡前拔电池 ≥10 s）；
+  重开只重装 SWALLOW，OSDOFF/UIHOOK/LUT 不在重开路径；LUT 靠 `LUTKEEP=1` 常驻。
 - **LUT 菜单是单表**：多表实时切换未验证；`nav_lut_set()` 只改索引，重打包发生在安装时。
 - **`0x05` vs `0x07`**：纯亮度 LUT 的判据未做；GR-HI 黑白高对比只能作为旁证。
 - **`apu1` 不是 still/JPEG 判据**：`apu1=0` 时 JPEG 仍可能带 LUT，以 PC 上的文件为准。
@@ -147,8 +151,9 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前推荐测试卡：本地卡包 `out/card-lut-guard4-grhi/`（不入库）
-  （v4 `42da7011…`，菜单+LUT，GR-HI 单表）。
+- 当前 SD 卡：N12+LUT 组合测试卡 `out/card-n12-lut-2026-12-10/`
+  （`88bac8f7…`，菜单 + 常驻键钩子 + GR-HI 单表；测试模式）。
+  已知正常备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---
@@ -163,6 +168,7 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 | 卡加载回调点 | `0x8407D030`（原指令 `bl 0x8407C8EE`） |
 | blob 落点 | `0x84758000`（608 KiB） |
 | 按键掩码字 | `0x062191A8`（`+0x00` 合并键掩码） |
+| 按键扫描调用点 | `0x041B5C12`（`bl 0x041B58A6`）；N12 常驻键 relay `0x04758030` |
 | `fs_open/read/write/close` | `0x84209A2C` / `0x84209BEA` / `0x84209C28` / `0x84209BC0` |
 | 缓存原语 | clean+inv `0x84326778`；clean `0x8432688C` |
 

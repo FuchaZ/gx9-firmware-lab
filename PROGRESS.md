@@ -798,3 +798,11 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   测试步骤见卡包 `README.md`。
 - 已知边界：PERSIST v1 重开只重装 SWALLOW；OSDOFF/UIHOOK/LUT 不在重开路径（本卡全关）；
   键钩子活过 `entry()`，换卡前必须拔电池 ≥10 s。
+- **2026-12-10 上机结果（已通过）**：日志
+  `out/hwlogs/20261210/N12-KEYHOOK-88bac8f7.NOVAHOLD.LOG`：
+  `persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0 awayn=0 kswinst=3 kswst=0`；
+  用户确认 Fn2 退出后 AF/AE 半秒长按可呼出，可多次复现。
+- **LUT 未生效说明**：N12 测试卡 `LUTAPPLY=0` 是“一次只动一个变量”的隔离设计；
+  菜单能选表，但没装 apply 钩子，所以取景不变。组合卡
+  `out/card-n12-lut-2026-12-10/` 已备（同一载荷 `88bac8f7…`；`LUTAPPLY=2`、
+  `LUTKEEP=1`、`LUTSEL=1`；GR-HI 单表），待上机。

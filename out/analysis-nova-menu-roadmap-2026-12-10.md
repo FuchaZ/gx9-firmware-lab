@@ -432,5 +432,9 @@ P2 LUT 余项 / journal ── 独立，可并行
   **231,248 B / `88bac8f77471b15a61b157efdabeb713e6899c34fc377f5b16236a4b13e4f41e`**；
   FAST 与全量逐字节一致。FAST=1 现在是默认迭代路径（见 `README.md` §5.1 / `PROGRESS.md` §11）。
 - **卡包**：`out/card-n12-keyhook-2026-12-10/`；SD 卡已写入（GX9LDR + NOVALANG + CFG）。
-- **未上机**：测试步骤与判据在卡包 README；关键判据 `persist=1 keyhook=0 kh_n>0 reopen>=1
-  reopenf=0 awayn=0`。
+- **2026-12-10 上机通过**：日志 `out/hwlogs/20261210/N12-KEYHOOK-88bac8f7.NOVAHOLD.LOG`
+  `persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0 awayn=0 kswinst=3 kswst=0`；
+  用户确认 Fn2 退出后 AF/AE 半秒长按可呼出、可多次复现。**P0-1 闭环。**
+- **LUT 未生效说明**：N12 测试卡 `LUTAPPLY=0` 是隔离设计，菜单能选表但没装 apply 钩子。
+  组合卡 `out/card-n12-lut-2026-12-10/` 已备（同一载荷；`LUTAPPLY=2`、`LUTKEEP=1`、
+  `LUTSEL=1`、GR-HI 单表），待上机验证“选表 → Fn2 退出 → 取景仍有 LUT”。
