@@ -766,3 +766,35 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 **已知问题**：Fn2 退出后 AF/AE LOCK 无法再次呼出。Fn2 走 `unhook()`，交换钩子已移除，
 没有常驻按键钩子；与状态汇总 §2 已知问题 #2 相同，不是本轮闸门/LUT 改动引入。
 **下一步**：P0 常驻按键钩子（常驻钩子 + 菜单开关只改状态），不再改 AWAY/交换钩子。
+
+---
+
+## 11. 2026-12-10 构建约定：默认 `FAST=1`
+
+- 日常迭代（**默认用这条**）：
+  `FAST=1 PY=py NOVA_CJK_FONT="…/NotoSansSC-VF.ttf" sh port/gx9/navv4/build_navv4_local.sh`
+  （约 32 s；跳过 edit/pages/navv5/OSDOFF；保留静态 442、store 38、novahold 124；
+  产物与全量逐字节一致）。
+- **出卡前**去掉 `FAST=1` 跑一次全量（约 10 min）——唯一需要全量的情况。
+- **必须 `PY=py`**：本机没有 `python`；否则 size-word/封尾步骤失败，`out/GX9LDR_NAVV4.BIN`
+  可能还是上一次的旧文件（hash 看似正确，其实没重建）。
+- 源码工作树：`D:/1Agents/LUMIX/gx9-nova-menu`（`port/gx9/navv4/`）；本仓库只存文档/证据/卡包。
+
+---
+
+## 12. 2026-12-10 N12 常驻按键钩子（已构建，待上机）
+
+- 兄弟仓库 `f2b-lut-apply-hook` 提交 **`2a6a941`**：`keyhook.c/h` + `PERSIST=1` +
+  `nav_reopen()` + IDGATE 键站点 + `check_navv4` 第 19 组 + `v4-edits.patch` 38 hunks。
+- 站点 `0x041B5C12`（原字 `ff f7 48 fe` = `bl 0x041B58A6`）→ relay `0x04758030`；
+  **站点半字对齐**，4 字节读写都用两个对齐的 16-bit 访问；BL 字节 `a2 f1 0d f2`。
+- `PERSIST=1` 默认 0；`KEY_BACK=0x80`（仅 Fn2）；AF/AE 按住 600 ms 重开；
+  关闭后必须先松手再武装；REFUSE 路径释放钩子。
+- 构建：FAST 442/0 + 406/0 + 38/0 + 423/0 + 167/0 + 124/0；
+  产物 **231,248 B / `88bac8f77471b15a61b157efdabeb713e6899c34fc377f5b16236a4b13e4f41e`**；
+  FAST 与全量逐字节一致。
+- 卡包 `out/card-n12-keyhook-2026-12-10/`；SD 卡已写入（CFG 365 B，`PERSIST=1`、`KEY_BACK=0x80`）。
+- **未上机**；判据 `persist=1 keyhook=0 kh_n>0 reopen>=1 reopenf=0 awayn=0`；
+  测试步骤见卡包 `README.md`。
+- 已知边界：PERSIST v1 重开只重装 SWALLOW；OSDOFF/UIHOOK/LUT 不在重开路径（本卡全关）；
+  键钩子活过 `entry()`，换卡前必须拔电池 ≥10 s。

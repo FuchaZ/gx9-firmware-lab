@@ -15,6 +15,7 @@
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
+| [analysis-nova-menu-roadmap-2026-12-10.md](analysis-nova-menu-roadmap-2026-12-10.md) | **NOVA 菜单推进路线（三方核查）**：当前卡/源码分支、上游 key_after、navv10 设置线、下一步 P0–P2 | **现行（只读核查）** |
 | [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | **上游 natmenu 的 level-2 commit + UI 任务队列**：值写相机的正解与 GX9 缺口 | **现行** |
 | [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | **GX9 UI 任务收消息点 `0x03F6D5B4`**：`msg_recv(0xC1,sp,-1)` 与 `p_ui_call` 方案 | **现行** |
 | [analysis-route-review-2026-12-09.md](analysis-route-review-2026-12-09.md) | **2026-12-09 路线复查**：LUT 两个 apply 调用点、`avio+0x138`、三次飞行计划 | **现行** |

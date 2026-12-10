@@ -54,6 +54,7 @@
 
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
+  - [out/analysis-nova-menu-roadmap-2026-12-10.md](../out/analysis-nova-menu-roadmap-2026-12-10.md) —— **NOVA 菜单推进路线（三方核查）**：当前卡与两条源码线、上游 key_after/p_ui_call、navv10 Camera 页、P0–P2 下一步
   - [out/analysis-upstream-nova-nonlut-2026-12-10.md](../out/analysis-upstream-nova-nonlut-2026-12-10.md) —— **上游 NOVA 除 LUT 外的可移植功能调研**（视频规格/评级/容器后处理/设置通道；证据分级 + P0–P3）
   - [out/analysis-10bit-gx9-2026-12-10.md](../out/analysis-10bit-gx9-2026-12-10.md) —— **GX9 内录 10bit 现状**（102 个档位定义存在、运行时 `enable=no`；取代主报告的 10bit 结论）
   - [out/lut-static-report-2026-12-10.md](../out/lut-static-report-2026-12-10.md) —— **LUT 静态收口早报**（flags / 727/729 轴序 / 零写探针 / 多表 / 调用点钩）

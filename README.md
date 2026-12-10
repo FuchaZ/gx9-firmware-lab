@@ -104,6 +104,33 @@ python -I tools/test_novaluts_cbcr.py
 
 > `usb/` 下的脚本会连接相机并可能写 RAM；不熟悉时只跑上面的离线命令。
 
+### 5.1 构建卡载荷（迭代默认 `FAST=1`）
+
+载荷源码在兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`（`port/gx9/navv4/`）。
+**日常迭代默认用 `FAST=1`**，不要每次跑全量：
+
+```powershell
+$env:FAST=1
+$env:PY="py"
+$env:NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf"
+sh D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/navv4/build_navv4_local.sh
+```
+
+```bash
+# Git Bash 等价写法
+FAST=1 PY=py NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
+  sh D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/navv4/build_navv4_local.sh
+```
+
+- `FAST=1` 跳过 `test_navv4_edit.py`、`test_navv4_pages.py`、`test_navv5_pages.py` 和 OSDOFF
+  四个单线程 Unicorn 套件，保留静态检查、`test_navv4_store.py` 与 novahold 回归；
+  实测 **约 32 秒**（全量约 10 分钟），产物与全量**逐字节一致**。
+- **出卡前**去掉 `FAST=1` 跑一次全量——这是唯一需要全量的情况。
+- **必须显式 `PY=py`**：本机没有 `python`，否则镜像 size-word/封尾步骤会失败，
+  `out/GX9LDR_NAVV4.BIN` 可能还是上一次的旧文件（hash 看起来“对”，其实没重建）。
+- 截图里的一行式（`env:FAST=1; env:PY="py"; ...`）是同一组变量；在 PowerShell 中
+  `$env:` 的 `$` 不能省。
+
 ---
 
 ## 6. 卡载荷怎么用
