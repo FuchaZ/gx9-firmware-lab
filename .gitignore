@@ -94,3 +94,6 @@ p2/copy/
 p2/*.o
 p2/*.diff
 p2/b2_probe.py
+
+# 2026-12-10: 安全闸门/修正版载荷的裸产物（卡包 out/card-* 已忽略）
+out/GX9LDR_NAVV4.BIN

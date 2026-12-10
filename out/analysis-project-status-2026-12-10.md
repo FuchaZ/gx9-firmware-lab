@@ -77,7 +77,7 @@ v8 载荷 **223,348 B / `6beb341f…`**，卡包 `out/card-away3/`，日志
 ## 6. 2026-12-10 补记：安全闸门已移植到本地 v8 分支
 
 - 来源：兄弟项目 `navv15` 的 `fuse.c/h`、`idgate.c/h`、`payload_verify.c/h`、`payload_seal.py`。
-- 新产物 `out/GX9LDR_NAVV4.BIN` **229,780 B / `bac6338b…`**（裸包 229,740 B + 40 B GX9S 尾）；
+- 新产物 `out/GX9LDR_NAVV4.BIN` **229,780 B / `bac6338b…`**（裸包 229,740 B + 40 B GX9S 尾；**首次上机被 IDGATE 以 `why=0x33` 拒绝，修正见 §8**）；
   卡包 `out/card-safety-gates-2026-12-10/`，功能仍是菜单 + GR-HI LUT。
 - CFG 新键 `FUSE=1 / SAFE=1 / IDGATE=1`（默认全开）；拒绝码 `0x31` fuse、`0x32` safefile、
   `0x33` 版本、`0x34` 机型、`0x35` 站点、`0x36` loader；拒绝时 `stub=0`。
@@ -95,3 +95,38 @@ v8 载荷 **223,348 B / `6beb341f…`**，卡包 `out/card-away3/`，日志
 - 主 BIN：`LUT3D_HOOK=0` 站点不动；`=1` 写 BL/跳板、释放恢复。
 - 仍未上机：0x07/0x05 画面 A/B、LUTKEEP、多表 UI、hook 真机可写性。
 - 早报：`out/lut-static-report-2026-12-10.md`。
+
+---
+
+## 8. 2026-12-10 上机：IDGATE 版本白名单缺口（why=0x33）
+
+首版安全闸门卡（`bac6338b…`）上机后菜单/LUT 均未出现，读卡约 1–2 秒。卡根 `NOVAHOLD.LOG`
+（相机写入）给出：
+
+```
+NOVA-GX9 NOVANAV-EDIT v1 gxld=0x0003816C seal=0 when=install verdict=REFUSE why=0x00000033
+fuse=1 boot=1 fail=0 stage=0 refuse=idgate cfg=31 cfgfile=1 ... stub=0 cleaned=0
+```
+
+**不是卡根依赖被清理**：五件套齐全且 hash 与卡包一致；`seal=0` 也说明 GX9S 尾校验通过。
+载荷确实运行了，是 `gate_eval()` 在 `install()` 前被 IDGATE 拒绝。
+
+**根因**：`idgate_check()` 第 1 项读 `p_peek16(0x03F60002)`（`program+0xE0002`）。
+本机刷入的 `out/card-flash-minimal/GX9__V15.bin` 在该处是 `51 01 53 01`，即 **0x0153**；
+白名单只抄了兄弟项目的 `{0x0151, 0x0154}`。
+
+解密对照（`program+0xE0000`）：
+
+| 包 | 字节 | `0x03F60002` |
+|---|---|---|
+| 官方 1.51 | `51 01 51 01` | 0x0151 |
+| GX9_minimal_v52 | `51 01 52 01` | 0x0152 |
+| GX9__V15.bin（本机刷入） | `51 01 53 01` | **0x0153** |
+| GX9_minimal_v54 | `51 01 54 01` | 0x0154 |
+
+**修复**：`idgate.h` 增加 `IDG_FWVER_152/153`，`idgate.c` 接受 `0x0151..0x0154`；
+重建产物 **229,776 B / `1cda2a30…`**（裸包 229,736 + 40 B GX9S，CRC `0x3ADF625C`）。
+静态 426/0、novahold 回归、store、edit、pages、navv5、OSDOFF 全量 PASS；`NOVALANG.BIN`
+重建后 hash 仍为 `72400a95…`。卡包与 SD 卡已换成修正版。
+
+**教训**：从兄弟项目移植的常量白名单必须对照本机实际固件验证，不能假设同版本。

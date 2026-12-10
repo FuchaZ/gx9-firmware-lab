@@ -726,3 +726,26 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 **仍未上机**：0x07/0x05 画面/JPEG A/B、LUTKEEP 拔电池、多表 UI 切换、LUT3D_HOOK 真机可写性、8 B 跳板两次 4 B 写窗口。
 
 **早报**：`out/lut-static-report-2026-12-10.md`。
+
+---
+
+## 9. 2026-12-10 上机修正：IDGATE 版本白名单补 0x0152/0x0153
+
+**现象**：首版安全闸门卡 `bac6338b…` 上机无菜单、无 LUT，读卡 1–2 秒。日志
+`when=install seal=0 verdict=REFUSE why=0x33 refuse=idgate stub=0`。
+
+**根因**：本机固件版本字是 **0x0153**（`program+0xE0002`，刷机包
+`out/card-flash-minimal/GX9__V15.bin` 的 `program+0xE0000` = `51 01 53 01`）；
+从兄弟 navv15 抄来的白名单只有 `{0x0151, 0x0154}`。不是卡根依赖缺失：五件套齐全、
+`seal=0`、日志由相机写入，说明载荷已运行，只是装前闸门拒绝。
+
+**修复**：`idgate.h` 增加 `IDG_FWVER_152/IDG_FWVER_153`，`idgate.c` 接受
+`0x0151..0x0154`；重建并重封 GX9S。
+
+**产物**：`out/GX9LDR_NAVV4.BIN` **229,776 B / `1cda2a307f86042b…`**
+（裸包 229,736 B，GX9S CRC `0x3ADF625C`）。卡包
+`out/card-safety-gates-2026-12-10/` 与 SD 卡已同步。
+
+**验证**：完整构建 PASS（静态 426/0；novahold 3 套；store 38/0；edit 406/0；pages 423/0；
+navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`）；
+`payload_seal.py verify` PASS。FAST=1 产物与全量逐字节一致（迭代用 FAST，出卡跑全量）。
