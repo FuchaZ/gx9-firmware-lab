@@ -749,3 +749,20 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 **验证**：完整构建 PASS（静态 426/0；novahold 3 套；store 38/0；edit 406/0；pages 423/0；
 navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`）；
 `payload_seal.py verify` PASS。FAST=1 产物与全量逐字节一致（迭代用 FAST，出卡跑全量）。
+
+---
+
+## 10. 2026-12-10 上机：安全闸门卡通过，Fn2 退出后不能呼出（已知问题复现）
+
+**结果**：修正版 `1cda2a30…` 上机通过。日志
+`out/hwlogs/20261210/SAFETY-GATES-1cda2a30.NOVAHOLD.LOG`：
+
+- 闸门：`seal=0 stage=2 fail=0 refuse=-`；`GX9BOOT.RUN` 64 B（`GX9F`、stage=2、fail=0）。
+- 安装：`stub=48 kswinst=3 composed=1 frames=116`。
+- LUT：`luton=1 lutsel=1 lutflags=7`；`apcalls=295 apwrite=295 apwmode=7 apwflags=7`；
+  画面与 JPEG 符合预期（`0x07` 首次真机）。
+- 退出：`verdict=HOOKED-THEN-RELEASED`。
+
+**已知问题**：Fn2 退出后 AF/AE LOCK 无法再次呼出。Fn2 走 `unhook()`，交换钩子已移除，
+没有常驻按键钩子；与状态汇总 §2 已知问题 #2 相同，不是本轮闸门/LUT 改动引入。
+**下一步**：P0 常驻按键钩子（常驻钩子 + 菜单开关只改状态），不再改 AWAY/交换钩子。

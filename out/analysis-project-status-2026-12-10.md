@@ -130,3 +130,40 @@ fuse=1 boot=1 fail=0 stage=0 refuse=idgate cfg=31 cfgfile=1 ... stub=0 cleaned=0
 重建后 hash 仍为 `72400a95…`。卡包与 SD 卡已换成修正版。
 
 **教训**：从兄弟项目移植的常量白名单必须对照本机实际固件验证，不能假设同版本。
+
+---
+
+## 9. 2026-12-10 上机：安全闸门 + LUT 静态收口卡通过；Fn2 退出后不能呼出
+
+日志：`out/hwlogs/20261210/SAFETY-GATES-1cda2a30.NOVAHOLD.LOG`
+（同目录 `SAFETY-GATES-1cda2a30.GX9BOOT.RUN` 为 FUSE 状态备份）。
+
+**闸门与安装**
+
+| 字段 | 值 | 含义 |
+|---|---|---|
+| `seal` | 0 | GX9S 尾 CRC 通过 |
+| `stage` / `fail` | 2 / 0 | FUSE READY、连续失败 0 |
+| `fuse` / `boot` | 1 / 1 | FUSE 启用、开机路径 |
+| `refuse` | `-` | 无拒绝（IDGATE 版本白名单已修） |
+| `stub` / `kswinst` | 48 / 3 | 交换钩子 + 按键/OSD 钩子已装 |
+| `composed` / `frames` | 1 / 116 | 菜单实际合成并运行 |
+
+`GX9BOOT.RUN` 为 64 B：magic `GX9F`、stage=2、fail=0——FUSE 的正常终态。
+
+**LUT**
+
+`luton=1 lutsel=1 lutidx=0 lutflags=7`；`apcalls=295 apwrite=295 apwmode=7
+apwflags=7 apu0=295 apu1=0`。用户确认菜单、LUT 页与拍照均符合预期。
+这同时给出了 `LUTFLAGS=0x07` 的第一次真机证据（旧 `0x05` 的 A/B 仍未做）。
+
+**已知问题复现：Fn2 退出后 AF/AE 不能再次呼出**
+
+日志末态 `verdict=HOOKED-THEN-RELEASED`、`awayn=0 awake=0 awaydead=0`。
+Fn2 走的是 `unhook()`：交换钩子被移除后没有常驻按键钩子，AF/AE LOCK 自然无法再唤回。
+这不是本次闸门/LUT 改动引入的回归，而是状态汇总 §2 已知问题 #2 的复现；
+本卡也没有启用 AWAY（`AWAY` 是 v8 的独立实验）。
+
+**结论**：安全闸门、0x0153 白名单修复、`LUTFLAGS=0x07` 路径均通过真机。
+下一步仍是 **P0 常驻按键钩子**（钩子常驻、菜单开关只改状态），不再沿 AWAY/交换钩子路线打补丁。
+本轮到此收手，不改代码。

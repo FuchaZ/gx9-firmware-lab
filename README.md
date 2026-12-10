@@ -30,8 +30,8 @@
 | 卡载荷菜单 | ✅ | 11 页 / 47 行 / 432 值；中文界面；按键隔离真机 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
-| 载荷安全闸门 | 🟡 | `FUSE/SAFE/IDGATE` + `GX9S` 自校验；静态 426/0、novahold/store/edit/pages 全过。2026-12-10 首版上机被 IDGATE `why=0x33` 拒绝（本机固件字 **0x0153** 不在白名单），已补 `0x0152/0x0153` 重建；**待复测**；卡包 `out/card-safety-gates-2026-12-10/` |
-| LUT 静态收口 | 🟡 | `LUTFLAGS` 默认 0x07 / 0x05 可切；`LUTPROBE` 零写；多表重打包；`LUT3D_HOOK` 默认关；轴序 727/729 测试；**未上机**；见 `out/lut-static-report-2026-12-10.md` |
+| 载荷安全闸门 | ✅ | `FUSE/SAFE/IDGATE` + `GX9S` 自校验；2026-12-10 上机通过（`stage=2 fail=0 refuse=-`、`GX9BOOT.RUN` 64 B）；首版 `why=0x33` 因本机固件字 0x0153 不在白名单，已补 `0x0152/0x0153` 重建 |
+| LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
 | 主动呼出 | 🟡 | AWAY auto-hide + AF/AE 成功；Fn2 隐藏丢相机信息、隐藏 Fn2 彻底退出后不能呼出 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
