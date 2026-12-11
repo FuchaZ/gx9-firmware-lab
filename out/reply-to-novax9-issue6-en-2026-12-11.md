@@ -1,10 +1,3 @@
-# Reply to novax9 issue #6 (English, to post)
-
-> Target: <https://github.com/hoangphi01/novax9/issues/6#issuecomment-7625150449>
-> Spec read: `docs/CAPTURE-LUT-SPEC.md` (6,458 B)
-
----
-
 ## 0. On the spec first
 
 I went through `CAPTURE-LUT-SPEC.md` against our implementation. **Four items match byte for byte, one needs a hardware A/B**:
