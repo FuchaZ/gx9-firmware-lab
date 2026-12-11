@@ -1973,6 +1973,36 @@ plane `sel/addr` 后再决定是否只在回放/就绪后接管。
 
 **未刷固件、未写 EEPROM、未写 SD。**
 
+---
+
+## 54. 2026-12-12 凌晨：首页 Language 行只留中文（c810662e）
+
+**需求**：首页 Interface 的语言选项只保留中文，其他语言不留。
+
+**实现**（兄弟仓库 `f2b-lut-apply-hook @ 37d8c92`）：
+
+- `V_LANG = {"Chinese"}`（`nav_pages_v4.c`）；`zh.txt` 新增 `Chinese = 中文`，
+  中文卡显示「中文」，英文卡/无包时显示 `Chinese`（语言包按 FNV 查英文键）。
+- `v_lang` 默认 0；`R_IFACE` Language 行 `cur = 0`。
+- `ui.c` 的 `TW` 宽度表同步为一项（novahold 的 `tw=` oracle）。
+- `ui_oracle.py` 同模型（一项、`Chinese`）。
+- 语言包 59,860 B / `28811137…`。
+
+**测试适配**（语言行是 intentional delta）：
+
+- 页面/编辑/store 默认值 `[0,0,1,0]`；store 的 S2/S5 改为编辑 row 1（Menu style）。
+- edit 的 E2/E7/E9 编辑 row 1；E5/E11/E12 断言 row 0 一项不可步进，循环测试覆盖 rows 1/2/3。
+- K4（`KEYADDR=0 == novahold`）与 pages 的 `p1_is_navv2` 逐字节基线**跳过**：语言行
+  有意与 novahold/navv2 不同；其余 oracle/交互测试保留。
+- 页模型总数 417 → 398 values；navv4 trimmed 68 → 49。
+
+**全量构建 PASS**：442/348/38/401/167/124 checks、0 failed；
+产物 sealed **233,668 B / `c810662e…`**。卡包 `out/card-lang-zh-only-2026-12-12/`。
+
+**已写 `F:\`**（备份 `F:\_pre_lang_20261212\` = 上一张 `efe11a41` pix_guard 修复卡）。
+
+**未刷固件、未写 EEPROM。**
+
 
 ---
 
