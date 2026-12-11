@@ -1442,3 +1442,36 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 
 **当前 SD**：`GX9LDR 37010695…`（233,868 B）。
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 35. 2026-12-11 深夜：run7 加载变快（5 s），白屏变花屏 + 发现 .bss 越界证据
+
+**兄弟项目调研（`origin/main` 到 `f2b864e`）**
+
+- 上游新增 5 个提交，含 **`navv20`**：LUT apply 两条入口都装上，relay 按 `lr & ~1` 分流
+  （`0x0403E07A` 回放 → 恢复原厂 section；`0x0403F322` dispatcher → 正常写）。**与我们的
+  LUT 回放门控同一方案**（我们 12-11 的 `611587e`，`apfix=92` 真机验证过）。它用手写 Thumb-2
+  relay（零栈帧、不改 LR），比我们的更谨慎，可对照。
+- **加载慢的答案**：上游卡包 `SETTLE=3000`，我们卡包 `SETTLE=8000`（代码默认两边都是 3000）。
+  已把卡包改成 `3000`，真机 ~5 s 出菜单（原来是 10 s+）。
+- 上游 `ui_init()` 与我们**一字不差**（同样 `if (ui_ready) return;`），没有 `ui_reset`。它
+  "重启不出问题"很可能是没踩到这个组合（总在页 0 关机，或 `PAGE=` 非零让 `ui_set_page` 真重建）。
+
+**run7 结果**
+
+- 加载 ~5 s ✅；`ui_reset` 让白屏变成**花屏**（彩色竖条纹），OSD 正常、只有 LCD 平面异常。
+- 日志：`page=0`、`mode=NAV`、`pix=0`、`reopen=4`、`kf=0`、`frames=75`、`composed=1`、
+  `intact=9/9`、`w=1280 h=720 stride=5120 panelw=864`、`front=pshown=0x09A2C800`。
+
+**新证据（关键）**
+
+- 日志 `pixz=1214`，但 `pix_guard_zero()` 只可能返回 0..8（8 个采样点）。`sb_d` 输出正常，
+  所以 `st.pixzero` 真的是 1214 → **`.bss` 存在越界写**，`pix_guard.c` 的 `g` 被外部覆盖。
+- 怀疑同一个越界同时破坏了 `band_buf`（138,240 B）→ 花屏。已排除：`ui_init`/`PG`、
+  `g_fill`/`g_band` 的裁剪（`eff()` 正确）、`g_present` 的 stride（与 `r.front` 一致）、
+  `row()` 的 label/字体。
+- 符号表已 strip，`llvm-nm` 拿不到 `band_buf` 与 `g` 的相对布局，下一步需要从 `.map` 或
+  `readelf -s` 看。
+
+**当前 SD**：`GX9LDR 37010695…` + `SETTLE=3000`。**未刷固件、未写 EEPROM。**
