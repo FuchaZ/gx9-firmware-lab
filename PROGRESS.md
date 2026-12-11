@@ -1517,3 +1517,20 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 若不含，显示（uncached）可能读到未完成的写。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 37. 2026-12-11 深夜：novax9 项目调研 + 给作者的提问草稿
+
+- **novax9 项目**：GX9 专用 film LUT + 屏幕菜单，SD 卡加载，card-out = stock。
+  其 `docs/DEVELOPER.md` 已把 Muyky/FuchaZ 的方案列为 "strongest current lead"。
+- **关键文档**：
+  - `docs/DEVELOPER.md` "Where to start"：capture pipeline 地址（`0x040513bc` / gate `0x04051a42`、
+    stills builder `0x041c7e80` **HOT**、cmd3 `0x0425392e`、`0x074f2544` 是 expander 输出）。
+  - `SAFE_RULE.md` §5：**不要写 display-compositor / OSD plane-enable / IBIS 寄存器**
+    （会触发 boot/restart loop）——我们的 `OSDOFF` 可能踩线。
+  - `code/`：公开骨架（`hook_skeleton.c`、`preimage.h`、`sim_check.py`、`build.sh`）。
+- **提问草稿**：`out/question-to-novax9-2026-12-11.md`
+  （6 个问题：apply 入口数量、OSD plane-enable 边界、软关机残留、`request+0xb70` 签名、
+  HOT 判定、`0x19A2C800` uncached；附我们能回报的 4 项）。
+- **未刷固件、未写 EEPROM。**
