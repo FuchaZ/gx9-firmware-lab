@@ -2126,3 +2126,32 @@ front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
 3. `0x05EC0B4C` 的 live view/playback 门控（§48 B），替换 SETTLE 盲等。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 57. 2026-12-12 凌晨：借鉴 navv22——统一释放 + 逐站点回读（abb33a24）
+
+**来源**：上游 `origin/main @ 01af662` 的 navv22“一条释放路径 + 逐站点回读”。
+我们的释放序列原先散在 5 处（pix 超时、预算耗尽、Fn2/BACK、两条 entry 拒绝）。
+
+**实现**（兄弟仓库 `f2b-lut-apply-hook @ 5dc4ae4`）：
+
+- 新增 `nav_release_all()`：释放 keyfilter / keyswallow / OSDOFF / LUT / keyhook 后，
+  **逐个回读**：交换漏斗 `0x0480A442`、OSD applier `0x0407F9AA`、keyfilter 站点
+  `0x041B4F6C`、keyhook 站点 `0x041B5C12`（半字对齐读）、thunk `0x03E9F0E4`、
+  OSD 使能位 `+0x1CC`；**最后**才 `unhook()` 恢复漏斗。
+- 不一致数记入 `g_rbad`，日志新增 **`rbad=`**。
+- 5 处重复序列全部替换；checker 改为验证 REFUSE 路径经 `nav_release_all()` 释放 keyhook。
+- `v4-edits.patch` 重算（46 hunks）。
+
+**全量构建 PASS**：442/348/38/401/167/124 checks、0 failed；产物 **233,896 B / `abb33a24…`**。
+
+**卡包**：`out/card-release-readback-2026-12-12/`（+ 语言包 `0dc32f42…`，`Chinese = 中文`）。
+**已写 `F:\`**（备份 `F:\_pre_release_20261212\` = 上一张 `c810662e` 卡）。
+
+**待真机判据**：退出后 `rbad=0`、`osd0` bit0=1、`verdict=HOOKED-THEN-RELEASED`；
+菜单内重启是否改善（若 `rbad` 非 0，日志直接指出哪个站点没还原）。
+
+**下一步**：navv21 的 LUT 强度移植（`lut9.c` / `lut_str.c` / `lut_cfg.c` + LUT 页一行）。
+
+**未刷固件、未写 EEPROM。**
