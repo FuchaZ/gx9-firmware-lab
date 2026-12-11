@@ -48,6 +48,7 @@
 | 文档 | 内容 |
 |---|---|
 | [analysis-ui-focus-osdoff-swallow-2026-12-11.md](analysis-ui-focus-osdoff-swallow-2026-12-11.md) | **UI 焦点 / OSDOFF / 吞键副作用**：真机结果、花屏新问题、待办 |
+| [analysis-keycode-filter-2026-12-11.md](analysis-keycode-filter-2026-12-11.md) | **按码过滤静态分析**：写码点 `0x041B4F6C` 已定位、record 4 组结构、ADC 梯解码器、电源/快门不走 record |
 | [analysis-lut-playback-guard-2026-12-11.md](analysis-lut-playback-guard-2026-12-11.md) | **LUT 回放门控**：A/B 诊断（固定图像路径）、LR 分流修法、上机 `apfix=92` 验证 |
 | [analysis-hookmsg-2026-12-11.md](analysis-hookmsg-2026-12-11.md) | hookmsg 包构造与失败分析（历史；复盘见 [`../docs/rescue/POSTMORTEM-2026-12-11.md`](../docs/rescue/POSTMORTEM-2026-12-11.md)） |
 
