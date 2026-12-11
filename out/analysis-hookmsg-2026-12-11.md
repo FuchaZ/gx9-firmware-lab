@@ -1,6 +1,8 @@
 # hookmsg 包（2026-12-11）：把读卡挂到媒体消息循环
 
-> **已离线构建并审计**；未连接相机、未刷写。包已写入 `F:\GX9__V15.bin`（待刷）。
+> **已离线构建并审计；后续已上机刷入**：`v154_signed`（`16da2b30…`）刷入相机后
+> **插卡必崩并循环重启**（拔卡正常）。失败分析与根因见
+> [`INCIDENT-2026-12-11-hookmsg-boot-loop.md`](INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
 > payload 仍用现有 task-model 卡（`2292603d…`，entry 只 `acre_tsk`）。
 
 ---
@@ -267,9 +269,16 @@ F:\_nova_off_20261211\
 
 | 路径 | 内容 |
 |---|---|
-| `out/packages/GX9_hookmsg_v173.bin` | 待刷主包（版本 `0x0173`） |
+### 7.1 产物状态（2026-12-11 收盘）
+
+| 路径 | 内容 |
+|---|---|
+| `out/packages/GX9_hookmsg_v154_signed.bin` | **已刷入相机**（`16da2b30…`，`0x0154`，项目签名）→ 插卡必崩 |
+| `out/packages/GX9_official_v175.bin` | 官方原样 + 版本号（`07d89a0c…`，program 与官方零差异），未刷 |
+| `out/packages/GX9_restore_v174_signed.bin` | 回滚包（`07285b73…`，`0x0174`，项目签名），未刷 |
+| `firmware/GX9__V15.bin` | 官方原包（`c08354c9…`） |
 | `out/packages/GX9_restore_v174.bin` | 高版本回滚包（版本 `0x0174`） |
-| `F:\GX9__V15.bin` | 卡上待刷包 = `c4937402…` |
+| `F:\GX9__V15.bin` | 卡上已改为**官方原包** `c08354c9…`（原 `c4937402…` 的 v173 包已弃用） |
 | `out/hookmsg-2026-12-11/GX9HOOKMSG.BIN` | 220 B loader blob |
 | `out/hookmsg-2026-12-11/gx9_loader_blob_v2.py` | 修复版生成器 |
 | `out/hookmsg-2026-12-11/make_hookmsg_pkg.py` | 造主包脚本（`--version` 可调） |

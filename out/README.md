@@ -13,6 +13,11 @@
 
 ## 优先读
 
+> **2026-12-11 状态提醒**：相机已刷入 hookmsg 固件（`0x0154`），**插卡必崩并循环重启**、
+> 拔卡正常。因此下面所有标注“待上机”的 `card-*` 卡测试**暂时都无法执行**，需先按
+> [`INCIDENT-2026-12-11-hookmsg-boot-loop.md`](INCIDENT-2026-12-11-hookmsg-boot-loop.md)
+> 用编程器/维修治具修复固件。当前仍有效的只有离线分析与文档类产物。
+
 | 文档 | 内容 | 状态 |
 |---|---|---|
 | [analysis-novax9-2026-12-10.md](analysis-novax9-2026-12-10.md) | **novax9 v0.1.0 外部项目调研 + 一次未成功的上机尝试**：EEPROM policy + 1.6 固件安装链、官方 1.5 固件 diff、loader `0x847E0000`、326 表 NLUT 兼容性与转包、§14 实机记录 | **现行（含未成功上机尝试）** |
@@ -32,7 +37,7 @@
 | [analysis-nova-trigger-after-novax9-2026-12-11.md](analysis-nova-trigger-after-novax9-2026-12-11.md) | **触发变化排查（修正版）**：12-08 热插卡 5 秒成功路径、`0x8407D030` + 152 B stub；ROM BACKUP 实测已排除 EEPROM policy，只有 `GX9U` 卡/用户元数据差异待查；reset 暂不做 | **现行（policy 已排除；卡套嫌疑下降；auto loader/旧 dump 待选）** |
 | [INCIDENT-2026-12-11-hookmsg-boot-loop.md](INCIDENT-2026-12-11-hookmsg-boot-loop.md) | **事故记录（未解决）**：hookmsg 固件把读卡 hook 提前到 `0x8407CF9A`（媒体任务循环第一轮），文件系统未就绪 → 插卡即崩并循环重启；**拔卡可用**。已试 8 种软件手段全部失败（gate patch / 软关机 / 三键 / PLAYBACK+Q.MENU / 改字面量 / 改 status），根因是 `0x9c` 只写 D-cache 而媒体任务启动会刷新它。需编程器整体重刷 flash | **现行（必读）** |
 | [SERVICE-MODE-FLASH-PROCEDURE.md](SERVICE-MODE-FLASH-PROCEDURE.md) | **唯一真机验证过能刷入的流程**：service mode 写「项目公钥」（+ `policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。含 12-08 两次/12-11 一次实测、时间窗口、故障对照 | **现行（刷机必读）** |
-| [analysis-hookmsg-2026-12-11.md](analysis-hookmsg-2026-12-11.md) | **hookmsg 包**：A/B 零改动均不触发 → 把读卡前移到 `0x8407CF9A`（媒体循环每轮取消息前）+ `status[0x14]` 幂等门；顺带修掉 `gx9_loader_blob.py` 的 2 B/4 B 占位 bug；主包 `GX9_hookmsg_v175`（`0x0175`，高于相机 `0x0171/0x0173`）、回滚 `GX9_restore_v174`；已写 `F:\GX9__V15.bin` | **现行（待刷；含 §4.1.1 版本号说明）** |
+| [analysis-hookmsg-2026-12-11.md](analysis-hookmsg-2026-12-11.md) | **hookmsg 包（已上机，失败）**：把读卡前移到 `0x8407CF9A`（媒体循环每轮取消息前）+ `status[0x14]` 幂等门；顺带修掉 `gx9_loader_blob.py` 的 2 B/4 B 占位 bug。**`v154_signed` 已刷入相机，结果插卡必崩**，见 [INCIDENT](INCIDENT-2026-12-11-hookmsg-boot-loop.md) | **历史（已上机；方案失败）** |
 | [analysis-novax9-menu-mount-2026-12-11.md](analysis-novax9-menu-mount-2026-12-11.md) | **novax9 菜单挂载逆向**：v0.1.0/v0.1.3 的 4 个 hook（key `0x041B5C12`、LUT `0x0403F31E`、显示 `0x041D82C8`/`0x041D8348`）；无 swap funnel、无任务；0.1.1–0.1.3 release 线索 | **现行（只读逆向）** |
 | [card-trigger-hotplug-2026-12-11/README.md](card-trigger-hotplug-2026-12-11/README.md) | **触发隔离测试卡**：同一 N12 载荷，A/B/C 三组 CFG 分离 `SETTLE`、三闸门、`PERSIST` | **待上机** |
 | [card-1cda2a30-baseline-2026-12-11/README.md](card-1cda2a30-baseline-2026-12-11/README.md) | **1cda2a30 基线卡**：12:18 原 5 件套 + 原 CFG，用于换卡/FAT32 复测“插卡即出菜单” | **待上机** |
