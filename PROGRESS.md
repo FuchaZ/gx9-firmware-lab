@@ -1586,3 +1586,21 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 
 **待确认**：绿屏是"插卡开机后立即出现"还是"关机重启后出现"；重启后 `NOVAHOLD.LOG` 是否有
 新的 `when=final`（说明载荷加载并运行过）。**未刷固件、未写 EEPROM。**
+
+---
+
+## 40. 2026-12-11 深夜：给 novax9 issue #5（AF 半按闪烁）的回复草稿
+
+- **issue #5 内容**：应用 film 后，半按快门自动对焦时 live-view 短暂**拉伸/闪烁**，颜色一直正确；
+  任何 LUT、focus peaking 开关、AFS/AFC 都一样；0.1.1 曾尝试修复但完全禁用了 film look，0.1.2 回滚。
+  作者没有 AF 镜头，无法复现。
+- **我们能提供的三层帮助**（草稿 `out/reply-to-novax9-issue5-2026-12-11.md`）：
+  1. **Muyky 已在 issue #4 的附注里给出真机验证的解法**（`0x047f9e0c` inside `eglSwapBuffers`
+     + 写 uncached `OSD0/OSD1` `0x19a2c800`/`0x19db0800` + `dsb sy`），但 issue #5 正文没有引用。
+  2. **我们刚测到的 `DMB` vs `DSB` 陷阱**：固件 `dcache_clean 0x0432688C` 结尾是
+     `f57ff05f dmb sy`（只排序不保证完成），写 cached 别名 + 显示读 uncached 时必须补 `dsb sy`。
+  3. **`pix_guard` 思路**：按 buffer 内容（全 0/全 FF/全同色/alpha 不合法）门控重绘，
+     把"画进了正在被 resize 的 buffer"变成"等一个 exchange"。
+- **反向提问**：我们的绿屏（软关机后重启、OSD/原生菜单正常、`apcalls=0`、`osdarm=0`），
+  问对方是否见过、哪个 `image`/`sec` 字段或平面需要在 `entry()` 重置。
+- **未刷固件、未写 EEPROM**。
