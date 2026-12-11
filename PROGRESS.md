@@ -1664,3 +1664,56 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   作为历史，以合并版为准。
 - **待办**：用户确认后翻英文，作为一个独立 issue 发出。
 - **未刷固件、未写 EEPROM。**
+
+---
+
+## 44. 2026-12-11 深夜：三条线的加载架构对比（父项目 / novax9 / 我们）
+
+**父项目（GX80，`DEVELOPERS.md` 5.1）**
+
+```
+firmware（一次性：接受项目签名 + SD loader v6）
+  └─ 每次卡挂载：加载 a:\GX80LDR.BIN 到 0x800000，验证 GXLD 头，跳 +8
+       └─ nova_entry()：等待 UI app 1 / live-view mode 0x18 / postboot1 present / 稳定 0.6 s
+```
+
+**novax9（GX9，`DEVELOPER.md` "How NOVAX9 loads"）**
+
+```
+firmware（一次性：policy 0x03f1801a 00->01 + 0x0407d06a 的 bl 重定向到 0x047e0000）
+  └─ loader（352 B，0xFF slack）读 a:\GX9LDR.BIN 到 0x04758000，验证 GXLD，跳 +0x0C
+       └─ 引擎装 0x0403f31e（capture/live）+ 0x041b5c12（key-scan）
+```
+
+**我们（GX9，`navv4`）**
+
+```
+firmware（一次性：0x8407D030 的 bl -> stub 0x03E9F098）
+  └─ stub（48 B，官方 loader slot 的 padding）-> blob 0x84758000 -> payload 0x00A13000
+       └─ entry() 装 FUNNEL（swap）等
+```
+
+**关键差异（结构性）**
+
+| 项 | 父项目 | novax9 | 我们 |
+|---|---|---|---|
+| payload 链接地址 | `0x800000` | `0x04758000` | **`0x00A13000`** |
+| B.W 从 hook 可达 | ✅ | ✅（7.2 MB） | ❌（~128 MB） |
+| 需要 stub | 否 | 否 | **是**（`0x03E9F098`） |
+| stub 位置 | — | — | **官方 loader slot 的 padding** |
+| 每次启动重载 | ✅ | ✅ | ✅（但 FUNNEL patch 是 RAM 残留） |
+| 等待就绪 | UI app 1 / mode 0x18 / postboot1 / 0.6 s | 未知 | `SETTLE=3000` + `WAIT` 轮询 |
+
+**结论**
+
+- 父项目与 novax9 都**不需要 stub**：payload 落在 B.W 可达区，loader 直接 `bl` 过去。
+- 我们因为 payload 在 `0x00A13000`（离 postboot1 约 62 MiB），必须用 stub 中转；stub 又必须挤在
+  官方 loader slot 的 padding 里，且要处理 `slot_is_our_stub` / `wipe_stub` / 与 OSDOFF/keyfilter
+  共享同一段 padding 的边界——**这是"一读卡就重启"这类事故的结构性来源**（历史上 hookmsg 事故
+  是另一条：`0x8407CF9A` 时机太早，已复盘）。
+- **可选方向**：把 payload 直接链接到 `0x84758000`（novax9 用的落点，B.W 可达），去掉 stub 中转。
+  代价是改 `nova_payload_gx9.ld` + 全量重新验证地址表与所有站点。
+- 另一条：借鉴父项目的**等待就绪条件**（UI app 1 / live-view mode 0x18 / postboot1 / 稳定 0.6 s），
+  比我们的 `SETTLE` 盲等更可靠。
+
+**未刷固件、未写 EEPROM。**
