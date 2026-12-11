@@ -11,6 +11,7 @@
 > 实际有效组合 = 三键 **↑** + 官方 `MC282.upd`（让卡在 program 启动前挂载）+ 回放读高版本
 > 项目签名包；25% 的“请关闭相机然后重新打开”是重启提示，重启后写入完成。
 > 实机核对见 [`INCIDENT-2026-12-11-hookmsg-boot-loop.md`](INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10。
+> 完整复盘（时间线/决策根因/决策树）见 [POSTMORTEM-2026-12-11.md](POSTMORTEM-2026-12-11.md)。
 
 ---
 
@@ -257,8 +258,8 @@ hook 崩因是“媒体任务第一轮时文件系统未就绪”。换卡可能
 | `out/packages/GX9_official_v175_pver.bin` | 项目签名 + 官方 program + program 内版本 `0x75` + 包头 `0x175`（方案 D 用，需项目公钥） |
 | `out/packages/GX9_sigzero_official_v175.bin` | 全零签名 + 官方 program + program 内版本 `0x75`（方案 C） |
 | `out/incident-2026-12-11/probe_uncached_alias.py` | 方案 D 的 uncached 别名探测（只读写 RAM） |
-| `out/INCIDENT-2026-12-11-hookmsg-boot-loop.md` | 事故完整记录 |
-| `out/SERVICE-MODE-FLASH-PROCEDURE.md` | service mode 刷机流程 |
+| `docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md` | 事故完整记录 |
+| `docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md` | service mode 刷机流程 |
 | `GX9-刷机路径与更正.md` §1.1/§7/§8.2a | 三键路径、门控、2026-12-08 实测 |
 | `out/analysis-gate-crosscheck.md` | bit2 media gate 的 10 次采样逻辑 |
 | `archive/GX9-送修说明.md` | 送修材料（需更新公钥状态） |

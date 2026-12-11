@@ -20,8 +20,8 @@
 >   `PLAYBACK + Q.MENU`（仍走媒体任务）、改字面量、直接写 `status[0x14]`（被 D-cache 刷新冲掉）。
 > - 根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，此时缓存已刷新。
 > - **结论：软件层到头，需编程器/维修治具整体重刷 flash。** 详见
->   [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
-> - 新增刷机流程文档：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)
+>   [`docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
+> - 新增刷机流程文档：[`docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)
 >   ——service mode 写**项目公钥**（+`policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。
 >   实测确认：只写 `policy=1` 而公钥仍是官方，必卡 30%。
 > - 可复现脚本：`out/incident-2026-12-11/`（7 个，只读/只写 RAM）。
@@ -1111,4 +1111,23 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   `0x84758000` / `0x84759000` / `0x847E0000` / `0x03E9F000` / `0x83F60000`（= `51 01 51 01`）
   / 公钥块 `0x84622BAA` 全部与官方逐字节相同；policy `0x0000`。
 - 结论：“软件层到头、需编程器”作废；不需要拆机。`0x510`（↓）在本机从未跑通，实际成功的是 ↑。
-- 详见 `out/INCIDENT-2026-12-11-hookmsg-boot-loop.md` §10。
+- 详见 `docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md` §10。
+
+---
+
+## 21. 2026-12-11 傍晚：开发基线恢复 + 事故复盘定稿
+
+- **开发基线恢复（12-11 16:4x–16:5x）**
+  - flash：刷入 `GX9_minimal_v154_signed.bin`（`669ca9d4…`，包头/program `0x0154`，项目签名）。
+    service mode 先 `gx9_pubkey.py --apply` 写项目公钥（读回一致，63 字节变化）→ 不关机拔线
+    → 插卡回放 → 弹更新 → 按「是」→ 25% 重启提示 → 照做。
+  - service mode 只读 **8/8 通过**：`0x8407D030=21f6e6ff`、`0x8407CF9A=40f155fa`、
+    `0x84758000` 全 FF、`0x83F79020=3cf2ccfe`、`0x83F7905E=02f099ff`、
+    `0x83F60000=51015401`、`0x03E9F000=7fb588b0…`（152 B stub）、公钥块 `5457292f…`（官方）。
+  - 卡：`out/card-n12-lut-cjk-2026-12-11/` 5 件套（`88bac8f7…` + w300 中文 + GR-HI）。
+  - 真机：菜单呼出/隐藏 ✅、LUT ✅。`0x8407D030` 需拍照写卡触发（落点行为，非失败）。
+- **复盘定稿**：`docs/rescue/POSTMORTEM-2026-12-11.md`（时间线精确到分钟、技术/决策根因、
+  恢复决策树、五条教训）。核心结论：不是"软件路已尽"，而是把 v6 黑屏（program 死）的结论
+  套到了 program 仍运行的场景；真正解法是让卡在 program 启动前挂载，消除"FS 未就绪"前提。
+- **文档**：`docs/rescue/README.md` 增加恢复路径决策树；INCIDENT/RESCUE-PLAN/README 同步
+  状态与路径；新增 `docs/flash/RESTORE-DEV-ENV.md`（从官方恢复开发基线的可复现步骤）。

@@ -12,7 +12,7 @@
 |---|---|---|
 | 1 | [README.md](../README.md) | 项目是什么、当前状态、快速开始 |
 | 2 | [PROGRESS.md](../PROGRESS.md) | 只记事实的当前进度与待办 |
-| 3 | [rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md](rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) | 最近一次事故与救回（§10 已解决） |
+| 3 | [rescue/POSTMORTEM-2026-12-11.md](rescue/POSTMORTEM-2026-12-11.md) | 最近一次事故的完整复盘：时间线、根因、决策树 |
 | 4 | [analysis/GX9-地址表-v0.md](analysis/GX9-地址表-v0.md) | 所有地址的字节级证据 |
 | 5 | [status/GX9-交接文档-当前状态.md](status/GX9-交接文档-当前状态.md) | 接手要看的历史 + 现状 |
 
@@ -38,7 +38,8 @@
 
 | 文档 | 角色 | 状态 |
 |---|---|---|
-| [INCIDENT-2026-12-11-hookmsg-boot-loop.md](rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) | hookmsg 插卡崩事故；§10 救回成功 | **已解决** |
+| [POSTMORTEM-2026-12-11.md](rescue/POSTMORTEM-2026-12-11.md) | **事故复盘（唯一权威）**：精确到分钟的时间线、技术/决策根因、恢复决策树、教训 | **现行（先读）** |
+| [INCIDENT-2026-12-11-hookmsg-boot-loop.md](rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) | hookmsg 插卡崩事故原始记录；§10 救回成功 | 已解决 |
 | [RESCUE-PLAN-2026-12-11.md](rescue/RESCUE-PLAN-2026-12-11.md) | 七套方案矩阵 A–G | 现行参考（A 已执行） |
 | [SERVICE-MODE-FLASH-PROCEDURE.md](rescue/SERVICE-MODE-FLASH-PROCEDURE.md) | 唯一验证过的 service mode 刷机流程 | **现行** |
 | [GX9-变砖诊断与挽回评估.md](rescue/GX9-变砖诊断与挽回评估.md) | v6 黑屏事故与 `PLAYBACK + Q.MENU` 救回 | 历史（必读） |
@@ -47,6 +48,7 @@
 
 | 文档 | 角色 | 状态 |
 |---|---|---|
+| [RESTORE-DEV-ENV.md](flash/RESTORE-DEV-ENV.md) | 从官方固件恢复到开发基线（可复现 6 步 + 8 项核对） | **现行** |
 | [GX9-刷机路径与更正.md](flash/GX9-刷机路径与更正.md) | 两条更新路径、版本、三键门、回滚 | **现行（必读）** |
 | [GX9-刷机成功记录-2026-12-08.md](flash/GX9-刷机成功记录-2026-12-08.md) | 中文菜单成功里程碑 | 历史（顺序仍有效） |
 | [GX9-造包链验证报告.md](flash/GX9-造包链验证报告.md) | 造包 / 验签链验证 | 参考 |

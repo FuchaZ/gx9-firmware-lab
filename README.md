@@ -22,35 +22,30 @@
 
 ---
 
-## 2. 当前状态（2026-12-11）
+## 2. 当前状态（2026-12-11 傍晚）
 
-> **2026-12-11 下午最新：hookmsg 事故已救回，相机恢复官方 1.5 原版（插卡正常）。**
+> **最新：hookmsg 事故已关闭，相机已恢复到开发基线。**
 >
-> 目标是把“读卡”从 `0x8407D030`（仅媒体 type 0/2，即拍照写卡才触发）前移到
-> `0x8407CF9A`（媒体循环每轮取消息前），实现“插卡即出菜单”。
+> | 项 | 当前值 |
+> |---|---|
+> | flash program | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；**`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方** |
+> | 卡载荷 | `88bac8f7…`（N12 键钩子 + LUT apply + 安全闸门）+ `NOVALANG 2a81ba20…`（w300 中文）+ GR-HI 单表 |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · LUT 预览 ✅ · 拍照写卡触发 ✅ |
 >
-> - 包：`GX9_hookmsg_v154_signed.bin` = `16da2b30…`，包头/程序版本 **`0x0154`**，
->   **项目签名**；改动 4 块 / 225 B：`0x8407CF9A`(4 B) + `0x84758000`(220 B) + 版本字节(1 B)。
-> - 刷入**成功**（`out/SERVICE-MODE-FLASH-PROCEDURE.md` 的流程）。
-> - **结果：插卡必崩并循环重启；拔卡完全正常**（固件未损坏，可当普通相机用）。
-> - 已试 8 种软件手段全部失败，根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，
->   那时缓存已刷新；gate patch 能生效是因为它服务的三键门在开机早期读取。
-> - **当时的结论（已被下午的救回推翻）**：软件层到头，需编程器/维修治具整体重刷 flash。
-> - 详见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)、
->   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)、
->   [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)。
+> **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
+> 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
+> 25% 的“请关闭相机然后重新打开”是**重启提示，不是失败**。
 >
-> **2026-12-11 下午：救回成功（软件路径，未拆机）。** 卡根官方原包改名 `MC282.upd`，
-> 三键 **↑**（`AF/AE + PLAY + ↑`）冷启动 → 卡在 program 启动前挂载、插卡不再崩；
-> 回放 updater 读高版本项目签名包 → 弹更新 → 按「是」→ 约 25% 弹“请关闭相机然后重新打开”
-> → 照做重启 → **program 回到官方 1.5 原样（`0x0151`）**。
-> service mode 只读核对 9 个历史改动区全部官方（见
-> [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10.2）。
-> 完整方案与备选仍保留在 [`out/RESCUE-PLAN-2026-12-11.md`](docs/rescue/RESCUE-PLAN-2026-12-11.md)。
+> - 完整复盘（精确到分钟的时间线、决策根因、恢复决策树）：
+>   [`docs/rescue/POSTMORTEM-2026-12-11.md`](docs/rescue/POSTMORTEM-2026-12-11.md)
+> - 原始事故记录：[`docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)
+> - 刷机流程：[`docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)
+> - 历史包材料：[`docs/rescue/RESCUE-PLAN-2026-12-11.md`](docs/rescue/RESCUE-PLAN-2026-12-11.md)、
+>   [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)
 
 | 模块 | 状态 | 摘要 |
 |---|---|---|
-| 相机 / 刷机 / 救回 | ✅ | **官方 1.5 原版（2026-12-11 下午救回）**：hook/loader/桩/项目公钥/版本抬高全部不存在；插卡正常；service mode 9 区核对全部官方 |
+| 相机 / 刷机 / 救回 | ✅ | **开发基线（2026-12-11 傍晚恢复）**：卡加载点固件 `0x0154`（`0x8407D030` + 152 B stub）；无事故 hook；插卡正常 |
 | 卡载荷菜单 | ⚠️ | 历史真机通过（11 页 / 47 行 / 432 值）；2026-12-10 晚回滚后最新测试未复现；见 §2 下文 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
@@ -63,14 +58,15 @@
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
 | 新卡加载点 `0x8407D030` | ✅ | 当前 hybrid 固件已刷入；canary 在挂载成功时写出 `GX9TRIG.TXT`；菜单载荷仍待复测 |
 
-**当前相机（2026-12-11 下午，最新事实）**：**官方 1.5 原版**（program `0x0151`）。
-program 的 9 个历史改动区（`0x8407CF9A` / `0x8407D030` / `0x8407D06A` / `0x84758000` /
-`0x84759000` / `0x847E0000` / `0x03E9F000` / `0x83F60000` / 公钥块 `0x84622BAA`）
-service mode 只读核对**全部与官方逐字节相同**；policy `0x0000`。
-→ **hook / loader / 桩 / 项目公钥 / 版本抬高全部不存在，插卡正常。**
-救回过程见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10。
-旧的变砖/回滚记录（novax9 → 1.5/0x0153）见 [`out/analysis-novax9-rollback-2026-12-10.md`](out/analysis-novax9-rollback-2026-12-10.md)
-与 [`out/analysis-nova-trigger-after-novax9-2026-12-11.md`](out/analysis-nova-trigger-after-novax9-2026-12-11.md)。
+**当前相机（2026-12-11 傍晚，最新事实）**：**开发基线**。
+flash 是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 8 项全部符合：
+`0x8407D030 = 21 f6 e6 ff`（卡钩子）、`0x8407CF9A = 40 f1 55 fa`（官方）、`0x84758000` 全 `FF`、
+`0x83F79020 = 3c f2 cc fe`（官方）、`0x83F7905E = 02 f0 99 ff`（官方）、
+`0x83F60000 = 51 01 54 01`（program `0x0154`）、`0x03E9F000 = 7f b5 88 b0…`（152 B stub）、
+公钥块 `0x84622BAA = 5457292f…`（官方）。
+卡上 5 件套 = `out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文）。
+**注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
+这是落点行为，不是失败。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
 
 **2026-12-11 02:44 当前 SD（task-model 测试卡已写入）**：`F:\GX9LDR.BIN` =
 **232,492 B / `2292603d…`**；`F:\NOVAHOLD.CFG` = 550 B / `ad4b5d1c…`（`SETTLE=3000`、

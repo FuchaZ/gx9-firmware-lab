@@ -1,4 +1,8 @@
-# 2026-12-11 hookmsg 固件事故：插卡必崩，软件路已尽
+# 2026-12-11 hookmsg 固件事故：插卡必崩（已解决）
+
+> **状态：已关闭。** 事故已解决、相机已救回、开发基线已恢复。
+> **复盘（时间线/根因/决策树）见 [POSTMORTEM-2026-12-11.md](POSTMORTEM-2026-12-11.md)。**
+> 本文保留为**原始事故记录**：故障表现、8 种失败手段、救回实机记录（§10）。
 
 > **状态：现行（未解决，需硬件）**
 > 相机不是砖：**拔卡可正常开机**。插卡即崩并循环重启。
@@ -112,7 +116,7 @@ gate patch 之所以能生效，是因为它服务的三键门在**开机早期*
 | 路径 | 内容 |
 |---|---|
 | `out/analysis-hookmsg-2026-12-11.md` | 包构造、审计、失败分析 |
-| `out/SERVICE-MODE-FLASH-PROCEDURE.md` | 唯一验证过的刷机流程（含公钥/policy） |
+| `docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md` | 唯一验证过的刷机流程（含公钥/policy） |
 | `out/packages/GX9_official_v175.bin` | 官方原样 + 版本号（备用于更新路径） |
 | `firmware/GX9__V15.bin` | 官方原包（`c08354c9…`） |
 | `out/card-vault-20261211/` | 卡备份（载荷与旧包；`.gitignore` 排除） |

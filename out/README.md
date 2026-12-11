@@ -13,10 +13,13 @@
 
 ## 优先读
 
-> **2026-12-11 下午状态：相机已救回，恢复官方 1.5 原版（插卡正常）。**
-> hookmsg 事故（插卡必崩）已解决，过程与只读核对见
-> [`../docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](../docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10。
-> 相机已恢复原厂行为，可以继续上机测试卡载荷；事故期间的“需编程器”结论已作废。
+> **2026-12-11 傍晚状态：hookmsg 事故已关闭，相机已恢复到开发基线**
+> （卡加载点固件 `0x0154` + `88bac8f7` 载荷 + w300 中文；菜单呼出/隐藏与 LUT 均正常）。
+>
+> - 完整复盘（时间线/根因/恢复决策树）：[`../docs/rescue/POSTMORTEM-2026-12-11.md`](../docs/rescue/POSTMORTEM-2026-12-11.md)
+> - 从官方恢复基线：[`../docs/flash/RESTORE-DEV-ENV.md`](../docs/flash/RESTORE-DEV-ENV.md)
+> - 事故期间“需编程器”的结论已作废；“触发要拍照写卡”是 `0x8407D030` 落点行为，不是失败。
+> - 下面标注“待上机”的 `card-*` 现在可以按各自 README 上机。
 
 | 文档 | 内容 | 状态 |
 |---|---|---|

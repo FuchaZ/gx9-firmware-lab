@@ -6,16 +6,19 @@
 
 ---
 
-## ✅ 2026-12-10 当前状态（先读）
+## ✅ 2026-12-11 傍晚当前状态（先读）
 
-- **N12 常驻按键钩子已上机通过**：`persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0 awayn=0`；
-  Fn2 退出后 AF/AE 半秒长按可呼出、可多次复现；AWAY 退役。
-- **当前 SD 卡（2026-12-10）**：novax9 测试固件 `GX9__V15.bin` `be9bc7f3…`（program/header
-  0x0160，**尚未上机尝试**）；此前 `19d928fd…`（program 0x0151）更新在约 25% 中断，相机仍为
-  1.5。N12+LUT 组合卡包仍在 `out/card-n12-lut-2026-12-10/`。
-- **novax9 调研与实机尝试**：`out/analysis-novax9-2026-12-10.md`（含 §14：一次未成功的
-  刷机尝试；相机仍 1.5）。
-- 现行完整状态以 [README.md](../../README.md) §2 与 [PROGRESS.md](../../PROGRESS.md) §10–§13 为准；
+- **相机 = 开发基线**：flash 为 `GX9_minimal_v154_signed`（`0x0154`，`669ca9d4…`）：
+  `0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；`0x8407CF9A` / `0x84758000` /
+  `0x83F79020` 均官方；公钥块官方。service mode 只读 8/8 通过。
+- **卡 = `88bac8f7…` + w300 中文**（`out/card-n12-lut-cjk-2026-12-11/`）：N12 键钩子 +
+  LUT apply + 安全闸门；GR-HI 单表。真机：菜单呼出/隐藏 ✅、LUT ✅。
+- **触发**：`0x8407D030` 只在媒体 type 0/2 触发 → **插卡后要拍照一张**才出菜单；
+  这是落点行为，不是失败。
+- **刚关闭的事故**：hookmsg（`0x8407CF9A`）插卡必崩 → 已救回官方 → 已恢复基线。
+  复盘：[`../rescue/POSTMORTEM-2026-12-11.md`](../rescue/POSTMORTEM-2026-12-11.md)。
+- **恢复步骤**：[`../flash/RESTORE-DEV-ENV.md`](../flash/RESTORE-DEV-ENV.md)（从官方 6 步回到基线）。
+- 现行完整状态以 [README.md](../../README.md) §2 与 [PROGRESS.md](../../PROGRESS.md) §20–§21 为准；
   下文 2026-12-08 块保留为菜单真机成功记录。
 
 ---

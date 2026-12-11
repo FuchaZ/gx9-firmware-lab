@@ -20,7 +20,7 @@
 
 1. [`../README.md`](../README.md) —— 项目是什么、当前状态、快速开始
 2. [`../PROGRESS.md`](../PROGRESS.md) —— 事实版进度与待办
-3. [`rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) —— 最近一次事故与救回
+3. [`rescue/POSTMORTEM-2026-12-11.md`](rescue/POSTMORTEM-2026-12-11.md) —— 最近一次事故的完整复盘
 4. [`analysis/GX9-地址表-v0.md`](analysis/GX9-地址表-v0.md) —— 地址与字节级证据
 
 ## 常用入口
