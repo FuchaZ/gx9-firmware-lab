@@ -1165,3 +1165,19 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 产物：载荷 `d0b69c04…`（231,348 B）+ 语言包 `adbf9eac…`。
 - 详见 `out/analysis-lut-playback-guard-2026-12-11.md`。
 
+---
+
+## 23. 2026-12-11 深夜：UI 焦点 + OSDOFF 真机结果（含花屏新问题）
+
+- **通过**：进入编辑的焦点立即出现（`st.repaint=1` → swap 下一帧整页 recompose）；OSDOFF 菜单内生效，
+  且呼出后未再覆盖（`nav_reopen` 补装 `osd_off_install`）；菜单下关机正常。
+- **副作用（`SWALLOW=0` 的预期代价）**：菜单操作同时被相机接收（方向键/MENU 触发相机界面）。
+  根治需按码过滤（`keyswallow.h` 记录过码 `4/8/0x10/0x400`，写码点未定位）。
+- **新问题**：菜单打开时关机 → 再开机**花屏** → 拔卡重启恢复。
+  推断原因：GX9 软开关**关机不清 RAM**，载荷与 swap hook 残留，下次开机钩子先于显示初始化接管。
+  临时规避：关机前 Fn2 退出菜单，或开机前拔卡。根治：首次 swap 的就绪检测 / 关机清理。
+- **待办**：① 按码过滤（P0）；② 花屏（P0）；③ 快门半按隐藏菜单（P1，需先确认半按码）；
+  ④ `edit` 套件 6 项断言随 `st.repaint` 更新（P2）。
+- 产物：`GX9LDR 5c0492ab…`（231,548 B）+ `NOVALANG adbf9eac…`，CFG `OSDOFF=1 SWALLOW=0`。
+- 详见 `out/analysis-ui-focus-osdoff-swallow-2026-12-11.md`。
+

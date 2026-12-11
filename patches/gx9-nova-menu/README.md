@@ -5,8 +5,11 @@
 > N12+LUT 组合卡 **231,248 B / `88bac8f7…`**，载荷由兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`
 > 分支 `f2b-lut-apply-hook` @ **`2a6a941`** 构建（N12 隔离卡已上机通过，组合卡待上机）。
 > 上一张已上机卡是安全闸门 **229,776 B / `1cda2a30…`**（@ `46741c6`，idgate 0x0152/0x0153 修正）。
-> **从本补丁集无法重建当前卡**；重建必须用该工作树 + `port/gx9/navv4/build_navv4_local.sh`。
-> 已经把 0001–0008 之后的内容视为“只在兄弟仓库本地分支”，不再假装本目录是完整快照。
+> **2026-12-11 晚更新**：`0011-our-line-2026-12-11.patch` 已把本轮全部代码改动
+> （字体、LUT 回放门控、UI 焦点、OSDOFF 重装）以普通 diff 归档到本目录；
+> 当前卡载荷 `5c0492ab…`（231,548 B）+ `NOVALANG adbf9eac…`，CFG `OSDOFF=1 SWALLOW=0`。
+> 重建仍用兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook`
+> （本补丁的基线是 `2a6a941`）。
 
 > 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
 > 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
@@ -37,6 +40,14 @@
 |---|---|---|
 | `0009-cjk-font-weight.patch` | `port/gx9/cjk/fontlib.py` 新增 `cjk_font()`，把 CJK 面固定到 `NOVA_CJK_WGHT`（默认 **300**）；`verify_glyphs.py` 同步 + `en.txt` 重复行放宽 | **是**（修中文缺笔根因） |
 | `0010-cjk-regression-test.patch` | 新增 `port/gx9/navv4/test_navv4_cjk.py`（C1–C5，含字重 ink 下限）；两个 `build_navv4*.sh` 在打完语言包后调用它 | 建议 |
+## 0011（2026-12-11 晚）：本轮代码改动全量快照
+
+| 补丁 | 内容 | 基线 |
+|---|---|---|
+| `0011-our-line-2026-12-11.patch` | **普通 diff**（`git apply`）：字体 wght=300、LUT 页 help 分组、LUT 回放门控（LR `0x0403E07A` 清空 section）、EDIT 焦点（`st.repaint` 整页 recompose）、`nav_reopen` 补装 OSDOFF、相关测试与 `v4-edits.patch` | `2a6a941` |
+
+**已知**：`edit` 套件仍有 4 项断言待随 `st.repaint` 更新（cancel 残留、整页 compose 的像素范围、compose 次数）；
+不影响真机行为，详见 `out/analysis-ui-focus-osdoff-swallow-2026-12-11.md`。
 
 **根因**：`NotoSansSC-VF.ttf` 的 `fvar` `wght` 默认是 100（Thin），`fontlib.py` 不设变体轴，
 汉字全部按 Thin 出图，4-bit 量化后整条笔画归零。**未改** `i18n_pack.c` / `LANG_MAX` / 任何载荷逻辑。
