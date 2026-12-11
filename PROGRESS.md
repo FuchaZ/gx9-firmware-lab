@@ -1534,3 +1534,21 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   （6 个问题：apply 入口数量、OSD plane-enable 边界、软关机残留、`request+0xb70` 签名、
   HOT 判定、`0x19A2C800` uncached；附我们能回报的 4 项）。
 - **未刷固件、未写 EEPROM。**
+
+---
+
+## 38. 2026-12-11 深夜：花屏根因——固件 dcache_clean 只到 DMB，缺 DSB（2f4ed003）
+
+- **反汇编 `0x0432688C`（firmware `dcache_clean`）**：
+  ```
+  843268b4  e2844040  add r4, r4, #64
+           ee074f3a  mcr 15,0,r4,cr7,cr10,{1}   @ DCCMVAC per 64 B line
+  843268c4  f57ff05f  dmb sy                    @ ★ DMB，不是 DSB
+  ```
+  DMB 只保证访问顺序，不保证写完成。显示侧通过 **uncached 别名**（`0x19A2C800`）读同一块物理内存，
+  CPU 的写必须在面板 latch 之前完成。Muyky 的真机笔记明确说 `dsb sy`——正是这个差异。
+- **修复**：`plat_gx9.h` 是受保护输入（`check_navv4` 钉住 `nova_min` 副本，改它会让构建失败），
+  所以在 `navanav.c` 里加 `nav_flush()` = `plat_flush()` + `__asm__ volatile("dsb sy" ::: "memory")`，
+  替换 3 处显示相关 `plat_flush`（`compose_band` / `present_rect` / `blank_osd`）。
+- **产物**：`2f4ed003…`（233,880 B），已写 SD。
+- **未刷固件、未写 EEPROM**。
