@@ -24,7 +24,7 @@
 
 ## 2. 当前状态（2026-12-11）
 
-> **2026-12-11 上午最新：hookmsg 实验（已刷入，插卡必崩循环重启，软件路已尽）**
+> **2026-12-11 下午最新：hookmsg 事故已救回，相机恢复官方 1.5 原版（插卡正常）。**
 >
 > 目标是把“读卡”从 `0x8407D030`（仅媒体 type 0/2，即拍照写卡才触发）前移到
 > `0x8407CF9A`（媒体循环每轮取消息前），实现“插卡即出菜单”。
@@ -35,22 +35,22 @@
 > - **结果：插卡必崩并循环重启；拔卡完全正常**（固件未损坏，可当普通相机用）。
 > - 已试 8 种软件手段全部失败，根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，
 >   那时缓存已刷新；gate patch 能生效是因为它服务的三键门在开机早期读取。
-> - **结论：软件层到头，需编程器/维修治具整体重刷 flash。**
-> - 详见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](out/INCIDENT-2026-12-11-hookmsg-boot-loop.md)、
->   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)、
+> - **当时的结论（已被下午的救回推翻）**：软件层到头，需编程器/维修治具整体重刷 flash。
+> - 详见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)、
+>   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)、
 >   [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)。
 >
-> **2026-12-11 下午复核（拯救方案）**：上述“软件层到头”是针对“RAM 绕过 hook”的结论；
-> 另有一条**未试的刷写路径**：三键 **↑**（`AF/AE + PLAY + ↑`，2026-12-08 已验证读包/校验走通）+
-> 卡根官方包改名 `MC282.upd`；若 ↑ 被版本比较拒绝，再试 **↓**（`0x510` 跳过版本比较）。
-> 2026-12-08 同条件（插卡 + 真冷启动 + P 档 + 三键）已走通“读包/校验”（AF 灯闪几下 → 常亮 10–20 秒），
-> 当时没刷成只因版本相同 + flash 公钥是项目公钥；**本轮离线核对确认当前 flash 公钥已回官方**，
-> 官方签名包能被接受。首选方案与 A–G 备选（全零签名高版本包、uncached 幂等门、service mode 插卡诊断、送修）见
-> [`out/RESCUE-PLAN-2026-12-11.md`](out/RESCUE-PLAN-2026-12-11.md)。
+> **2026-12-11 下午：救回成功（软件路径，未拆机）。** 卡根官方原包改名 `MC282.upd`，
+> 三键 **↑**（`AF/AE + PLAY + ↑`）冷启动 → 卡在 program 启动前挂载、插卡不再崩；
+> 回放 updater 读高版本项目签名包 → 弹更新 → 按「是」→ 约 25% 弹“请关闭相机然后重新打开”
+> → 照做重启 → **program 回到官方 1.5 原样（`0x0151`）**。
+> service mode 只读核对 9 个历史改动区全部官方（见
+> [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10.2）。
+> 完整方案与备选仍保留在 [`out/RESCUE-PLAN-2026-12-11.md`](docs/rescue/RESCUE-PLAN-2026-12-11.md)。
 
 | 模块 | 状态 | 摘要 |
 |---|---|---|
-| 相机 / 刷机 / 救回 | ✅ | 已从 novax9 1.6 回滚到 1.5/hybrid 0x0170；program 0x0153 + 项目公钥 + auto 桩 + `0x8407D030` 卡钩子；回放可刷、可回滚；`PLAYBACK + Q.MENU` 救回 |
+| 相机 / 刷机 / 救回 | ✅ | **官方 1.5 原版（2026-12-11 下午救回）**：hook/loader/桩/项目公钥/版本抬高全部不存在；插卡正常；service mode 9 区核对全部官方 |
 | 卡载荷菜单 | ⚠️ | 历史真机通过（11 页 / 47 行 / 432 值）；2026-12-10 晚回滚后最新测试未复现；见 §2 下文 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
@@ -63,14 +63,13 @@
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
 | 新卡加载点 `0x8407D030` | ✅ | 当前 hybrid 固件已刷入；canary 在挂载成功时写出 `GX9TRIG.TXT`；菜单载荷仍待复测 |
 
-**当前相机（2026-12-11 凌晨，最新事实）**：已从 novax9 1.6 回滚到 **1.5 / program 0x0153**。
-当前整机固件是 `out/packages/GX9_minimal_v153_v171_restore.bin`（`5bdf7f04…`，header 0x0171，
-program `fa7b3d2b…`）；它与 12:18 原包 `out/card-flash-minimal/GX9__V15.bin`（`347AC656…`）
-的固件分区逐字节相同，只有 UPD header/CRC/签名不同。service mode 回读：
-`0x03F79020 = 3C F2 CC FE`（官方 auto hook）、`0x04759000 = FF`（auto 桩已消失）、
-`0x0407D030 = 21 F6 E6 FF`（卡钩子）、`0x03E9F000` 152 B stub、`0x03F60000 = 51 01 53 01`、
-`eep_fix policy=0`。**`0x8407D06A` 已回到官方 `8d f1 87 fb`，没有 novax9 残留。**
-详见 [`out/analysis-novax9-rollback-2026-12-10.md`](out/analysis-novax9-rollback-2026-12-10.md)
+**当前相机（2026-12-11 下午，最新事实）**：**官方 1.5 原版**（program `0x0151`）。
+program 的 9 个历史改动区（`0x8407CF9A` / `0x8407D030` / `0x8407D06A` / `0x84758000` /
+`0x84759000` / `0x847E0000` / `0x03E9F000` / `0x83F60000` / 公钥块 `0x84622BAA`）
+service mode 只读核对**全部与官方逐字节相同**；policy `0x0000`。
+→ **hook / loader / 桩 / 项目公钥 / 版本抬高全部不存在，插卡正常。**
+救回过程见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) §10。
+旧的变砖/回滚记录（novax9 → 1.5/0x0153）见 [`out/analysis-novax9-rollback-2026-12-10.md`](out/analysis-novax9-rollback-2026-12-10.md)
 与 [`out/analysis-nova-trigger-after-novax9-2026-12-11.md`](out/analysis-nova-trigger-after-novax9-2026-12-11.md)。
 
 **2026-12-11 02:44 当前 SD（task-model 测试卡已写入）**：`F:\GX9LDR.BIN` =
@@ -247,21 +246,27 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 | `fs_open/read/write/close` | `0x84209A2C` / `0x84209BEA` / `0x84209C28` / `0x84209BC0` |
 | 缓存原语 | clean+inv `0x84326778`；clean `0x8432688C` |
 
-> 每条地址的原始字节与判据见 [`GX9-地址表-v0.md`](GX9-地址表-v0.md)。
+> 每条地址的原始字节与判据见 [`GX9-地址表-v0.md`](docs/analysis/GX9-地址表-v0.md)。
 
 ---
 
 ## 8. 仓库结构
 
 ```
-README.md / PROGRESS.md / GX9-*.md   核心文档
-docs/INDEX.md                       文档地图
-out/                                分析、日志、卡包（大部分本地）
-tools/                              造包 / 验签 / 审计 / 反汇编
-port/                               自制载荷源码
-usb/                                service mode 工具（慎用）
-archive/                            历史归档
-.nova-src/                          上游 NOVA（本地，不入库）
+README.md / PROGRESS.md              入口与事实进度
+docs/                                分类文档
+  README.md                          文档分类导航
+  INDEX.md                           全仓库 Markdown 地图与维护规则
+  rescue/                            救砖 / 救回
+  flash/                             刷机
+  analysis/                          总纲 / 地址表 / 方案
+  status/                            交接 / 当前状态
+out/                                 分析、日志、卡包（大部分本地）
+tools/                               造包 / 验签 / 审计 / 反汇编
+port/                                自制载荷源码
+usb/                                 service mode 工具（慎用）
+archive/                             历史归档
+.nova-src/                           上游 NOVA（本地，不入库）
 ```
 
 ---
@@ -270,11 +275,11 @@ archive/                            历史归档
 
 **核心**
 
-- [GX9-总纲.md](GX9-总纲.md) · [GX9-地址表-v0.md](GX9-地址表-v0.md) ·
-  [GX9-刷机路径与更正.md](GX9-刷机路径与更正.md) ·
-  [GX9-变砖诊断与挽回评估.md](GX9-变砖诊断与挽回评估.md) ·
-  [GX9-交接文档-当前状态.md](GX9-交接文档-当前状态.md)
-- [PROGRESS.md](PROGRESS.md) · [docs/INDEX.md](docs/INDEX.md) · [out/README.md](out/README.md)
+- [GX9-总纲.md](docs/analysis/GX9-总纲.md) · [GX9-地址表-v0.md](docs/analysis/GX9-地址表-v0.md) ·
+  [GX9-刷机路径与更正.md](docs/flash/GX9-刷机路径与更正.md) ·
+  [GX9-变砖诊断与挽回评估.md](docs/rescue/GX9-变砖诊断与挽回评估.md) ·
+  [GX9-交接文档-当前状态.md](docs/status/GX9-交接文档-当前状态.md)
+- [PROGRESS.md](PROGRESS.md) · [docs/README.md](docs/README.md) · [docs/INDEX.md](docs/INDEX.md) · [out/README.md](out/README.md)
 
 **最近分析与证据**
 

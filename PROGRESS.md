@@ -20,8 +20,8 @@
 >   `PLAYBACK + Q.MENU`（仍走媒体任务）、改字面量、直接写 `status[0x14]`（被 D-cache 刷新冲掉）。
 > - 根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，此时缓存已刷新。
 > - **结论：软件层到头，需编程器/维修治具整体重刷 flash。** 详见
->   [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](out/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
-> - 新增刷机流程文档：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)
+>   [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
+> - 新增刷机流程文档：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](docs/rescue/SERVICE-MODE-FLASH-PROCEDURE.md)
 >   ——service mode 写**项目公钥**（+`policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。
 >   实测确认：只写 `policy=1` 而公钥仍是官方，必卡 30%。
 > - 可复现脚本：`out/incident-2026-12-11/`（7 个，只读/只写 RAM）。
@@ -1095,3 +1095,20 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   task 模型没有改变事件源；entry 时序不是瓶颈。下一步转固件 auto-boot loader 或继续定位
   卡插入/挂载消息，不再在 payload 的 entry/task/SETTLE 上继续试。
 
+
+---
+
+## 20. 2026-12-11 下午：hookmsg 事故救回成功（官方 1.5 原版）
+
+- 方法：卡根官方原包改名 `MC282.upd`（`c08354c9…`，`0x0151`，官方签名）→ 拔电池 ≥2 分钟 → P 档
+  → 三键 ↑（`AF/AE + PLAY + ↑`，`0x508`）冷启动 → AF 灯常亮 10–20 秒（门过、读包走通、
+  卡在 program 启动前挂载，插卡不再崩）→ 回放 updater 读卡根 `GX9__V15.bin`（项目签名，
+  program 官方原样 + program 内版本 `0x75`，包头 `0x175`）→ 弹更新 → 按「是」→ 约 25% 弹
+  “请关闭相机然后重新打开” → 照做重启 → program 回到官方 1.5。
+- 25% 提示是更新器写入阶段结束后的重启提示，不能单独当失败判据；novax9 那次的 25% 是
+  “包版本与机身相同”，这次包版本高于机身，重启后写入已完成。
+- service mode（`04DA:2370`）只读核对：`0x8407CF9A` / `0x8407D030` / `0x8407D06A` /
+  `0x84758000` / `0x84759000` / `0x847E0000` / `0x03E9F000` / `0x83F60000`（= `51 01 51 01`）
+  / 公钥块 `0x84622BAA` 全部与官方逐字节相同；policy `0x0000`。
+- 结论：“软件层到头、需编程器”作废；不需要拆机。`0x510`（↓）在本机从未跑通，实际成功的是 ↑。
+- 详见 `out/INCIDENT-2026-12-11-hookmsg-boot-loop.md` §10。

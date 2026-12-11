@@ -13,12 +13,12 @@
 > **2026-12-09 复查（LUT）**：`0x8403E990`（LUT apply）只有两个调用者
 > `0x8403F31E bl` / `0x8403F7B6 b.w`；`avio+0x138 == 0xFF` 时走固定图像备用路径，
 > 且 `0x8403F5BC` 每次清 flags/value/mode。`0x843×4 = 0x210C`（§2.2 的 0x20CC 是旧口误，
-> 已在该节勘误）。完整推导见 [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md)。
+> 已在该节勘误）。完整推导见 [`out/analysis-route-review-2026-12-09.md`](../../out/analysis-route-review-2026-12-09.md)。
 
 > ⚠️ **2026-12-06 晚更正**：本表 §6.6 把 `0x83F7901E` 的三键路径当成了唯一的固件更新入口，
 > §11 关于 `0x35` / `0x38` 的结论、以及数据地址「运行时 +0x80000000」的注释都有误。
 > 官方更新路径（回放模式）一直正常，自定义固件 `GX9_stage1.bin` 已刷入。
-> 最新事实见 [`GX9-刷机路径与更正.md`](GX9-刷机路径与更正.md)。本文保留原文，仅作追溯。
+> 最新事实见 [`GX9-刷机路径与更正.md`](../flash/GX9-刷机路径与更正.md)。本文保留原文，仅作追溯。
 
 ---
 
@@ -2571,7 +2571,7 @@ for ins in md.disasm(program_bin, BASE): ...
 ## 11. ROM BACKUP 与更新入口（2026-12-06 真机实测）
 
 > ⛔ **必读**：这一节记录了三键更新入口失效的事故（官方更新路径不受影响，见 `GX9-刷机路径与更正.md` §1）。
-> 完整复盘见 [`out/analysis-rom-backup.md`](out/analysis-rom-backup.md)。
+> 完整复盘见 [`out/analysis-rom-backup.md`](../../out/analysis-rom-backup.md)。
 >
 > **§10 的「下一步」大多已过时**（区域解锁已确认做不到、blob 已验证、三键入口仍失效）。
 

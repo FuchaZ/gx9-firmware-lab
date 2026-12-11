@@ -2,7 +2,7 @@
 
 > **已离线构建并审计；后续已上机刷入**：`v154_signed`（`16da2b30…`）刷入相机后
 > **插卡必崩并循环重启**（拔卡正常）。失败分析与根因见
-> [`INCIDENT-2026-12-11-hookmsg-boot-loop.md`](INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
+> [`INCIDENT-2026-12-11-hookmsg-boot-loop.md`](../docs/rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
 > payload 仍用现有 task-model 卡（`2292603d…`，entry 只 `acre_tsk`）。
 
 ---

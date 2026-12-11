@@ -1,8 +1,8 @@
 # GX9 · NOVA 移植交接文档
 
 > 2026-12-05 · **给接手工作的会话**。读完这一份就能开工，不用重扫全部历史。
-> 详细技术数据在 [`GX9-地址表-v0.md`](GX9-地址表-v0.md)，总体判断在 [`GX9-总纲.md`](GX9-总纲.md)，
-> 文档地图与状态见 [`docs/INDEX.md`](docs/INDEX.md)。
+> 详细技术数据在 [`GX9-地址表-v0.md`](../analysis/GX9-地址表-v0.md)，总体判断在 [`GX9-总纲.md`](../analysis/GX9-总纲.md)，
+> 文档地图与状态见 [`docs/INDEX.md`](../INDEX.md)。
 
 ---
 
@@ -15,7 +15,7 @@
   1.5。N12+LUT 组合卡包仍在 `out/card-n12-lut-2026-12-10/`。
 - **novax9 调研与实机尝试**：`out/analysis-novax9-2026-12-10.md`（含 §14：一次未成功的
   刷机尝试；相机仍 1.5）。
-- 现行完整状态以 [README.md](README.md) §2 与 [PROGRESS.md](PROGRESS.md) §10–§13 为准；
+- 现行完整状态以 [README.md](../../README.md) §2 与 [PROGRESS.md](../../PROGRESS.md) §10–§13 为准；
   下文 2026-12-08 块保留为菜单真机成功记录。
 
 ---
@@ -27,7 +27,7 @@
 >
 > **成功的关键**：`policy=1`（`0x83F1801A`）写入 RAM 后**不重启、不切模式，直接拔 USB 线**，
 > 再进回放模式刷 `0x0152` 全零签名包。之前所有卡 30% 都是因为 policy 在切模式时复位成了 0。
-> 完整流程、包哈希、日志证据见 [`GX9-刷机成功记录-2026-12-08.md`](GX9-刷机成功记录-2026-12-08.md)。
+> 完整流程、包哈希、日志证据见 [`GX9-刷机成功记录-2026-12-08.md`](../flash/GX9-刷机成功记录-2026-12-08.md)。
 >
 > **当前可用卡包（2026-12-09 更新）**：
 >
@@ -83,9 +83,9 @@
 >
 > **路线对照（2026-12-08 更新，2026-12-09 复查）**：另一路线走热插拔/显示接管
 > （回信原件在 `archive/collab/`，本地保留、不入库；交叉验证见
-> [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md)）；
+> [`out/analysis-collab-crosscheck-2026-12-08.md`](../../out/analysis-collab-crosscheck-2026-12-08.md)）；
 > 我们走“刷入式 + 安装/恢复底座”。两条路互补，离线清单见
-> [`out/analysis-route-split-and-offline-plan.md`](out/analysis-route-split-and-offline-plan.md)（历史）。
+> [`out/analysis-route-split-and-offline-plan.md`](../../out/analysis-route-split-and-offline-plan.md)（历史）。
 >
 > **2026-12-08 交叉验证（已完成）**：对方给的 4 条锚点在官方明文上**全部命中**，
 > 其中 3 条逐字节一致——卡加载点 `0x8407D030`（`bl 0x8407C8EE`）、
@@ -93,7 +93,7 @@
 > **`0x0407D030` 是我们此前没有的卡加载点**，落在事件回调 `0x8407CF78` 内，
 > 不是启动早期路径；它可能替掉现有「早期 hook + 两段式读卡」的设计。
 > 已落盘地址表 §3.2，详见
-> [`out/analysis-collab-crosscheck-2026-12-08.md`](out/analysis-collab-crosscheck-2026-12-08.md)。
+> [`out/analysis-collab-crosscheck-2026-12-08.md`](../../out/analysis-collab-crosscheck-2026-12-08.md)。
 
 ---
 
@@ -109,7 +109,7 @@
 > → 屏幕亮 → 进回放模式 → 更新确认 → 选是 → 刷入 GX9_auto_stage1.bin
 > ```
 > 完整排查过程（8 次实测 + 反汇编取证）见
-> **[`GX9-变砖诊断与挽回评估.md`](GX9-变砖诊断与挽回评估.md)**。
+> **[`GX9-变砖诊断与挽回评估.md`](../rescue/GX9-变砖诊断与挽回评估.md)**。
 >
 > **v6 产物已删除（2026-12-10）**；sha256 `8f737048…` 仅作事故记录。
 > 正确路线：先只装 hook、**不读卡**，用 `ST_IMG` 验证 tramp
@@ -124,7 +124,7 @@
 > 随后熄灭；**插卡**流程可继续走到回放模式。
 
 **自定义固件已刷入过相机，「更新入口永久失效」的结论不成立。**
-完整事实见 [`GX9-刷机路径与更正.md`](GX9-刷机路径与更正.md)，与本文冲突时以它为准。
+完整事实见 [`GX9-刷机路径与更正.md`](../flash/GX9-刷机路径与更正.md)，与本文冲突时以它为准。
 
 > ⚠️ 本表是 **2026-12-08 14:10 的快照**；当前 flash 已是 `GX9_auto_stage1_3key.bin`
 > （见本文开头与 README §2），不要把本表的“官方 1.5 原样”当现行状态。
@@ -190,7 +190,7 @@ EEPROM          ✅ 已回到原始值，本地有完整备份
 > **唯一未完成的测试**：让相机正常使用几分钟，让 I-cache 行被自然替换，再按三键。
 > 零成本，但本轮未做；此后也未再执行。
 
-- 事故细节、全部恢复尝试、未解之谜 → **[`out/analysis-rom-backup.md`](out/analysis-rom-backup.md)**
+- 事故细节、全部恢复尝试、未解之谜 → **[`out/analysis-rom-backup.md`](../../out/analysis-rom-backup.md)**
 - **后来人不要再碰 `ROM BACKUP` 的 `SDALL→DSC(FORCE)` / `SDUSER→DSC` / `ADJFLAG` / `WBADJ`**
 - 改 EEPROM 单字应该用 USB `0x34`（单字写）+ `0x38`（单字读回验证），**不要整体回写**
 
@@ -363,7 +363,7 @@ libusb 在 `<本机路径>/Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources
 >
 > **✅ 2026-12-09 复查（以此为准；上面这段保留为历史）**
 >
-> 完整推导见 [`out/analysis-route-review-2026-12-09.md`](out/analysis-route-review-2026-12-09.md)。
+> 完整推导见 [`out/analysis-route-review-2026-12-09.md`](../../out/analysis-route-review-2026-12-09.md)。
 >
 > 1. **apply 只有两个调用点**：`0x8403F31E bl 0x8403E990`（`avio+0x138 != 0xFF`）与
 >    `0x8403F7B6 b.w 0x8403E990`（`avio+0x138 == 0xFF`）。正式方案只钩这两条 4 字节分支。
@@ -491,7 +491,7 @@ libusb 在 `<本机路径>/Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources
 > `GX9_auto.bin` 是例外：它把 `0x83F79020` 的 `bl 0x841B5DBC` 改成 loader，
 > **每次开机自动执行**，不依赖三键；同样未刷，风险见 `out/analysis-auto-trigger.md` §7。
 
-**这是用户选定的路线，交付物在 [`GX9-SD卡hook方案-交付说明.md`](GX9-SD卡hook方案-交付说明.md)。**
+**这是用户选定的路线，交付物在 [`GX9-SD卡hook方案-交付说明.md`](../analysis/GX9-SD卡hook方案-交付说明.md)。**
 
 改造内容（3 处，共 **250 字节**）：
 
