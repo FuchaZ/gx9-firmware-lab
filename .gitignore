@@ -83,6 +83,9 @@ out/collab-*.md
 # 检查用相机原图（单张 9 MB；小尺寸证据图在 out/hwlogs/ 下入库）
 out/inspect/
 
+# 2026-12-11: 上机原图（单张 6-9 MB，4 张共 27 MB）不入库；日志/CFG 文本仍入库
+out/hwlogs/**/*.JPG
+
 # ---- 会话临时分析脚本（不入库）----
 tmp/
 out/keyswallow/

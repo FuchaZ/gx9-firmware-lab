@@ -1,8 +1,27 @@
 # GX9 × NOVA 进度与待办（事实版）
 
+> **2026-12-11 凌晨更新**：12:18 原包已确认 = `out/card-flash-minimal/GX9__V15.bin`
+> （`347AC656…`，0x0153，program `fa7b3d2b…`）；与当前 `v171_restore` 的固件分区
+> 逐字节相同（仅 UPD header/CRC/签名不同）。`8FA2D101` 是 17:32 重建包
+> （program `9b4d579c…` = base+76），不是 12:18 原包。`1cda2a30` 基线已恢复；
+> 菜单/LUT 行为与 12:18 日志同构；触发仍依赖带卡重启/拍照写卡，根因在挂载/状态，
+> 不在固件。详见 `gx9-main/CURRENT.md` 顶部与 `gx9-main/reports/2026-12-11-*.md`。
+
 > 2026-12-09 晚 · 只记录已确认的事实、日志与实验结果。
 > 推断、假设和可行性估计不写入本文；未验证项单独列在 §5。
 > 文档地图与状态见 [`docs/INDEX.md`](docs/INDEX.md)。
+
+> **2026-12-11 上午：hookmsg 实验（已刷入，插卡卡死）**
+>
+> - 目标：把读卡从 `0x8407D030` 前移到 `0x8407CF9A`（媒体循环每轮取消息前），
+>   让“插卡即出菜单”。
+> - 包 `GX9_hookmsg_v154_signed.bin`（`16da2b30…`，`0x0154`，项目签名）**刷入成功**。
+> - **插卡卡死**：`0x8407CF9A` 太早，文件系统未就绪，`fs_open` 崩溃；拔卡可正常开机。
+> - 已备回滚 `GX9_restore_v174_signed.bin`（`07285b73…`，`0x0174`，项目签名）。
+> - **新增刷机流程文档**：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)
+>   ——service mode 写**项目公钥**（+`policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。
+>   实测确认：只写 `policy=1` 而公钥仍是官方，必卡 30%。
+> - 详见 [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)。
 
 ---
 
@@ -10,8 +29,9 @@
 
 菜单/LUT/刷机/救回已真机跑通；**LUT 颜色**已用 Cb/Cr 修正表验证（暖橙 + GR-HI 黑白 JPEG），
 **菜单守卫**（alpha 90%→50%）修复后 11 页菜单 + LUT 页真机可用；**SMP 跨核缓存**修复已构建
-（v6/v8）。**主动呼出**：AWAY auto-hide + AF/AE 成功，但 Fn2 隐藏会丢相机信息显示、隐藏 Fn2
-彻底退出后不能呼出；正确解是常驻按键钩子（上游 NOVA 模型），尚未做。
+（v6/v8）。**主动呼出**：AWAY 路线已退役；N12 常驻按键钩子（上游 `key_after` 模型）已按
+“钩子常驻、菜单开关只改状态”实现，2026-12-10 上机通过——Fn2 退出后 AF/AE 半秒长按可呼出、
+可多次复现（`reopen=4`）。N12+LUT 组合卡 `88bac8f7…` 已备，**待上机**。
 navv10（221,448 B `8a390f05…`）三卡未上机，navv11 未开始。
 
 ---
@@ -440,6 +460,8 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 
 ### 1.25 主动呼出 v7/v8：auto-hide 成功，Fn2 语义有已知问题（2026-12-10 凌晨）
 
+> 后续：AWAY 路线已退役；N12 常驻键钩子 2026-12-10 上机通过，见 §12。
+
 | 事实 | 值 |
 |---|---|
 | v7 `1640e453…` | HOLD 15 秒自动隐藏 → AF/AE 呼出成功（用户确认）；隐藏时 `blank_osd` 清 OSD、唤醒重装 SWALLOW/OSD |
@@ -654,7 +676,7 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 | **N10-1** | navv10 三卡真机：探针v3-安全 → 设置读取 → navv10-真读写 | artifacts 组卡；同一张 SD 卡 | 见 `out/analysis-navv10-integration-2026-12-09.md` §2 |
 | **N10-2** | ✅ 修 Cb/Cr、重生成 `NOVALUTS.BIN` | 已完成 | 新表 `cef15d2a…`；`tools/test_novaluts_cbcr.py` PASS；真机暖橙 + GR-HI 黑白 |
 | **N11** | 合并 f2b + origin/main，建 navv11（navv10 + LUT apply） | N10-1 / N10-2 | navv10 基线 466 断言 PASS；navv11 纯拷贝 cmp 相同；只读→写→页 0 集成；**把 v4 守卫（alpha 50 / clean+invalidate / PL0 / retry）与 SMP 修复一并带进 navv11** |
-| **N12** | **常驻按键钩子（上游 `key_after` 模型）**：键扫描/发布站点常驻，长按 MENU/DISP/Fn1 → 重新安装交换钩子 + compose；菜单关闭正常 `unhook()` | 无（替代 AWAY） | 退出后按呼出键菜单回来；相机信息显示不丢；不再依赖 `blank_osd` |
+| **N12** | ✅ **已上机通过（2026-12-10，§12）**：**常驻按键钩子（上游 `key_after` 模型）**——键扫描站点常驻，AF/AE 长按 → 重新安装交换钩子 + compose；菜单关闭正常 `unhook()` | 无（替代 AWAY） | `reopen=4`、`reopenf=0`、`awayn=0`；Fn2 退出后 AF/AE 半秒长按可呼出；相机信息显示不丢 |
 | **N13** | 多表实时切换：2 表包（GR-HI + PT400）上机，菜单换表画面立即变；否则双缓冲重打包 + 签名 serial | 2 表包 `out/NOVALUTS_2lut.bin` | 换表后预览/JPEG 立即变；`nav_lut_set` 触发的重打包路径 |
 | **N14** | `0x05`/`0x07` 纯亮度对照：Y 反相、Cb/Cr 恒等的 LUT 各测一次 | 纯亮度表 | 0x05 下画面是否变；决定 luma 位 |
 
@@ -662,8 +684,11 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 
 ## 5. 未验证项（不作为事实）
 
+> 2026-12-09 之后 F2 系列已推进：LUT 直出（预览 + JPEG）由 F2B2 / 2B3b / v4 真机验证
+> （§1.15 / §1.22 / §1.23），本节中 `LUTWRITE=2` 的疑问已被 apply 钩子路线取代，保留作历史。
+
 - `0x0739D888` 是否可写、是否是 AVIO 真正使用的 image。
-- `LUTWRITE=2` 是否能让 LUT 生效。
+- ~~`LUTWRITE=2` 是否能让 LUT 生效。~~（已被 F2 系列取代）
 - `avtab2` 的 `0x0E` 等值是否对应 LUT 模式。
 - 写 kind=1 是否会导致菜单起不来/黑屏。
 - S5 的方法论是否适用于 GX9 的 kind=1 槽。
@@ -697,6 +722,9 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 **产物**：`out/GX9LDR_NAVV4.BIN` **229,780 B / `bac6338ba4661d7fc7678d8227830101532f69d9875a435578611e944fc584be`**
 （裸包 229,740 B / `5c19084a…`；安全闸门阶段的 226,072 B 是历史）。卡包：`out/card-safety-gates-2026-12-10/`。
 
+> 后续：首版 `bac6338b…` 上机被 `why=0x33` 拒；补 `0x0152/0x0153` 后 `1cda2a30…` 已于
+> 2026-12-10 上机通过，见 §9/§10。
+
 **离线验证（全部本机 unicorn/静态）**
 - `check_navv4.py` 414/0（新增闸门组）；novahold 回归 124/0；store 38/0；edit 406/0；pages 423/0；navv5 pages 167/0。
 - 闸门探针：fresh → `stage=2 fail=0` 且写 64 B 卡文件；SAFE → `0x32`；fail=3 / ARMED fail=2 → `0x31`；
@@ -723,7 +751,8 @@ mode/签名与 shadow。判读见卡包 `README.md`。
 **验证**：`check_navv4` 426/0；novahold 124/0；store 38/0；edit 406/0；pages 423/0；navv5 pages 167/0；LUT3D pack 39/0、hook 95/0；本地轴序 47/47；Cb/Cr PASS；LUTPROBE 对 LUT 区 0 写。
 主 BIN 验证：`LUT3D_HOOK=0` 站点不动；`=1` 写 BL/跳板、`l3dst=0`，释放恢复 `ff f7 37 fb`。
 
-**仍未上机**：0x07/0x05 画面/JPEG A/B、LUTKEEP 拔电池、多表 UI 切换、LUT3D_HOOK 真机可写性、8 B 跳板两次 4 B 写窗口。
+**仍未上机**：`0x05` 纯亮度 A/B、多表 UI 切换、`LUT3D_HOOK` 真机可写性、8 B 跳板两次
+4 B 写窗口。（`0x07` 已由 §10 上机；`LUTKEEP` 已由 F2B2/N12 实际使用。）
 
 **早报**：`out/lut-static-report-2026-12-10.md`。
 
@@ -766,6 +795,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 **已知问题**：Fn2 退出后 AF/AE LOCK 无法再次呼出。Fn2 走 `unhook()`，交换钩子已移除，
 没有常驻按键钩子；与状态汇总 §2 已知问题 #2 相同，不是本轮闸门/LUT 改动引入。
 **下一步**：P0 常驻按键钩子（常驻钩子 + 菜单开关只改状态），不再改 AWAY/交换钩子。
+→ **已闭环**：N12 常驻按键钩子 2026-12-10 上机通过（§12，`reopen=4`）。
 
 ---
 
@@ -782,7 +812,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 
 ---
 
-## 12. 2026-12-10 N12 常驻按键钩子（已构建，待上机）
+## 12. 2026-12-10 N12 常驻按键钩子（已上机通过；LUT 组合卡待上机）
 
 - 兄弟仓库 `f2b-lut-apply-hook` 提交 **`2a6a941`**：`keyhook.c/h` + `PERSIST=1` +
   `nav_reopen()` + IDGATE 键站点 + `check_navv4` 第 19 组 + `v4-edits.patch` 38 hunks。
@@ -793,8 +823,8 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 构建：FAST 442/0 + 406/0 + 38/0 + 423/0 + 167/0 + 124/0；
   产物 **231,248 B / `88bac8f77471b15a61b157efdabeb713e6899c34fc377f5b16236a4b13e4f41e`**；
   FAST 与全量逐字节一致。
-- 卡包 `out/card-n12-keyhook-2026-12-10/`；SD 卡已写入（CFG 365 B，`PERSIST=1`、`KEY_BACK=0x80`）。
-- **未上机**；判据 `persist=1 keyhook=0 kh_n>0 reopen>=1 reopenf=0 awayn=0`；
+- 卡包 `out/card-n12-keyhook-2026-12-10/`；当时 SD 卡已写入（CFG 365 B，`PERSIST=1`、`KEY_BACK=0x80`）。
+- **上机判据**（2026-12-10 已通过，见下）：`persist=1 keyhook=0 kh_n>0 reopen>=1 reopenf=0 awayn=0`；
   测试步骤见卡包 `README.md`。
 - 已知边界：PERSIST v1 重开只重装 SWALLOW；OSDOFF/UIHOOK/LUT 不在重开路径（本卡全关）；
   键钩子活过 `entry()`，换卡前必须拔电池 ≥10 s。
@@ -806,3 +836,259 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   菜单能选表，但没装 apply 钩子，所以取景不变。组合卡
   `out/card-n12-lut-2026-12-10/` 已备（同一载荷 `88bac8f7…`；`LUTAPPLY=2`、
   `LUTKEEP=1`、`LUTSEL=1`；GR-HI 单表），待上机。
+
+---
+
+## 13. 2026-12-10 novax9 v0.1.0 调研（含一次未成功的上机尝试，见 §14）
+
+- 来源：`hoangphi01/novax9` v0.1.0 pre-release（2026-12-09/10），MIT + Commons Clause；
+  源码未公开。发布物：`GX9LDR.BIN` 206,688 B、`NOVALUTS.BIN` 721,120 B（326 表）、
+  `MC282.upd` 102,538,240 B、`gx9_setpolicy.py` 15,743 B；分析物在
+  `D:\1Agents\LUMIX\_recon\novax9-v0.1.0\`。
+- 固件 diff：`MC282.upd` 与官方 GX9 1.5 同尺寸；UPD 目录 36 项，只有 `program` / `eep_fix`
+  明文 hash 变化。`program` 7 处 / 353 B：`0x83F1801A` `00→01`（policy）、`0x8407D06A`
+  一条 BL 改到 `0x847E0000`、新增 352 B loader；`eep_fix 0x03F1801A` `00→01`。
+- loader `0x847E0000`：读 `a:\GX9LDR.BIN` 到 `0x04758000`（上限 `0x80000`），校验 `GXLD`
+  头/size/entry（入口 +0x0C）；读键结构 `0x062191A8`，检查 LUT 调用点 `0x0403F31E`
+  原字 `fb37f7ff`。
+- 载荷：明文、基址 `0x04758000`、BSS `0x0478A760..0x047B1DD8`；直接引用 `0x041B5C12`
+  （与 N12 同站点）、`0x062191A8`、`0x0403F31E/0x0403E990`、`0x05F8D8A0/0x07F981AC`；
+  字符串含 326 部胶片名、`a:\NOVALUTS.BIN`、`KEY PROBE`、hold DISP。
+- LUT 包：**NLUT**，8 B 头（`NLUT` + count=326 + stride=2212），每条 2,212 B；与本项目
+  `nav_lut.c` 同族，但我们只收 group==11、上限 32，该包 group 0–10，**不能直接显示**；
+  转包（≤32 条、group 改 11）后可用。
+- 事实：键/LUT 站点与本项目独立吻合；安装链是 EEPROM policy + 刷 1.6 固件；
+  本机是 0x0153 自制固件/loader。2026-12-10 用项目签名重打包尝试刷入，**未成功**（见 §14）。
+  可行动项是离线转包 326 表 LUT。
+- 全文：`out/analysis-novax9-2026-12-10.md`（含 §14 实机尝试记录）。
+
+---
+
+## 14. 2026-12-10 novax9 实机尝试（事实记录，未成功）
+
+- 相机当前版本：**1.5**（用户读数）；用户报告电池满电。
+- 第一次卡：`GX9__V15.bin` **19d928fd…**（program 版本 0x0151，header 0x0160）+ novax9
+  `GX9LDR.BIN` `d72fbdb1…` + `NOVALUTS.BIN` `bd14acf9…`，并含本项目旧文件。
+  用户报告：插卡开机后相机**反复自动重启**；之后相机版本仍为 1.5。
+- 清理卡根为只有 novax9 的 `GX9LDR.BIN`/`NOVALUTS.BIN` 后，用户确认相机版本 1.5。
+- 固件单独刷写卡：卡根只放 `GX9__V15.bin` **19d928fd…**（program 0x0151 / header 0x0160）。
+  用户点击确认升级后：
+  - 更新提示显示升级到 **1.5**，不是 1.6；
+  - 进度到约 **25%** 时弹出 **“请关闭相机然后重新打开”**；
+  - 用户照做后**未升级成功**；进入回放模式仍显示升级界面；再次开始升级重复同样步骤。
+- 之后已重建 `GX9__V15.bin` **be9bc7f3…**（program 与 header 版本字均为 0x0160），写入 SD 根；
+  **该新包尚未上机尝试**。回滚包 `82904ef5…`（program/header 0x0170）已备。
+- 当前 SD（exFAT，128 GB）：根目录只有 `GX9__V15.bin`（be9bc7f3）+ `DCIM`/`PRIVATE`；
+  novax9 的 `GX9LDR.BIN`/`NOVALUTS.BIN` 在
+  `out/card-root-backup-2026-12-10/novax9-payload/`；原卡旧文件在
+  `out/card-root-backup-2026-12-10/novax9-pre/`。
+- **未确认**：25% 中断的原因；新包是否能完成升级；相机在中断后是否有残留写入。
+  本记录只写观察到的事实；没有再做重试。
+
+---
+
+## 15. 2026-12-10 晚：novax9 回滚、当前固件状态与菜单阻塞
+
+### 15.1 上游回滚结论（A）
+
+- `hoangphi01/novax9` **没有固件回滚/降级方案**。install 页第 4 步明确写 firmware flash
+  是 "the one step you cannot undo"；`Uninstall and revert` 只做卡拔出/删卡载荷 +
+  EEPROM `GX9F.TXT` 写回，不会把 1.6 固件刷回 1.5。
+- 仓库当前 0 个 issue；`rollback`/`revert`/`downgrade`/`1.5`/`brick` 搜索 0 命中。
+- 回 1.5 走本项目自制恢复包，不能等上游。
+
+### 15.2 novax9 实机与回滚（用户观察 + 本项目复验）
+
+- novax9 1.6 最终刷入成功；用户实测：
+  - 半按快门时取景畸变/抽搐；
+  - LUT 没有真正写进照片文件。
+- 回滚包 `out/packages/GX9_minimal_v153_auto_card_v170.bin`：
+  - 102,538,240 B，SHA-256 `8fa2d10184e6c9ffbd869c074013a7a3d5750f3f6778e1ca94e8c4c32be085eb`
+  - 包头 `0x0170`，program `0x0153`
+  - 基包 `GX9_minimal_v153.bin`，明文只改 76 B：
+    项目公钥 64 B、`0x83F79020` auto hook 4 B、`0x84759000` auto 桩 8 B
+  - 保留 `0x8407D030` 卡钩子 + `0x03E9F000` 152 B stub
+  - 目录 SHA/CRC/项目签名通过；刷入后在 service mode 回读：
+    - `0x03F60000 = 51 01 53 01`
+    - `0x83F79020 = df f3 ee f7`
+    - `0x84759000 = 10 b5 5c f6 db f6 10 bd`
+    - `0x8407D030 = 21 f6 e6 ff`
+    - 公钥 `0x84622BAA = a5 17 81 16 …`（项目公钥）
+    - `eep_fix+0x1801A = 0`
+- 当前固件 == novax9 前的工作底包形态（0x0153 + 项目公钥 + auto 桩 + 卡钩子）。
+
+### 15.3 当前阻塞（未决）
+
+- `1cda2a30` 安全闸门卡（闸门开/关）仍不出现菜单；最新几次测试卡根没有
+  `NOVAHOLD.LOG`/`GX9BOOT.RUN`，说明载荷没进入 FUSE。
+- canary（本次重建 `out/canary-build/canary.bin`，2,132 B，
+  `9b810793eb6fec553b41979a9c5ec1946171f2f41aee75d838d9e0a1b258505e`）曾在
+  `GX9_minimal_v153` 底包上写出 `GX9TRIG.TXT`，证明挂载成功时 loader/entry 正常。
+- status canary `gx9-nova-menu/out/canary-build/status.bin`（2,180 B，
+  `8e4266c1dad72a018ce61b7d64bee257ef8ce313e752d16df92fdd1945628017`）写出
+  `GX9STAT.TXT`：`STATUS 03E9F100 00000000 00000884 00000000 00000001 …`、
+  `GXLD 00000884`。`bytes_read=0x884` 是实际文件长度，当前 loader status/GXLD size
+  正常；`payload_verify` 的 `avail` 不是本次无日志的原因。
+- DISPHOLD read-only（`GX9LDR_DISPHOLD.BIN` 11,060 B / `1f176e3b…`，
+  `HOOK=0/PROBE=1/DRAW=0`）写出 `HOOKDRAW.LOG`：`verdict=PROBEONLY why=0`、
+  `site=0x0480A442`、`rec=0x07F98198`、`PL0 864×480`。`init_mem`/CFG/显示记录/
+  平面几何正常；菜单问题收敛到 UI/data 初始化、install 近桩或 compose。
+- DISPHOLD `HOOK=1/DRAW=1/PATTERN=1/HOLD=5000` 已把屏幕接管成洋红；日志同时给出
+  `stub=48 frames=74 suppressed=1` 和 `REFUSE why=0x21`（`WHY_FUNNEL`）。显示接管/近桩
+  实际生效；`0x21` 可能是上一个菜单载荷残留的 RAM funnel hook。下一次测试前必须拔电池
+  ≥10 s，复测仍出现则读 postboot1 漏斗/字面量字节。
+- **冷启动复测已通过**：`verdict=HOOKED-THEN-RELEASED why=0`、`stub=48`、
+  `frames=131 suppressed=130 passed=1 held_ms=5093`；洋红约 5.09 s 自动恢复。证据
+  `out/hwlogs/20261210/DISPHOLD-HOOKED-THEN-RELEASED-2026-12-10T18-05-45.HOOKDRAW.LOG`
+  （670 B，`6be929fc…`）。先前的 `why=0x21` 是残留 RAM funnel hook，不是底包问题。
+- debug E1B 包 `GX9LDR_NAVV4_DEBUG.BIN`（231,440 B / `92c9d542…`）只写出
+  `GX9E1.TXT`，`E1B/E2` 均缺失；同一轮相机首次插入报“卡已满”，重插才正常。离线
+  `payload_seal.py verify` 对 debug 和原 `1cda2a30` 均 PASS，`loader_status`
+  `{open_rc,bytes_read,ret,tries,user[4]}` 字段正确。E1-only 是**卡写入/挂载异常**，
+  不能据此判断 seal/init_mem。停止在该卡上继续做载荷结论；换已知好卡/卡套后再测。
+- 相机首次插卡间歇报“重新插入 SD 卡/换一张卡”，在相机内格式化后仍出现；优先怀疑
+  microSD 卡套/金手指/卡座接触，不能再用同一轮无日志结果判断菜单载荷。
+- 卡上照片已备份：`D:\1Agents\LUMIX\_card_backup_2026-12-10`
+  （72 files / 955,285,122 B）。
+
+### 15.4 当前卡与下一步
+
+- 当前 SD 卡是 **128 GB TF + SD 卡套**，新卡，用户没有备用 SD；卡上有 debug E1 包，
+  写入/挂载不可靠。**项目暂停在此，不再做硬件/载荷测试。**
+- 下一步顺序：
+  1. 重插/更换 TF 卡套、清洁金手指/卡座、直接读 microSD；
+  2. 相机内格式化；连续写 canary/status 确认多个小文件可落地；
+  3. 仍报“卡满/重新插入” → 2 GB 写读校验或经确认重分区 32 GB FAT32；
+  4. 卡稳定后再做 gates-off `1cda2a30` 菜单测试。
+- 全文与证据：[`out/analysis-novax9-rollback-2026-12-10.md`](out/analysis-novax9-rollback-2026-12-10.md)。
+
+---
+
+## 16. 2026-12-11 中文菜单缺笔/方块：根因是可变字体字重，不是编码
+
+**结论**：菜单中文的"乱码/错字/方块"不是 UTF-8/GBK 编码问题，也不是字形索引错位，而是
+`NotoSansSC-VF.ttf` 的 `fvar` 把 **`wght` 轴默认值设成 100（Thin）**，而 `fontlib.py` 从不设置变体轴，
+于是每个汉字都按最细字重光栅化；13–27 px 的细笔画量化成 4-bit 后整条笔画归零，真机上即缺笔/半字/空白块。
+
+**证据（全部离线）**
+
+- `fvar axes: [('wght', 100.0, **100.0**, 900.0)]`；`PIL truetype` 不设轴 = 取该默认实例。
+- 包内 343 个字形与"同字体同字重的独立重光栅"**343/343 逐字段全等** → 生成链无错位。
+- 同一字符集跨版本比较：F_ROW ink 中位数 12-08 `0.460`（正常）→ 12-10 上机 `0.292` → 修复后 `0.419`。
+- 12-08 那个正常包**不是本 VF 生成的**（几何匹配在 wght 450–500 最高 51.8%）；VF 是 2026-12-09
+  `0675aa9`（LUT 页）才进仓库的——回归从此刻开始。
+
+**改动（只碰构建期字形，不碰载荷逻辑）**
+
+- `port/gx9/cjk/fontlib.py`：新增 `cjk_font()`，把 CJK 面固定到 `NOVA_CJK_WGHT`（默认 300）；
+  `cjk_face()` / `cjk_has_glyph()` 走它。静态 OTF 无 `fvar` 时 `set_variation_by_axes` 抛错即忽略。
+- `port/gx9/cjk/verify_glyphs.py`：同步同一字重；`en.txt` 重复行（`Live LUT`）由"中止"改为"提示"。
+- 新增 `port/gx9/navv4/test_navv4_cjk.py`（C1–C5：可加载、结构、UTF-8/ID、按字体覆盖、**字重 ink 下限**），
+  并接入两个 `build_navv4*.sh`。
+- **`i18n_pack.c` / `LANG_MAX` 未改**（wght=400 的块 68,288 B 会超 64 KiB；按决定取 300 = 61,488 B）。
+
+**产物**
+
+| 项 | 值 |
+|---|---|
+| 语言包 | `out/font-w300/NOVALANG.BIN`，61,540 B（block 61,488），sha256 `2a81ba206efcf5102157334c02ee2a3f5bf8000d0f3e8bce6d7e1baf2453cbd2` |
+| 载荷 | **不变**：重建后仍 231,248 B / `88bac8f77471b15a61b157efdabeb713e6899c34fc377f5b16236a4b13e4f41e` |
+| patch | `patches/gx9-nova-menu/0009-cjk-font-weight.patch`（必需）、`0010-cjk-regression-test.patch`（防回归） |
+| 对照图 | `out/font-w300/side-by-side-menu-w100-vs-w300.png` |
+| 说明 | `out/font-w300/README.md`；源码副本在 `tmp/cjkbuild/`（gitignore） |
+
+**验证**
+
+- `verify_glyphs.py`：343/343 全等、RLE 343/343 一致。
+- `test_navv4_cjk.py`：新包 PASS；**修复前的上机包 7 项 FAIL**（5 项 ink + 2 项字重），证明测试有效。
+- 全量 `build_navv4_local.sh` 通过，载荷 sha256 仍 `88bac8f7…`（见 §16 产物表）。
+
+**未排除（需真机）**：wght=300 在 LCD 上的实际观感（比 12-08 的 ≈450–500 略细）；13 px F_XS caption 可读性；
+`bx/by` 随字重 ±1 px 的基线对齐。若上机仍偏淡，再走 `NOVA_CJK_WGHT=400` + 提高 `LANG_MAX` 并重编载荷。
+
+上机只需替换卡上 `NOVALANG.BIN`，`GX9LDR.BIN` 保持 `88bac8f7…` 不动；判据见 `out/font-w300/README.md` §6。
+
+---
+
+## 17. 2026-12-11 01:43 SD 实况：当前是 12:18 旧卡；13:40 N12 修复“退出后呼出”
+
+- 当前 SD：`GX9LDR.BIN` = **1cda2a30**（12:06 构建、12:18 上机），`NOVAHOLD.CFG` 本轮结束
+  已恢复为原 12:18 配置（`SETTLE=8000`、`FUSE=1 SAFE=1 IDGATE=1`，`49c70e89…`；
+  trigger-only 保存在 `out/card-trigger-hotplug-2026-12-11/NOVAHOLD.CFG.sd-trigger-only`），
+  `NOVALANG.BIN` 仍是 53,360 B 旧包。
+- 12:18 日志 `SAFETY-GATES-1cda2a30`：`boot=1`、`composed=1`、`held_ms=1122`，
+  无 `persist/reopen` 字段；图片里的“Fn2 退出后 AF/AE 无法呼出”就是这一版。
+- 13:40 日志 `N12-KEYHOOK-88bac8f7`：`boot=2`、`composed=1`、`held_ms=1505`、
+  **`persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0`**；N12 常驻键钩子已上机通过，
+  Fn2 退出后长按 AF/AE 可再次呼出。
+- 01:37/01:43 旧卡日志：`gxld=0x38168`、`when=final`、`composed=1`、`waited=0`、
+  `held_ms≈5.5 s`；菜单能合成，但载荷是旧版，且仍要“第二次重启+第一次拍照写卡”才触发。
+- N12 卡包已备：`out/card-n12-lut-2026-12-10/`、`out/card-n12-lut-cjk-2026-12-11/`
+  （N12 + LUT + w300）。**当前 SD 尚未换入**；恢复时先换 N12 卡，按“P/取景插卡”复测
+  初次触发，再决定是否做 auto-boot loader。
+- 本轮按用户要求先收手：不改 SD、不刷固件、不再上机。
+
+---
+
+## 18. 2026-12-11 用户纠正：初次触发回归发生在 novax9 之后；ROM BACKUP 已排除 EEPROM policy
+
+- 13:40 时初次触发**正常**；12:18 和 13:40 同一张 `1cda2a30`/N12 卡都是“P/取景插卡→菜单”。
+  问题是在 15:00 左右尝试 novax9、再回自己项目之后才出现。当前 SD 是旧卡不是原因。
+- novax9 安装链：Step 3 用 service mode `ROM BACKUP (SD → DSC)` **写 EEPROM**
+  （`0x03f1801a` policy=1）；Step 4 刷 1.6；其 Uninstall 明确要求把原始 `GX9F.TXT`
+  写回 EEPROM 才算完全恢复。我们回滚只刷了 program，`eep_fix+0x1801A=0` 只是 program
+  内镜像，不是 EEPROM 实际值。
+- 原始 dump：`out/eep_dump/GX9F.TXT`（2026-12-06，FIX，`02240a40…`，word `0xc00d=0x0000`）。
+- 下一步（未执行）：service mode `ROM BACKUP (DSC → SD)` 导出当前 GX9F/A/U，与原始 dump
+  逐 word 对比；确认差异后，满电用 `ROM BACKUP (SD → DSC)` 写回原始 `GX9F.TXT`；
+  只写 FIX，不盲写 ADJUST/UPDATE。写回后再按“P/取景插卡”复测初次触发。
+- 若 EEPROM 恢复后仍晚触发，再做 auto-boot loader（`0x83F79020` + `acre_tsk` 任务重试读卡）。
+  N12 修复的是“Fn2 退出后 AF/AE 呼出”，与初次触发是两件事。
+- 本轮未写 EEPROM、未换载荷、未刷固件；SD CFG 已恢复 12:18 原配置（`49c70e89…`）。
+
+### 18.1 2026-12-11 01:55 ROM BACKUP 实测（更新）
+
+- `GX9F.TXT` 当前 `02240a40…` = 12-06 原始，**0 words 差异**；policy word `0xc00d=0x0000`
+  （factory）。`GX9A.TXT` 当前 `546dffea…` = 原始，**0 words 差异**。
+- **EEPROM policy/FIX 假设排除**：当前 policy 仍是 factory，不是 1。
+- 只有 `GX9U.TXT` 变化：`3f78a284…` vs 原始 `9f7127c7…`，**111 words**；字符串偏移
+  `0xb07e` 从 `SMFD4Q50` 变成 `SDSM128`，该区还含 `Info`/`Artist`/`User1..4`，
+  更像 SD 卡/用户/更新元数据，不是 policy。
+- 当前 dump 存档：`out/eep_dump/20261211/`。
+- 用户确认：12:18/13:40 用的是**同一张 128 GB TF+卡套**；没有确定的 Step 2 pre-novax9 dump。
+- 下一步：相机“重置设置”（复位前后各导一次 GX9U 对比）→ 换卡/FAT32（基线卡包
+  `out/card-1cda2a30-baseline-2026-12-11/`）→ 仍不行再 auto loader。
+  **不要写 GX9U/EEPROM**：UPDATE 区含卡/用户数据，盲写风险高。
+- Step 2 dump 搜索（2026-12-11）：`D:\1Agents\LUMIX`、`D:\1Agents`、`C:\Users\FuChaZ`
+  （Downloads/Desktop/Documents，深度 7）都没有 12-10 的 pre-novax9 `GX9F/A/U.TXT`；
+  只有 12-06 baseline/latest/reset 和 12-11 current。项目记录
+  `analysis-novax9-2026-12-10.md` §11.5 / `analysis-novax9-rollback-2026-12-10.md` §3.2
+  说明实际路径是“项目签名重打包 + policy=1 仅 RAM”，**未执行 Step 2/EEPROM policy 写**；
+  所以没有 Step 2 dump 是未执行，不是漏记。若用户单独做过，文件不在工作区。
+- 2026-12-11 用户反馈：近期插卡没有“重新插入/卡已满”弹窗，卡套嫌疑下调；无多余 SD。
+  `GX9U.reset.TXT` 与当前相差 710 words（比原始 111 更多），reset 是广谱改动且无菜单设置
+  备份，**暂不做 reset**。下一步只做重插/清洁卡套；若不变转 auto loader/找 pre-novax9 dump。
+
+---
+
+## 19. 2026-12-11 card-only task 模型实验（上游 NOVA entry→task）
+
+- 改动 `navanav.c`：`entry_pre()` 做 `payload_verify + init_mem()`（BSS/任务栈在建任务前清零）；
+  `entry_after_init()` 保留原安装流程；新 `entry()` 只 `acre_tsk` 创建 **24 KiB 栈、priority 150**
+  的任务，失败回退同步路径。**不刷固件、不写 EEPROM。**
+- 构建：`FAST=1` + 仅跳过 `navanav.c` provenance；静态 **440/0**、store **38/0**、novahold
+  3 套 PASS；产物 **232,492 B / `2292603d…`**，GX9S verify PASS（CRC32 `0xEF761CDB`）。
+- 卡包：`out/card-task-model-2026-12-11/`（payload 232,492 B、NOVALANG 55,200 B /
+  `2a48a366…`、GR-HI LUT、`NOVAUI.CFG`、task-test `NOVAHOLD.CFG`：`SETTLE=3000`、
+  `FUSE=0 SAFE=0 IDGATE=0`、`PERSIST=0`、`LUTAPPLY=0`）。
+- 源码/构建记录：`out/task-model-2026-12-11/`（`navanav.c.taskmodel`、`check_navv4.py.taskmodel`、
+  `build-info.txt`）。
+- 风险：card-only，不刷固件，最坏黑屏/卡死，拔卡/拔电池恢复；与 v6 / auto loader 的固件风险不同。
+- 上机顺序：A 开机取景插卡；B 插卡冷启动；C 拍照写卡。A/B 出菜单 → task 解决 entry 时序；
+  只有 C → 事件源仍未解决，再决定是否做 auto-boot loader。**2026-12-11 02:44 已写入 F:；
+  旧卡根备份在 `F:\_pre_task_model_20261211\`；未刷固件/EEPROM。**
+- **2026-12-11 02:45 上机结果**：行为仍一致，只有第二次开机第一次拍照写卡才触发；
+  日志 `gxld=0x38C04`（新 payload）、`composed=1`、`waited=0`、`held_ms=5366`、`stub=48`。
+  task 模型没有改变事件源；entry 时序不是瓶颈。下一步转固件 auto-boot loader 或继续定位
+  卡插入/挂载消息，不再在 payload 的 entry/task/SETTLE 上继续试。
+

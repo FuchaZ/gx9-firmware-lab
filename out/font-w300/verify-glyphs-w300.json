@@ -1,0 +1,93 @@
+{
+ "block": 61488,
+ "strings": 79,
+ "packs": [
+  {
+   "font": "F_XS",
+   "glyphs": 129,
+   "blob": 11866,
+   "mismatches": 0
+  },
+  {
+   "font": "F_SM",
+   "glyphs": 32,
+   "blob": 3965,
+   "mismatches": 0
+  },
+  {
+   "font": "F_MD",
+   "glyphs": 6,
+   "blob": 889,
+   "mismatches": 0
+  },
+  {
+   "font": "F_LG",
+   "glyphs": 44,
+   "blob": 10281,
+   "mismatches": 0
+  },
+  {
+   "font": "F_ROW",
+   "glyphs": 132,
+   "blob": 27856,
+   "mismatches": 0
+  }
+ ],
+ "glyphs_total": 343,
+ "comparisons": 343,
+ "mismatches": 0,
+ "rle_roundtrip": 343,
+ "sample": [
+  "设",
+  "置",
+  "语",
+  "言",
+  "界",
+  "面",
+  "菜",
+  "单",
+  "样",
+  "式",
+  "辅",
+  "助",
+  "线",
+  "强",
+  "调",
+  "色",
+  "开",
+  "关",
+  "删",
+  "除",
+  "取",
+  "消",
+  "返",
+  "回",
+  "选",
+  "择",
+  "更",
+  "改",
+  "曝",
+  "光",
+  "对",
+  "焦",
+  "快",
+  "门",
+  "画",
+  "质",
+  "格",
+  "存",
+  "储",
+  "测",
+  "白",
+  "平",
+  "衡",
+  "感",
+  "度",
+  "确",
+  "认",
+  "滤",
+  "镜"
+ ],
+ "font": "D:/1Agents/LUMIX/未命名项目/tmp/cjkbuild/port/gx9/cjk/fonts/NotoSansSC-VF.ttf",
+ "cjk_wght": 300
+}

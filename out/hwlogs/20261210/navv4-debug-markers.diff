@@ -1,0 +1,82 @@
+diff --git a/port/gx9/navv4/navanav.c b/port/gx9/navv4/navanav.c
+index 00bd19f..2cb626d 100644
+--- a/port/gx9/navv4/navanav.c
++++ b/port/gx9/navv4/navanav.c
+@@ -2099,11 +2099,28 @@ static void init_mem(void)
+     for (i = bbytes / 4u * 4u; i < bbytes; i++) ((u8 *)__bss_start)[i] = 0u;
+ }
+ 
++/* DEBUG BUILD ONLY: card breadcrumbs for the entry() bring-up.  Uses the same absolute
++ * fs_* entry points as the canary; remove this helper and its calls after the flight. */
++typedef struct { unsigned char raw[0x20]; } dbg_file_t;
++static void dbg_mark(const char *name)
++{
++    dbg_file_t f;
++    int (*op)(dbg_file_t *, const char *, int, int) =
++        (int (*)(dbg_file_t *, const char *, int, int))0x04209A2Du;
++    int (*wr)(dbg_file_t *, const void *, unsigned) =
++        (int (*)(dbg_file_t *, const void *, unsigned))0x04209C29u;
++    int (*cl)(dbg_file_t *) = (int (*)(dbg_file_t *))0x04209BDDu;
++    if (op(&f, name, 1, 1) != 0) return;
++    (void)wr(&f, "1", 1u);
++    (void)cl(&f);
++}
++
+ __attribute__((section(".text.entry"), used))
+ int entry(u32 status)
+ {
+     u32 why, iw, pix;
+     rec_t r;
++    dbg_mark("A:\\GX9E1.TXT");
+     /* navv6 PAYLOAD SELF-CHECK -- before init_mem() touches one byte of .data/.bss.
+      *
+      * kit/payload_seal.py appends a 40-byte GX9S trailer after the GXLD image.  The
+@@ -2124,11 +2141,14 @@ int entry(u32 status)
+         init_mem();
+         nav_seal_rc = (u32)vrc;
+     }
++    dbg_mark("A:\\GX9E2.TXT");
+     fuse_reset();
+     ui_init();                                               /* navv3 A: build page 0 before any value */
++    dbg_mark("A:\\GX9E3.TXT");
+     nav_edit_row = -1;                                       /* -1 = no row locked (init_mem zeroes it) */
+     st.magic = 0x4E564E56u;                                  /* "NVNV" (novahold: "NVHD") */
+     cfg_load();
++    dbg_mark("A:\\GX9E4.TXT");
+     st.khreq = cfg.persist;
+     st.keyhook = 0xFFu;                 /* not asked until the install block runs */
+     /* N12: a previous PERSIST flight may have left the resident key hook in RAM (power-off does
+@@ -2149,7 +2169,9 @@ int entry(u32 status)
+             return (int)V_REFUSE;
+         }
+     }
++    dbg_mark("A:\\GX9E5.TXT");
+     key_setup();                                             /* validate + latch; 0 = no load ever */
++    dbg_mark("A:\\GX9E6.TXT");
+     /* navanav: the start values (VAL0..VAL3).  Range-checked against each row's list, so a CFG that
+      * says VAL0=99 leaves the default in place instead of faking an index.  navv3: these are PAGE 0's
+      * rows by definition (nav_store owns them), so they are applied before PAGE= can switch away. */
+@@ -2164,6 +2186,7 @@ int entry(u32 status)
+      * navv4 defect B: the page's values are then ADOPTED into the store as its baseline (not dirty),
+      * so a later confirm writes what the page shows, while exiting without a confirm writes nothing. */
+     nav_store_load_v4();
++    dbg_mark("A:\\GX9E7.TXT");
+     if (!nav_store_no_file()) {
+         for (iw = 0; iw < NAV_STORE_N && iw < (u32)ui_row_count(); iw++) {
+             u32 v = nav_store_get(iw);
+@@ -2223,6 +2246,7 @@ int entry(u32 status)
+         }
+     }
+     st.t0 = p_ticks();
++    dbg_mark("A:\\GX9E8.TXT");
+     iw = install();
+     if (iw) {
+         st.why = iw;
+@@ -2232,6 +2256,7 @@ int entry(u32 status)
+     }
+     st.rr = cfg.rerender;
+     st.verdict = V_HOOKED;                                    /* any concurrent release log is right */
++    dbg_mark("A:\\GX9E9.TXT");
+ 
+     /* navv4 OSDOFF: patch the visibility applier only after the swap hook is safely armed.  A
+      * failure here is not fatal -- the menu still works, the camera grid simply stays on -- so it

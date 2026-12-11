@@ -1,0 +1,20 @@
+NOVA-GX9 NOVANAV-EDIT v1 gxld=0x00038728 seal=0 when=final verdict=HOOKED-THEN-RELEASED why=0x00000000 fuse=1 boot=6 fail=0 stage=2 refuse=- cfg=31 cfgfile=1 site=0x0480A442 slot=0x03E9F098 stub=48 cleaned=1
+rec=0x07F98198 surf=0x0977A200 idx=0 idxflips=0 w=1280 h=720 stride=5120 front=0x09A2C800 back=0x09DB0800 pshown=0x09A2C800 pfix=2 mfb=0x09DB0800/0x09A2C800
+frames=74 suppressed=290 passed=4294967080 skip=0 eglw=290 rerenders=0 intact=36/36 repairs=0 rep_bands=0 composed=1 panelw=864 waited=0 held_ms=3339 pixz=1211 pixo=0 pixa=1460 pixu=1211 pixf=0x00000000 pixt=0 pixres=0x00000000 band0=0x04535925
+ui=LUT rows=1 sel=0 tw=867
+nav keyaddr=0x062191A8 keybad=0 keys=19 sel=0 fullsel=0 fullval=0 page=10 pages=11 fullpage=10 pagesw=3 pageblocked=0 scrolls=0 osdreq=0 osdoff=0 osdarm=0 osdst=0 osd0=0x00000000 kswreq=3 kswinst=3 kswst=0 awayreq=0 awayn=0 awake=0 awayf=0 awaydead=0 persist=1 keyhook=0 kh_n=1863 reopen=2 reopenf=0 kswq=1 kswm=0x00000000 kswl=0x00000000 lutreq=0 lutst=0 luton=1 lutsel=1 lutcalls=0 lutkeep=1 lutidx=0 lutwr=0 lutrb=0x00000000 lutfind=0 lutapply=2 lutflags=7 lutprobe=0 l3dhook=0 l3dst=255 l3drel=0 apst=4294967295 apcalls=0 apbl=0 apbw=0 apoth=0 aplr=0x00000000 apsec=0x00000000 apunit=0 apmode=0x00000000 apsig=0x00000000/0x00000000 apwrite=0 apwmode=0 apwflags=0 apwsig=0x00000000/0x00000000 apsh0=0x00000000 apsh1=0x00000000 apsel=1 apu0=0 apu1=0 uihook=0 uist=0 uirecv=0 uijobs=0 uitest=0 uitk=0 uiself=0 uiq=0 uiwk=0 avprobe=0 lwreq=0 lw=0 lwmode=0x00000000 lwsig=0x00000000/0x00000000 lwavg=00000000/00000000/00000000/00000000/00000000/00000000/00000000/00000000 lwavm1=0x00000000 lwd1u=0x00000000 avid=0 avaux=0 avtab=00000000/00000000/00000000/00000000/00000000/00000000/00000000/00000000 avtab2=00000000/00000000/00000000/00000000/00000000/00000000/00000000/00000000 avm0=0x00000000 avs0=0x00000000/0x00000000 avm1=0x00000000 avs1=0x00000000/0x00000000 avg=00000000/00000000/00000000/00000000/00000000/00000000/00000000/00000000 d0=00000000/00000000/00000000/00000000/00000000/00000000 d1=00000000/00000000/00000000/00000000/00000000/00000000 avimg=0x00000000 avmode=0x00000000 avsig=0x00000000/0x00000000 av138=0x00000000 av120=0x00000000 av130=0x00000000 av134=0x00000000 av146=0x00000000 avsrc=0x00000000 avsrc138=0x00000000 avalt0m=0x00000000 avalt0s=0x00000000/0x00000000 avalt1m=0x00000000 avalt1s=0x00000000/0x00000000 avshadow=00000000/00000000/00000000/00000000 lutlk=0 lutlk0=0 lutlk1=0 lutlko=0 lutlkk=0 lutlki=0 kswtsig=0 kswtst=1 kswt0=0x00000000 kswt1=0x00000000 kswt2=0x00000000 kswt3=0x00000000 kswt4=0x00000000 kswt5=0x00000000 kswt6=0x00000000 kswt7=0x00000000 keyreads=293 redraws=0 navbands=0 mode=NAV val=1 edits=4 editbands=45 m_up=0x00000008 m_down=0x00000010 m_set=0x00001000 m_back=0x00000080 m_afae=0x00000400 m_prev=0x00000040 m_next=0x00000020
+bands=10 h0=04535925 h1=84482AEA h2=93975B2B h3=CB14BC51 h4=13AAE8A9 h5=58F7E93F h6=ACEC25B0 h7=F42EEA53 h8=361F3511 h9=9AF5DCA8
+probe=1 n=60 flips=8 dAB=0
+PL0 out=0 sel=6 addr=0x19DB0800 sq=0x00000050 w=864 h=480
+PL1 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+PL2 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+PL3 out=0 sel=0 addr=0x00000000 sq=0x00000000 w=0 h=0
+P SWAP=0xB5704A40,0x460C3A14
+P VISSITE=0xFB1FF013,0x4005F80B
+P VISFN=0xB0CEB510,0x21984604
+P LOCKA=0x460DB570,0x21C0F44F
+P LOCKR=0xF44FB5F8,0x680D22C0
+P EGLW=0xF243B570,0xF7FE0500
+P PLANE=0x4FF0E92D,0x4604B0B5
+P DCACHE=0xE92D4030,0xE24DD00C
+P UITASK=0xFC2FF2AD,0xD03D1C81

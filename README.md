@@ -22,32 +22,100 @@
 
 ---
 
-## 2. 当前状态（2026-12-10）
+## 2. 当前状态（2026-12-11）
+
+> **2026-12-11 上午最新：hookmsg 实验（已刷入，插卡卡死，待回滚）**
+>
+> 目标是把“读卡”从 `0x8407D030`（仅媒体 type 0/2，即拍照写卡才触发）前移到
+> `0x8407CF9A`（媒体循环每轮取消息前），实现“插卡即出菜单”。
+>
+> - 包：`GX9_hookmsg_v154_signed.bin` = `16da2b30…`，包头/程序版本 **`0x0154`**，
+>   **项目签名**；改动 4 块 / 225 B：`0x8407CF9A`(4 B) + `0x84758000`(220 B) + 版本字节(1 B)。
+> - 刷入**成功**（`out/SERVICE-MODE-FLASH-PROCEDURE.md` 的流程：service mode 写项目公钥 →
+>   不关机拔线 → 插卡进回放按「是」）。拔卡可正常开机。
+> - **失败点**：插卡**卡死**。`0x8407CF9A` 位于媒体任务第一轮，文件系统尚未就绪，
+>   `fs_open("a:\GX9LDR.BIN")` 崩溃。
+> - 结论：**“插卡即出”这条路当前不通**。文件系统就绪的位置（`0x8407D030`）只在写卡时触发；
+>   更早的位置不可靠。
+> - 回滚包已备：`GX9_restore_v174_signed.bin` = `07285b73…`（`0x0174`，项目签名，
+>   内容＝`minimal_v153` program：152 B stub + `0x8407D030` hook）。
+> - 详见 [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)、
+>   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)。
 
 | 模块 | 状态 | 摘要 |
 |---|---|---|
-| 相机 / 刷机 / 救回 | ✅ | `GX9_auto_stage1_3key.bin`；回放可刷、可回滚；`PLAYBACK + Q.MENU` 救回 |
-| 卡载荷菜单 | ✅ | 11 页 / 47 行 / 432 值；中文界面；按键隔离真机 |
+| 相机 / 刷机 / 救回 | ✅ | 已从 novax9 1.6 回滚到 1.5/hybrid 0x0170；program 0x0153 + 项目公钥 + auto 桩 + `0x8407D030` 卡钩子；回放可刷、可回滚；`PLAYBACK + Q.MENU` 救回 |
+| 卡载荷菜单 | ⚠️ | 历史真机通过（11 页 / 47 行 / 432 值）；2026-12-10 晚回滚后最新测试未复现；见 §2 下文 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
-| 载荷安全闸门 | ✅ | `FUSE/SAFE/IDGATE` + `GX9S` 自校验；2026-12-10 上机通过（`stage=2 fail=0 refuse=-`、`GX9BOOT.RUN` 64 B）；首版 `why=0x33` 因本机固件字 0x0153 不在白名单，已补 `0x0152/0x0153` 重建 |
+| 载荷安全闸门 | ⚠️ | 2026-12-10 历史真机通过（`stage=2 fail=0 refuse=-`）；当前回滚后最新测试没有 `NOVAHOLD.LOG`/`GX9BOOT.RUN`，载荷未进入 FUSE，未决 |
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
 | 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出，可多次复现；2026-12-10 上机通过（`reopen=4`）；AWAY 退役 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
 | 值写相机 | 🟡 | navv10 页 0：24 读 / 22 写，仅离线；从未上机 |
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
-| 新卡加载点 `0x8407D030` | ⚠️ | 离线包 + 审计通过，未刷 |
+| 新卡加载点 `0x8407D030` | ✅ | 当前 hybrid 固件已刷入；canary 在挂载成功时写出 `GX9TRIG.TXT`；菜单载荷仍待复测 |
 
-**当前卡**：N12+LUT 组合测试卡 **`88bac8f7…`**（231,248 B）：常驻键钩子（`PERSIST=1`）+
-`LUTAPPLY=2 / LUTKEEP=1`（GR-HI 单表）+ 三道装前闸门；Fn2 退出后 AF/AE 半秒长按可呼出
-（2026-12-10 上机通过，`reopen=4`）。**测试模式**，换卡前拔电池 ≥10 s。
-**上一张已验证卡**：安全闸门 + LUT 静态 `1cda2a30…`（229,776 B），备份在
-`out/card-root-backup-2026-12-10/n12-pre/`。
-**安全闸门 + LUT 静态收口卡**：`out/card-safety-gates-2026-12-10/`，载荷 **229,776 B / `1cda2a30…`**
-（v8 + FUSE/SAFE/IDGATE + 40 B `GX9S` 尾 + LUTFLAGS/LUTPROBE/LUT3D_HOOK），功能是菜单 + GR-HI LUT；
-首版 `bac6338b…` 上机被 IDGATE `why=0x33` 拒（本机 0x0153），修正版已上机通过。
-**完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) · [`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
+**当前相机（2026-12-11 凌晨，最新事实）**：已从 novax9 1.6 回滚到 **1.5 / program 0x0153**。
+当前整机固件是 `out/packages/GX9_minimal_v153_v171_restore.bin`（`5bdf7f04…`，header 0x0171，
+program `fa7b3d2b…`）；它与 12:18 原包 `out/card-flash-minimal/GX9__V15.bin`（`347AC656…`）
+的固件分区逐字节相同，只有 UPD header/CRC/签名不同。service mode 回读：
+`0x03F79020 = 3C F2 CC FE`（官方 auto hook）、`0x04759000 = FF`（auto 桩已消失）、
+`0x0407D030 = 21 F6 E6 FF`（卡钩子）、`0x03E9F000` 152 B stub、`0x03F60000 = 51 01 53 01`、
+`eep_fix policy=0`。**`0x8407D06A` 已回到官方 `8d f1 87 fb`，没有 novax9 残留。**
+详见 [`out/analysis-novax9-rollback-2026-12-10.md`](out/analysis-novax9-rollback-2026-12-10.md)
+与 [`out/analysis-nova-trigger-after-novax9-2026-12-11.md`](out/analysis-nova-trigger-after-novax9-2026-12-11.md)。
+
+**2026-12-11 02:44 当前 SD（task-model 测试卡已写入）**：`F:\GX9LDR.BIN` =
+**232,492 B / `2292603d…`**；`F:\NOVAHOLD.CFG` = 550 B / `ad4b5d1c…`（`SETTLE=3000`、
+`FUSE=0 SAFE=0 IDGATE=0`、`PERSIST=0`、`LUTAPPLY=0`）；`F:\NOVALANG.BIN` = 55,200 B /
+`2a48a366…`；`NOVALUTS`/`NOVAUI` 不变。旧卡根（旧 payload/CFG/lang/log）备份在
+`F:\_pre_task_model_20261211\`；`GX9F/A/U.TXT` 留在根目录。**未刷固件/EEPROM。**
+
+**旧 SD 快照（2026-12-11 01:43，已被 02:44 task-model 卡覆盖）**：`GX9LDR.BIN` = **1cda2a30**（12:06 构建、12:18 上机
+的旧版），`NOVAHOLD.CFG` 已恢复为原 12:18 配置（`SETTLE=8000`、`FUSE=1 SAFE=1 IDGATE=1`，
+`49c70e89…`；trigger-only 版本保存在
+`out/card-trigger-hotplug-2026-12-11/NOVAHOLD.CFG.sd-trigger-only`），`NOVALANG.BIN` = 旧的
+53,360 B。**这不是最新修复版。** 它的行为是：菜单能合成（01:37/01:43 日志
+`composed=1`、`waited=0`、`held_ms≈5.5 s`），但仍要“第二次重启后的第一次拍照写卡”
+才触发；Fn2 退出后 AF/AE 不能再次呼出（旧版没有 `PERSIST`/keyhook）。
+13:40 的 N12 日志 `N12-KEYHOOK-88bac8f7.NOVAHOLD.LOG` 给出修复：
+`persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0`，即 Fn2 退出后长按 AF/AE 可再次呼出。
+N12+LUT 卡包（`out/card-n12-lut-2026-12-10/`）与 N12+LUT+w300 卡包
+（`out/card-n12-lut-cjk-2026-12-11/`）已备，**当前 SD 尚未换入**。
+
+**2026-12-11 补充（用户纠正 + ROM BACKUP 实测）**：初次触发回归发生在 **15:00 左右试 novax9
+之后**；12:18 和 13:40 同一张卡/同一载荷的初次触发都正常。01:55 ROM BACKUP 对比结果：
+`GX9F`/`GX9A` 与 12-06 原始 dump **逐字节相同**，policy `0xc00d=0x0000`；**EEPROM policy
+假设排除**。只有 `GX9U`（UPDATE 区）111 words 不同，字符串 `SMFD4Q50`→`SDSM128`，
+含 `Info/Artist/User1..4`，更像 SD 卡/用户元数据，不是 policy。当前 dump 存档在
+`out/eep_dump/20261211/`。下一步先确认 12:18/13:40 是否同一张 128 GB TF+卡套，并用另一张卡/
+FAT32 复测；**不要写 GX9U/EEPROM**。
+
+**当前未决（恢复时再做）**：用户已确认同一张 128 GB TF+卡套，且没有确定的 Step 2 dump；
+工作区/`D:\1Agents`/用户目录均找不到 12-10 的 pre-novax9 `GX9F/A/U.TXT`，项目记录说明实际路径
+未执行 Step 2/EEPROM policy 写（项目签名重打包 + policy=1 仅 RAM）。近期插卡没有
+“重新插入/卡已满”弹窗，卡套嫌疑下调；`GX9U.reset.TXT` 与当前相差 710 words，reset 是广谱
+改动且无菜单设置备份，**暂不做 reset**。先只做重插/清洁卡套；若行为不变，下一步转
+auto-boot loader（`0x83F79020` + `acre_tsk` 任务重试 `fs_open(a:\GX9LDR.BIN)`）或继续找
+pre-novax9 `GX9U.TXT`。N12 修复的是“Fn2 退出后 AF/AE 呼出”，与初次触发是两件事。
+卡套/挂载可靠性仍是叠加变量；照片备份在 `D:\1Agents\LUMIX\_card_backup_2026-12-10`。
+
+**2026-12-11 task-model 测试卡（card-only）**：已构建
+`out/card-task-model-2026-12-11/`，`GX9LDR.BIN` **232,492 B / `2292603d…`**；`entry` 只
+`acre_tsk`（24 KiB 栈、priority 150），任务里跑原 `entry_after_init`（`cfg_load/gates/SETTLE/
+rec_load/install/compose`）。**不刷固件；已写入 SD（F:）**，旧卡根备份
+`F:\_pre_task_model_20261211\`。离线：静态 440/0、store 38/0、novahold
+3 套通过，GX9S verify PASS。真机判据见 `out/card-task-model-2026-12-11/README.md`。
+若插卡/冷启动仍不出菜单、只有拍照写卡才出，说明事件源未解决，下一步才考虑 auto loader。
+**2026-12-11 02:45 上机结果**：仍一致，只有第二次开机第一次拍照写卡才出；`gxld=0x38C04`、
+`composed=1`、`waited=0`、`stub=48`。task 模型没有改变事件源；下一步转 auto loader/事件源分析。
+
+**历史卡包**：N12+LUT `88bac8f7…` 与安全闸门 `1cda2a30…` 仍保留；上述历史真机结果
+不代表当前回滚后已复现。
+**完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) ·
+[`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
 
 ---
 
@@ -151,9 +219,10 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前 SD 卡：N12+LUT 组合测试卡 `out/card-n12-lut-2026-12-10/`
-  （`88bac8f7…`，菜单 + 常驻键钩子 + GR-HI 单表；测试模式）。
-  已知正常备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
+- N12+LUT 组合卡包：`out/card-n12-lut-2026-12-10/`（`88bac8f7…`，菜单 + 常驻键钩子 +
+  GR-HI 单表；测试模式）。当前 SD 上不是它，而是 novax9 测试固件 `GX9__V15.bin`
+  `be9bc7f3…`（尚未上机；见 §2）。已知正常备份：`out/card-root-backup-2026-12-10/n12-pre/`
+  （`1cda2a30…`）。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---
@@ -217,6 +286,7 @@ archive/                            历史归档
 - [frxncyyy/nova](https://github.com/frxncyyy/nova)（GX80 NOVA）
 - [angelevil-code/gx9-nova-menu](https://github.com/angelevil-code/gx9-nova-menu)（GX9 菜单源码/构建）
 - [Muyky/gx9-film-test](https://github.com/Muyky/gx9-film-test)（GX9 纯 RAM 实现对照）
+- [hoangphi01/novax9](https://github.com/hoangphi01/novax9)（GX9 独立预发布：EEPROM policy + 固件 + 326 表 LUT 包；[只读调研](out/analysis-novax9-2026-12-10.md)，未安装）
 
 ---
 

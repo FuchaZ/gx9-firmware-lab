@@ -15,7 +15,8 @@
 
 | 文档 | 内容 | 状态 |
 |---|---|---|
-| [analysis-nova-menu-roadmap-2026-12-10.md](analysis-nova-menu-roadmap-2026-12-10.md) | **NOVA 菜单推进路线（三方核查）**：当前卡/源码分支、上游 key_after、navv10 设置线、下一步 P0–P2 | **现行（只读核查）** |
+| [analysis-novax9-2026-12-10.md](analysis-novax9-2026-12-10.md) | **novax9 v0.1.0 外部项目调研 + 一次未成功的上机尝试**：EEPROM policy + 1.6 固件安装链、官方 1.5 固件 diff、loader `0x847E0000`、326 表 NLUT 兼容性与转包、§14 实机记录 | **现行（含未成功上机尝试）** |
+| [analysis-nova-menu-roadmap-2026-12-10.md](analysis-nova-menu-roadmap-2026-12-10.md) | **NOVA 菜单推进路线（三方核查）**：当前卡/源码分支、上游 key_after、navv10 设置线、下一步 P0–P2 | **现行（只读核查；P0-1 N12 已上机，见 §10）** |
 | [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | **上游 natmenu 的 level-2 commit + UI 任务队列**：值写相机的正解与 GX9 缺口 | **现行** |
 | [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | **GX9 UI 任务收消息点 `0x03F6D5B4`**：`msg_recv(0xC1,sp,-1)` 与 `p_ui_call` 方案 | **现行** |
 | [analysis-route-review-2026-12-09.md](analysis-route-review-2026-12-09.md) | **2026-12-09 路线复查**：LUT 两个 apply 调用点、`avio+0x138`、三次飞行计划 | **现行** |
@@ -25,9 +26,21 @@
 | [analysis-swap-probe-plan.md](analysis-swap-probe-plan.md) | 显示冻结范围探针设计与风险 | **现行参考** |
 | [analysis-upstream-nova-nonlut-2026-12-10.md](analysis-upstream-nova-nonlut-2026-12-10.md) | **上游 NOVA 除 LUT 外的可移植功能调研**：视频规格/评级/容器后处理/设置通道；含证据等级与 P0–P3 | **现行（只读调研）** |
 | [analysis-10bit-gx9-2026-12-10.md](analysis-10bit-gx9-2026-12-10.md) | **GX9 内录 10bit 现状**：`postboot5` 有 102 个 10bit 档位定义但运行时全 `enable=no`；推翻“硬件不存在” | **现行（只读；取代主报告 10bit 结论）** |
-| [lut-static-report-2026-12-10.md](lut-static-report-2026-12-10.md) | **LUT 静态收口早报**：flags、727/729 轴序、零写探针、多表、调用点钩；实际解决了什么 | **现行（未上机）** |
+| [lut-static-report-2026-12-10.md](lut-static-report-2026-12-10.md) | **LUT 静态收口早报**：flags、727/729 轴序、零写探针、多表、调用点钩；实际解决了什么 | **现行（LUTFLAGS=0x07 已上机；0x05 对照/多表/LUT3D_HOOK 未上机）** |
 | [lut3d-hook-report-2026-12-10.md](lut3d-hook-report-2026-12-10.md) | 子会话的 `LUT3D_HOOK` 调用点钩报告：95/95 hook、39/39 pack、接线与未证边界 | **现行（静态）** |
-| [card-safety-gates-2026-12-10/README.md](card-safety-gates-2026-12-10/README.md) | **安全闸门卡**：FUSE/SAFE/IDGATE + GX9S 自校验的本地 v8 卡包 | **现行（未上机）** |
+| [card-safety-gates-2026-12-10/README.md](card-safety-gates-2026-12-10/README.md) | **安全闸门卡**：FUSE/SAFE/IDGATE + GX9S 自校验的本地 v8 卡包 | **现行（2026-12-10 已上机通过）** |
+| [analysis-nova-trigger-after-novax9-2026-12-11.md](analysis-nova-trigger-after-novax9-2026-12-11.md) | **触发变化排查（修正版）**：12-08 热插卡 5 秒成功路径、`0x8407D030` + 152 B stub；ROM BACKUP 实测已排除 EEPROM policy，只有 `GX9U` 卡/用户元数据差异待查；reset 暂不做 | **现行（policy 已排除；卡套嫌疑下降；auto loader/旧 dump 待选）** |
+| [SERVICE-MODE-FLASH-PROCEDURE.md](SERVICE-MODE-FLASH-PROCEDURE.md) | **唯一真机验证过能刷入的流程**：service mode 写「项目公钥」（+ `policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。含 12-08 两次/12-11 一次实测、时间窗口、故障对照 | **现行（刷机必读）** |
+| [analysis-hookmsg-2026-12-11.md](analysis-hookmsg-2026-12-11.md) | **hookmsg 包**：A/B 零改动均不触发 → 把读卡前移到 `0x8407CF9A`（媒体循环每轮取消息前）+ `status[0x14]` 幂等门；顺带修掉 `gx9_loader_blob.py` 的 2 B/4 B 占位 bug；主包 `GX9_hookmsg_v175`（`0x0175`，高于相机 `0x0171/0x0173`）、回滚 `GX9_restore_v174`；已写 `F:\GX9__V15.bin` | **现行（待刷；含 §4.1.1 版本号说明）** |
+| [analysis-novax9-menu-mount-2026-12-11.md](analysis-novax9-menu-mount-2026-12-11.md) | **novax9 菜单挂载逆向**：v0.1.0/v0.1.3 的 4 个 hook（key `0x041B5C12`、LUT `0x0403F31E`、显示 `0x041D82C8`/`0x041D8348`）；无 swap funnel、无任务；0.1.1–0.1.3 release 线索 | **现行（只读逆向）** |
+| [card-trigger-hotplug-2026-12-11/README.md](card-trigger-hotplug-2026-12-11/README.md) | **触发隔离测试卡**：同一 N12 载荷，A/B/C 三组 CFG 分离 `SETTLE`、三闸门、`PERSIST` | **待上机** |
+| [card-1cda2a30-baseline-2026-12-11/README.md](card-1cda2a30-baseline-2026-12-11/README.md) | **1cda2a30 基线卡**：12:18 原 5 件套 + 原 CFG，用于换卡/FAT32 复测“插卡即出菜单” | **待上机** |
+| [analysis-task-model-2026-12-11.md](analysis-task-model-2026-12-11.md) | **card-only task 模型实验**：entry 只 `acre_tsk`、24 KiB 栈、任务里跑 `entry_after_init`；静态 440/0、store 38/0、novahold 通过；产物 `2292603d…`；**上机仍只在拍照写卡触发** | **现行（已上机；事件源未解决）** |
+| [card-task-model-2026-12-11/README.md](card-task-model-2026-12-11/README.md) | **task-model 测试卡**：GX9LDR 232,492 B / `2292603d…`；task-test CFG（gates/LUT/PERSIST 全关）；A/B/C 触发测试 | **已写 F:；待上机** |
+| [task-model-2026-12-11/](task-model-2026-12-11/) | task 模型源码副本、check 脚本、build-info（复现用） | **参考** |
+| [analysis-nova-menu-cjk-2026-12-11.md](analysis-nova-menu-cjk-2026-12-11.md) | **中文菜单缺笔根因**：`NotoSansSC-VF.ttf` 的 `fvar` 默认 `wght=100`，不是编码/字形索引；343/343 字形复核、w300 回归测试与真机判据 | **现行（离线；w300 待上机看观感）** |
+| [font-w300/README.md](font-w300/README.md) | **w300 语言包交付**：`NOVALANG.BIN` 61,540 B / `2a81ba20…`，载荷仍 `88bac8f7…`；对照图、补丁 0009/0010 | **现行（待上机看显示）** |
+| [card-n12-lut-cjk-2026-12-11/README.md](card-n12-lut-cjk-2026-12-11/README.md) | **N12+LUT+w300 卡包**：只换语言包，载荷不变；可直接拷卡验证中文显示 | **待上机** |
 
 ## 全部分析
 
@@ -51,12 +64,13 @@
 | [analysis-luminol-s5-lut.md](analysis-luminol-s5-lut.md) | Luminol S5 实时 LUT 与可借鉴点 | 2026-12-09 | 参考（§5.4 已被复查取代） |
 | [analysis-muyky-gx9-film-test-2026-12-09.md](analysis-muyky-gx9-film-test-2026-12-09.md) | Muyky/gx9-film-test 纯 RAM 实现的 3D LUT 写法与本项目对照 | 2026-12-09 | 参考 |
 | [analysis-lut-cbcr-swap-2026-12-09.md](analysis-lut-cbcr-swap-2026-12-09.md) | LUT 变蓝根因：`cube2novaluts.py` Cb/Cr 轴写反；修复与真机验证 | 2026-12-09 | **现行（真机验证）** |
+| [analysis-novax9-2026-12-10.md](analysis-novax9-2026-12-10.md) | novax9 v0.1.0 调研：安装链、官方 1.5 固件 diff、loader、326 表 NLUT 兼容性；含一次未成功上机尝试 | 2026-12-10 | **现行（含未成功上机尝试）** |
 | [analysis-navv10-integration-2026-12-09.md](analysis-navv10-integration-2026-12-09.md) | navv10 能力、三卡测试、f2b 合并与 navv11 移植 | 2026-12-09 | 参考 |
 | [analysis-guard-0x16-2026-12-09.md](analysis-guard-0x16-2026-12-09.md) | `why=0x16` 守卫诊断：像素采样计数、缓存 clean+invalidate、重试、alpha 阈值 | 2026-12-09 | **现行（已修复）** |
 | [analysis-menu-lut-success-2026-12-09.md](analysis-menu-lut-success-2026-12-09.md) | 菜单恢复 + LUT 页闭环：v4 真机日志、GR-HI 黑白 JPEG、剩余缺口 | 2026-12-09 | **现行** |
 | [analysis-away-summon-2026-12-09.md](analysis-away-summon-2026-12-09.md) | 主动呼出调研：上游 NOVA 常驻键钩子、navv10 无呼出、AWAY 失败复盘 | 2026-12-09 | 参考（AWAY 试验已回退） |
 | [analysis-smp-fix-2026-12-09.md](analysis-smp-fix-2026-12-09.md) | SMP 跨核 I-cache 修复：五条补丁路径 + IRQ 锁 + 广播；v6 载荷 | 2026-12-09 | **现行（v8 已验证行为不变）** |
-| [analysis-project-status-2026-12-10.md](analysis-project-status-2026-12-10.md) | **项目状态汇总（2026-12-10）**：已跑通、v8 已知问题、下一步 | 2026-12-10 | **现行** |
+| [analysis-project-status-2026-12-10.md](analysis-project-status-2026-12-10.md) | **项目状态汇总（2026-12-10）**：已跑通、v8 已知问题、下一步（凌晨稿；其后闸门/N12 进展见 §9 与 PROGRESS §10–§13） | 2026-12-10 | 参考 |
 | [analysis-native-menu-upstream-2026-12-09.md](analysis-native-menu-upstream-2026-12-09.md) | 上游 natmenu：`nm_set`/`p_ui_call`/level-2 commit；GX9 `p_ui_call` 缺口 | 2026-12-09 | **现行** |
 | [analysis-gx9-ui-task-p_ui_call-2026-12-09.md](analysis-gx9-ui-task-p_ui_call-2026-12-09.md) | GX9 UI 任务 `0x03F6D5B4` / `msg_recv(0xC1)` / 第三个 relay；**原型已构建（`out/card-ui-proto/`，未真机）** | 2026-12-09 | **现行（原型已构建）** |
 | [analysis-lut-section.md](analysis-lut-section.md) | LUT section 字段布局 | 2026-12-06 | **现行参考** |

@@ -1,4 +1,4 @@
-# 文档索引与维护规则（2026-12-09）
+# 文档索引与维护规则（2026-12-10）
 
 > 本文件是**全仓库 Markdown 的地图**。根目录只放现行/核心文档；
 > 会话产物在 `archive/sessions/`，协作信件在 `archive/collab/`（本地保留、不入库），
@@ -40,7 +40,7 @@
 | [PROGRESS.md](../PROGRESS.md) | 事实版进度与待办（推断不写入） | **现行** | 新事实进 §1，新待办进 §3/§4 |
 | [GX9-总纲.md](../GX9-总纲.md) | 全局判断、目标、路线 | **现行**（含历史更正） | §4.3 LUT 段已加 2026-12-09 复查指针 |
 | [GX9-地址表-v0.md](../GX9-地址表-v0.md) | 地址 + 原始字节 + 可信度 | **现行参考** | 每条都可复验；改动需附字节 |
-| [GX9-交接文档-当前状态.md](../GX9-交接文档-当前状态.md) | 交接：现状、卡包、风险 | **现行** | 顶部有 2026-12-09 复查块 |
+| [GX9-交接文档-当前状态.md](../GX9-交接文档-当前状态.md) | 交接：现状、卡包、风险 | **现行** | 顶部有 2026-12-10 当前状态块（N12 已通过、组合卡待上机） |
 | [GX9-刷机路径与更正.md](../GX9-刷机路径与更正.md) | 刷机入口、版本、回滚、恢复 | **现行** | 刷机前必读 |
 | [GX9-造包链验证报告.md](../GX9-造包链验证报告.md) | 造包/验签链验证记录 | **参考** | 工具仍在用；以 `gx9_analyze verify` 为准 |
 | [GX9-变砖诊断与挽回评估.md](../GX9-变砖诊断与挽回评估.md) | v6 事故全过程与救回 | **历史（必读）** | 事故态识别与救回步骤仍有效 |
@@ -54,14 +54,15 @@
 
 - **总索引**：[out/README.md](../out/README.md)（每份分析的角色、日期、状态）
 - **最新、优先读**：
-  - [out/analysis-nova-menu-roadmap-2026-12-10.md](../out/analysis-nova-menu-roadmap-2026-12-10.md) —— **NOVA 菜单推进路线（三方核查）**：当前卡与两条源码线、上游 key_after/p_ui_call、navv10 Camera 页、P0–P2 下一步
+  - [out/analysis-novax9-2026-12-10.md](../out/analysis-novax9-2026-12-10.md) —— **novax9 v0.1.0 外部项目调研 + 一次未成功的上机尝试**：EEPROM policy + 1.6 固件安装链、`program` 7 处/353 B diff、loader `0x847E0000`、326 表 NLUT（group 0–10，需转包）、§14 实机 25% 中断记录
+  - [out/analysis-nova-menu-roadmap-2026-12-10.md](../out/analysis-nova-menu-roadmap-2026-12-10.md) —— **NOVA 菜单推进路线（三方核查）**：当前卡与两条源码线、上游 key_after/p_ui_call、navv10 Camera 页、P0–P2 下一步（P0-1 N12 已上机，见 §10）
   - [out/analysis-upstream-nova-nonlut-2026-12-10.md](../out/analysis-upstream-nova-nonlut-2026-12-10.md) —— **上游 NOVA 除 LUT 外的可移植功能调研**（视频规格/评级/容器后处理/设置通道；证据分级 + P0–P3）
   - [out/analysis-10bit-gx9-2026-12-10.md](../out/analysis-10bit-gx9-2026-12-10.md) —— **GX9 内录 10bit 现状**（102 个档位定义存在、运行时 `enable=no`；取代主报告的 10bit 结论）
   - [out/lut-static-report-2026-12-10.md](../out/lut-static-report-2026-12-10.md) —— **LUT 静态收口早报**（flags / 727/729 轴序 / 零写探针 / 多表 / 调用点钩）
   - [out/lut3d-hook-report-2026-12-10.md](../out/lut3d-hook-report-2026-12-10.md) —— **LUT3D_HOOK 子会话报告**（95/95 hook、39/39 pack、接线与未证边界）
-  - [out/card-safety-gates-2026-12-10/README.md](../out/card-safety-gates-2026-12-10/README.md) —— **安全闸门卡**（FUSE/SAFE/IDGATE + GX9S；2026-12-10 首版上机被 `0x33` 拒，已补 `0x0152/0x0153` 重建，待复测）
+  - [out/card-safety-gates-2026-12-10/README.md](../out/card-safety-gates-2026-12-10/README.md) —— **安全闸门卡**（FUSE/SAFE/IDGATE + GX9S；首版被 `0x33` 拒，补 `0x0152/0x0153` 后 **2026-12-10 已上机通过**，LUTFLAGS=0x07 首次真机）
   - [out/analysis-lut-cbcr-swap-2026-12-09.md](../out/analysis-lut-cbcr-swap-2026-12-09.md) —— LUT 变蓝根因（Cb/Cr 轴写反）与修复
-  - [out/analysis-project-status-2026-12-10.md](../out/analysis-project-status-2026-12-10.md) —— **项目状态汇总（2026-12-10）**：菜单/LUT/SMP/AWAY 现状与下一步
+  - [out/analysis-project-status-2026-12-10.md](../out/analysis-project-status-2026-12-10.md) —— **项目状态汇总（2026-12-10 凌晨稿）**：菜单/LUT/SMP/AWAY 现状与下一步（其后闸门/N12 进展见 PROGRESS §10–§13）
   - [out/analysis-menu-lut-success-2026-12-09.md](../out/analysis-menu-lut-success-2026-12-09.md) —— 菜单恢复 + LUT 页闭环（alpha 50%、GR-HI 黑白）
   - [out/analysis-navv10-integration-2026-12-09.md](../out/analysis-navv10-integration-2026-12-09.md) —— navv10 三卡测试、合并与 navv11 移植
   - [out/analysis-route-review-2026-12-09.md](../out/analysis-route-review-2026-12-09.md) —— LUT 路线复查

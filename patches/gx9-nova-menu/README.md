@@ -1,9 +1,10 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
 > ⚠️ **状态（2026-12-10 晚）**：本目录只到 `0008`（基线 `18e93af`），**不包含**后续的
-> SMP 修复、AWAY v7/v8、安全闸门、LUT 静态收口与 UI 原型。当前上机卡
-> **229,776 B / `1cda2a30…`** 由兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`
-> 分支 `f2b-lut-apply-hook` @ **`46741c6`** 构建（`46741c6` 是 idgate 0x0152/0x0153 修正）。
+> SMP 修复、AWAY v7/v8、安全闸门、LUT 静态收口、UI 原型与 N12 常驻键钩子。当前 SD 卡是
+> N12+LUT 组合卡 **231,248 B / `88bac8f7…`**，载荷由兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`
+> 分支 `f2b-lut-apply-hook` @ **`2a6a941`** 构建（N12 隔离卡已上机通过，组合卡待上机）。
+> 上一张已上机卡是安全闸门 **229,776 B / `1cda2a30…`**（@ `46741c6`，idgate 0x0152/0x0153 修正）。
 > **从本补丁集无法重建当前卡**；重建必须用该工作树 + `port/gx9/navv4/build_navv4_local.sh`。
 > 已经把 0001–0008 之后的内容视为“只在兄弟仓库本地分支”，不再假装本目录是完整快照。
 
@@ -29,6 +30,19 @@
 - `GUARD_BINS` 去掉 3 个从未发布的 BIN（`NOVAHOLD_PIN_ZH` / `NOVANAV` / `NOVAHOLD`，后者本地已能构建）；
 - `OSDOFF` 测试在缺 `out/ramdump/A1-liveview.BIN` 或 `out/loader_gx9.bin` 时明确 SKIP（这两份是真实硬件 dump，公开仓库没有）；
 - 加入 `keyswallow.c` / `code_patch.c` 的编译与链接、`test_navv5_pages.py`。
+
+## 0009 / 0010（2026-12-11）：CJK 字重修复
+
+| 补丁 | 内容 | 必需 |
+|---|---|---|
+| `0009-cjk-font-weight.patch` | `port/gx9/cjk/fontlib.py` 新增 `cjk_font()`，把 CJK 面固定到 `NOVA_CJK_WGHT`（默认 **300**）；`verify_glyphs.py` 同步 + `en.txt` 重复行放宽 | **是**（修中文缺笔根因） |
+| `0010-cjk-regression-test.patch` | 新增 `port/gx9/navv4/test_navv4_cjk.py`（C1–C5，含字重 ink 下限）；两个 `build_navv4*.sh` 在打完语言包后调用它 | 建议 |
+
+**根因**：`NotoSansSC-VF.ttf` 的 `fvar` `wght` 默认是 100（Thin），`fontlib.py` 不设变体轴，
+汉字全部按 Thin 出图，4-bit 量化后整条笔画归零。**未改** `i18n_pack.c` / `LANG_MAX` / 任何载荷逻辑。
+
+产物与说明见 `out/font-w300/`（`NOVALANG.BIN` 61,540 B / `2a81ba20…`；载荷仍 `88bac8f7…`），
+分析见 `out/analysis-nova-menu-cjk-2026-12-11.md`。
 
 ## 应用
 
