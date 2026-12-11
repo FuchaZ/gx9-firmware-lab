@@ -1247,3 +1247,28 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - **未闭合**：5 张表的内容（运行时构建，初始化代码未定位，但不影响过滤）、全按快门的码、
   `0x4000`/`0x200` 两个未记录位、组 D 的位定义。
 - 详见 `out/analysis-keycode-filter-2026-12-11.md`。**未改 SD、未刷固件、未上机。**
+
+---
+
+## 26. 2026-12-11 深夜：上游 navv19 可复用性评估（上游无新提交）
+
+- **事实核查**：兄弟项目 `origin/main` 仍是 `dcd6f37`（navv19），无新提交、无 Releases、
+  无新分支（`git ls-remote` + GitHub API 双重确认）。本次评估针对 navv19 里未细看的实现。
+- **`mute_key2` 框架可用，但清除位置是错的**：
+  - 可用：站点 `0x041B5C2C`（`bl 0x041B5150`）、thunk `0x03E9F0E4`（8 B）、
+    "先调 builder 再清 record"、站点唯一性上下文、三态收养、fail-closed、写后回读、
+    IRQ 锁 + SMP 写、释放不擦 thunk。
+  - **错误**：`gx9_mute2_clear` 只清 `record+0x00`，而 `should_publish 0x841B4F22` 检查
+    `+0x04/08/0C/14/18/1C/24/28/2C/48/4C/50`（不含 `+0x00`）；且 `+0x00` 是
+    `record_writer` 的输入（上一帧掩码），清它会让下一帧所有按住键变成"新按下"。
+  - 上游自己承认"记录首字的位布局不是我们测的"，且 navv19 卡配置 `MUTEKEY=0`（未启用）。
+  - **正确做法**：清组 A/B/C 的 `+0x04/08/0C`、`+0x14/18/1C`、`+0x24/28/2C`，保留组 D。
+- **`pix_guard` 是花屏正解**：`front_looks_like_pixels` 采样 front buffer，
+  判全 0/全 FF/alpha 不合法/全同色；`pix_guard` 200 ms 重试、15 s 超时、超时 fail-closed。
+  移植点 = 首次 compose 前（不是只在 install 里）。
+- **`idgate` 收养**：`idgate_check` 接受"原值或本飞行自己的钩子字"，解决 `PERSIST` 拔电池。
+- **写日志单出口**：`p0/p9_commit` 单出口 + 每 200 帧周期 `when=final`，解决"菜单下关机证据全丢"。
+- **`cardgate`**：`GX9SAFE.TXT` 只读门控，唯一不会被自己写坏的门。
+- **页 0/9 真读写 + 白名单**：高价值但工作量大，单独排期。
+- 优先级：pix_guard → mute_key2 框架（改清除语义）→ idgate 收养 → 写日志 → cardgate → 页读写。
+- 详见 `out/analysis-upstream-reuse-2026-12-11.md`。**未改 SD、未刷固件、未上机。**
