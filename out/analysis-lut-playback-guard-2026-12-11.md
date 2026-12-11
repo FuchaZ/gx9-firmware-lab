@@ -76,12 +76,17 @@ if (g_apply_write) {
 
 ## 6. 相关提交
 
-| 仓库 | 提交 | 内容 |
+**仓库关系**：本项目远端是 `FuchaZ/gx9-firmware-lab`（本文所在仓库）。
+`gx9-nova-menu` 是**兄弟工作树**（本地 `D:/1Agents/LUMIX/gx9-nova-menu`，上游
+`angelevil-code/gx9-nova-menu`），**不是本项目的远端，也不从本项目推送**；
+本仓库只提交文档与分析，源码提交留在兄弟工作树。
+
+| 位置 | 提交 | 内容 |
 |---|---|---|
-| `gx9-nova-menu` | `611587e` | 固定图像路径清空 section（本修法） |
-| `gx9-nova-menu` | `59e0db1` | 字体字重固定 300 |
-| `gx9-nova-menu` | `9cb667e` | LUT 页 help 打包进 F_SM（修 `?` 缺字） |
-| `gx9-nova-menu` | `6a5020e` | F_SM ink 阈值随字符集调整 |
+| 兄弟工作树 `gx9-nova-menu`（本地） | `611587e` | 固定图像路径清空 section（本修法） |
+| 兄弟工作树 `gx9-nova-menu`（本地） | `59e0db1` | 字体字重固定 300 |
+| 兄弟工作树 `gx9-nova-menu`（本地） | `9cb667e` | LUT 页 help 打包进 F_SM（修 `?` 缺字） |
+| 兄弟工作树 `gx9-nova-menu`（本地） | `6a5020e` | F_SM ink 阈值随字符集调整 |
 
 ## 7. 卡包
 
