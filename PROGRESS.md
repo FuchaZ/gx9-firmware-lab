@@ -2060,3 +2060,33 @@ plane `sel/addr` 后再决定是否只在回放/就绪后接管。
 `mid (31,32,32)`、`chroma (31,63,0)/(31,0,63)`。
 
 **未刷固件、未写 EEPROM、未改 SD 卡。**
+
+---
+
+## 55. 2026-12-12 凌晨：菜单内重启花屏（run11）——显示路径的 buffer 竞争
+
+**现场（`c810662e` + 一项语言行）**：在 Nova 菜单里（LUT 页，`page=10`）关机重启，屏幕花屏
+（彩噪声 + 部分内容），相机 OSD 部分可见。
+
+**run11 日志**（`out/card-restart-settle10-2026-12-12/NOVAHOLD.LOG.run11-restart`）：
+
+```
+verdict=HOOKED-THEN-RELEASED pix=0 composed=1 intact=17/17
+front=0x09A2C800 pshown=0x09A2C800 pfix=2 PL0 addr=0x19DB0800
+osdarm=0 osd0=0x10001C40  (bit0=0, OSD 关着)
+page=10 pages=11 reopen=3 held_ms=2990
+```
+
+- **我们的画面本身是好的**：`composed=1`、`intact=17/17`。
+- **两个 buffer 的对不上**：entry 时 `pshown=0x09A2C800`（front），随后 plane 表指到
+  `0x19DB0800`（back）；我们冻结/写 front，相机仍在另一个 buffer 上画 → 花屏。
+- **OSD 未恢复**：`osdarm=0` 但 `osd0` 的 bit0=0，说明 disarm 后 OSD 使能位没有回到 1。
+- 与 §39（绿屏）/§53（白屏）同源：软关机重启后的取景显示路径，不是菜单逻辑。
+
+**零代码对照（已写 SD）**：`out/card-restart-settle10-2026-12-12/` 把 `SETTLE` 3000 → 10000，
+只改 `NOVAHOLD.CFG`（`7aeeff85…`），载荷/语言包不变；旧 CFG 备份 `F:\_pre_settle10_20261212\`。
+
+**下一步**：若 SETTLE=10000 仍花屏 → 做 first-flight warm-up（先放行 N 帧真实 swap 再冻结）
+或按 §48 B 用 `0x05EC0B4C` 判 live view；若好了 → 只是初始化时机，需换更可靠的等待条件。
+
+**未刷固件、未写 EEPROM。**
