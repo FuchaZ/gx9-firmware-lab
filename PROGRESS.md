@@ -1475,3 +1475,45 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   `readelf -s` 看。
 
 **当前 SD**：`GX9LDR 37010695…` + `SETTLE=3000`。**未刷固件、未写 EEPROM。**
+
+---
+
+## 36. 2026-12-11 深夜：novax9 issue #4 调研（Muyky 的真机方案，与我们的差异）
+
+**来源**：`hoangphi01/novax9` issue #4（"把 film LUT 接进 stills/JPEG 编码"）。
+评论者 **Muyky**（`Muyky/gx9-film-test`）给出了真机验证的方案，并**明确引用
+`FuchaZ/gx9-firmware-lab#1`** 作为独立佐证。
+
+**Muyky 的核心结论**
+
+1. **全固件只有一个 LUT3D MMIO 漏斗**：`0x0403f31e`（`bl 0x0403e990`，opcode `0xfb37f7ff`），
+   取景与 JPEG 共用。与我们的 `analysis-lut-section.md`（`fb 37 f7 ff`）完全一致。
+2. **apply 序列**（`sec = image+0x14e4`）：
+   - **不要覆盖 `sec+0x000`**（保留 unit 0/1）
+   - **`sec[0x004] = 0x07`**（不是 0x05；0x05 跳过 luma Y 通道）
+   - `*(u16*)(sec+0x006) = 0`、`*(u32*)(sec+0x008) = 7`
+   - 复制 729×4 B 节点到 `sec+0x00c`
+   - **`sec+0xb70` 写 8 字节单调 serial 签名**（`0x0423c628` 比较 per-unit `0x06359738[unit]`，
+     **忽略 byte 3**；返回 1 → 硬件表上传）
+   - 调原 `0x0403e990(sec)`
+3. **回放**：`0x0403f31e` 把 LUT **烘焙进 JPEG**，回放读的是已烘焙的 JPEG，**不会二次分级**，
+   所以 `gx9_lut_before()` **不检查** `0x05ec0b4c`；该字只用于 OSD HUD 门控
+   （`0x1001` = live view，`0x3001` = playback）。
+4. **SMP**：`0x043269a0` 只失效本地核；代码补丁要用
+   `IRQ_LOCK(0x04326468)` + `DCCMVAC` + `ICIALLUIS` + `BPIALLIS` + `DSB` + `ISB` +
+   `IRQ_RESTORE(0x041b1c30)`（与我们的 `smp_cache.c` 一致）。
+5. **AF 半按闪烁（issue #5）**：把 live-view chip blit 移到 `0x047f9e0c`（`eglSwapBuffers` 内），
+   **写到 uncached `OSD0/OSD1` at `0x19a2c800`/`0x19db0800` + `dsb sy`**。
+
+**与我们现状的差异（可能关系到花屏）**
+
+| 项 | 我们 | Muyky |
+|---|---|---|
+| LUT 回放 | 按 LR 分流（`0x0403E07A` 恢复原厂） | 不检查，回放天然不走漏斗 |
+| 显示写入地址 | `0x09A2C800`（cached）+ `dcache_clean` | `0x19A2C800`（uncached）+ `dsb sy` |
+| 签名 | （待查） | 单调 serial，byte 3 被忽略 |
+
+**待查**：我们的 `compose` 写 `0x09A2C800` + `dcache_clean(0x0432688C)`，该函数是否含 `DSB`；
+若不含，显示（uncached）可能读到未完成的写。
+
+**未刷固件、未写 EEPROM。**
