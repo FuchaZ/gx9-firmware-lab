@@ -4284,10 +4284,10 @@ index e14333b..7b24721 100644
  
  /* Restore the site only when it still holds the BL this module wrote; wipe the relay only when
 diff --git a/port/gx9/navv4/navanav.c b/port/gx9/navv4/navanav.c
-index 8279a54..903b976 100644
+index 8279a54..d00d35c 100644
 --- a/port/gx9/navv4/navanav.c
 +++ b/port/gx9/navv4/navanav.c
-@@ -1,2386 +1,2475 @@
+@@ -1,2386 +1,2483 @@
 -/* navanav.c -- novanav.c (novahold's frozen page made interactive) plus the EDIT mode: SET locks
 - * the selected row and UP/DOWN cycle that row's value, SET confirms, BACK cancels; a value change
 - * repaints the row AND the preview card (the card shows the value list), while a selection move
@@ -7108,6 +7108,14 @@ index 8279a54..903b976 100644
 +        st.pixalpha = pix_guard_alpha(); st.pixuni = pix_guard_uniform();
 +        if (st.pix_tries >= cfg.pixretry) {
 +            st.why = PG_WHY_PIX;
++            /* Release EVERY patch before un-hooking.  The menu never came up, so nothing we
++             * installed may stay behind: without this the keyfilter kept swallowing the menu
++             * keys and OSDOFF kept the OSD off after the payload had already given up -- the
++             * 2026-12-11 run3 "keys dead + OSD gone" report. */
++            lut_release_all();
++            keyfilter_release();
++            keyswallow_release();
++            osd_off_disarm(1);
 +            unhook();
 +            log_final();
 +        }
@@ -9255,10 +9263,10 @@ index 0000000..767eeeb
 +u32 pix_guard_last(void)    { return g.last; }
 diff --git a/port/gx9/navv4/pix_guard.h b/port/gx9/navv4/pix_guard.h
 new file mode 100644
-index 0000000..a067184
+index 0000000..b61603a
 --- /dev/null
 +++ b/port/gx9/navv4/pix_guard.h
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,62 @@
 +/* pix_guard.h -- navv4: the "is the front buffer really pixels?" gate before the first compose.
 + *
 + * WHY (the bug this fixes)
@@ -9294,7 +9302,13 @@ index 0000000..a067184
 +
 +/* how many words to sample and how strict the alpha test is */
 +#define PIX_SAMPLES    8u
-+#define PIX_ALPHA_PCT  60u
++/* 2026-12-11 run3: 60 % was copied from the GX80-era payload and never held on the GX9.
++ * The real camera gives pixz=3 pixa=3 pixu=3 out of 8 samples on a HEALTHY frame, so a
++ * 60 % alpha floor made the guard fail forever and unhook the menu after PIXRETRY.  The
++ * three hard shapes (all-zero / all-FF / all-identical) are what actually catch an
++ * uninitialised buffer; the alpha test only needs to reject a buffer with NO legal
++ * alpha byte at all.  25 % = 2 of 8. */
++#define PIX_ALPHA_PCT  25u
 +
 +/* Forget everything (call once at install). */
 +void pix_guard_reset(void);
@@ -9377,10 +9391,10 @@ index ea0ae7c..64c9143 100644
      press(m, T.M_UP)
      ck(frame(m) == f, "SET/ DOWN/ UP on the one-value row repainted nothing")
 diff --git a/port/gx9/navv4/v4-edits.patch b/port/gx9/navv4/v4-edits.patch
-index 1e8e55b..8ae0132 100644
+index 1e8e55b..c251667 100644
 --- a/port/gx9/navv4/v4-edits.patch
 +++ b/port/gx9/navv4/v4-edits.patch
-@@ -1,1438 +1,1565 @@
+@@ -1,1438 +1,1573 @@
 ---- port/gx9/navv3/navanav.c
 -+++ port/gx9/navv4/navanav.c
 -@@ -6,12 +6,12 @@
@@ -11458,7 +11472,7 @@ index 1e8e55b..8ae0132 100644
 +     why = rec_find(surface, &r);
 +     if (why || !idxp) {
 +         st.skipped++;
-+@@ -805,6 +1159,27 @@
++@@ -805,6 +1159,35 @@
 +     if (st.frames == 1u) {                                  /* first call: latch identity */
 +         st.rec = r.rec; st.surf = r.surf; st.w = r.w; st.h = r.h;
 +     }
@@ -11473,6 +11487,14 @@ index 1e8e55b..8ae0132 100644
 ++        st.pixalpha = pix_guard_alpha(); st.pixuni = pix_guard_uniform();
 ++        if (st.pix_tries >= cfg.pixretry) {
 ++            st.why = PG_WHY_PIX;
+++            /* Release EVERY patch before un-hooking.  The menu never came up, so nothing we
+++             * installed may stay behind: without this the keyfilter kept swallowing the menu
+++             * keys and OSDOFF kept the OSD off after the payload had already given up -- the
+++             * 2026-12-11 run3 "keys dead + OSD gone" report. */
+++            lut_release_all();
+++            keyfilter_release();
+++            keyswallow_release();
+++            osd_off_disarm(1);
 ++            unhook();
 ++            log_final();
 ++        }
@@ -11486,7 +11508,7 @@ index 1e8e55b..8ae0132 100644
 +     /* The whole point of freezing is that this index never moves: the firmware believes it swapped,
 +      * but *idxp is written back with the same value.  Count any deviation instead of silently
 +      * overwriting it -- that makes "did the freeze hold?" a number in the card log rather than an
-+@@ -813,9 +1188,22 @@
++@@ -813,9 +1196,22 @@
 +     if (st.frames > 1u && r.idx != st.idx) st.idxflip++;
 +     st.idx = r.idx; st.stride = r.stride; st.front = r.front; st.back = r.back;
 + 
@@ -11510,7 +11532,7 @@ index 1e8e55b..8ae0132 100644
 +         unhook();
 +         log_final();
 +         return 0u;
-+@@ -833,7 +1221,19 @@
++@@ -833,7 +1229,19 @@
 +             st.keyword = kw;
 +             if (press) {
 +                 if (nav_key(press)) {                        /* KEY_BACK: novahold's release path */
@@ -11530,7 +11552,7 @@ index 1e8e55b..8ae0132 100644
 +                     unhook();
 +                     log_final();
 +                     return 0u;                               /* this exchange runs for real */
-+@@ -940,7 +1340,7 @@
++@@ -940,7 +1348,7 @@
 +     u32 blen = (u32)(stub_h_blob_end - stub_h_blob);
 +     u32 hook_val = THUMB(hook_swap);
 +     u8 bw[4];
@@ -11539,7 +11561,7 @@ index 1e8e55b..8ae0132 100644
 +     u32 i;
 +     st.stub_len = blen;
 +     if (!(hook_val & 1u)) return WHY_THUMB;                     /* PAYLOAD-RULES 9 */
-+@@ -978,30 +1378,39 @@
++@@ -978,30 +1386,39 @@
 +     tmp[STUB_H_HOOK_OFF + 1u] = (u8)(hook_val >> 8);
 +     tmp[STUB_H_HOOK_OFF + 2u] = (u8)(hook_val >> 16);
 +     tmp[STUB_H_HOOK_OFF + 3u] = (u8)(hook_val >> 24);
@@ -11589,7 +11611,7 @@ index 1e8e55b..8ae0132 100644
 +         wipe_stub();                       /* the site is back; the inert stub must not block a retry */
 +         return WHY_VERIFY;
 +     }
-+@@ -1009,6 +1418,98 @@
++@@ -1009,6 +1426,98 @@
 + }
 + 
 + /* ===========================================================================
@@ -11688,7 +11710,7 @@ index 1e8e55b..8ae0132 100644
 +  * logging (two truncate-writes max: one from entry, one from the release;
 +  * PAYLOAD-RULES 8 -- each write replaces the old content)
 +  * ========================================================================= */
-+@@ -1030,20 +1531,42 @@
++@@ -1030,20 +1539,42 @@
 + 
 + static void log_emit(u32 final)
 + {
@@ -11734,7 +11756,7 @@ index 1e8e55b..8ae0132 100644
 +     sb_s(&s, " cfg="); sb_d(&s, cfg.keys);
 +     sb_s(&s, " cfgfile="); sb_d(&s, cfg.file);
 +     sb_s(&s, " site=0x"); sb_x8(&s, FUNNEL);
-+@@ -1060,6 +1583,8 @@
++@@ -1060,6 +1591,8 @@
 +     sb_s(&s, " stride="); sb_d(&s, st.stride);
 +     sb_s(&s, " front=0x"); sb_x8(&s, st.front);
 +     sb_s(&s, " back=0x"); sb_x8(&s, st.back);
@@ -11743,7 +11765,7 @@ index 1e8e55b..8ae0132 100644
 +     sb_s(&s, " mfb=0x"); sb_x8(&s, MEASURED_FB[0]); sb_s(&s, "/0x"); sb_x8(&s, MEASURED_FB[1]);
 + 
 +     sb_s(&s, "\nframes="); sb_d(&s, st.frames);
-+@@ -1075,6 +1600,14 @@
++@@ -1075,6 +1608,14 @@
 +     sb_s(&s, " panelw="); sb_d(&s, cfg.panel_w);
 +     sb_s(&s, " waited="); sb_d(&s, st.waited);
 +     sb_s(&s, " held_ms="); sb_d(&s, (st.t0 ? (p_ticks() - st.t0) : 0u));
@@ -11758,7 +11780,7 @@ index 1e8e55b..8ae0132 100644
 +     sb_s(&s, " band0=0x"); sb_x8(&s, st.h_band);
 + 
 +     sb_s(&s, "\nui="); sb_s(&s, ui_title());
-+@@ -1100,7 +1633,191 @@
++@@ -1100,7 +1641,191 @@
 +     sb_s(&s, " pages="); sb_d(&s, (u32)ui_page_count());
 +     sb_s(&s, " fullpage="); sb_d(&s, st.fullpage);
 +     sb_s(&s, " pagesw="); sb_d(&s, st.pagesw);
@@ -11950,7 +11972,7 @@ index 1e8e55b..8ae0132 100644
 +     sb_s(&s, " keyreads="); sb_d(&s, st.keyreads);
 +     sb_s(&s, " redraws="); sb_d(&s, st.redraws);
 +     sb_s(&s, " navbands="); sb_d(&s, st.navbands);
-+@@ -1204,6 +1921,43 @@
++@@ -1204,6 +1929,43 @@
 +      * so both are OFF (0) by default -- the default payload never leaves page 0.  PAGE= is the start
 +      * page (the full-page oracle knob for the tests; 0 = Interface, the navv2 picture). */
 +     cfg.key_prev = 0u; cfg.key_next = 0u; cfg.page0 = 0u;
@@ -11994,7 +12016,7 @@ index 1e8e55b..8ae0132 100644
 + }
 + 
 + static u32 cfg_num(const char *buf, u32 i, u32 k, u32 lo, u32 hi, u32 *out)
-+@@ -1277,6 +2031,58 @@
++@@ -1277,6 +2039,58 @@
 +             if (cfg_num(cfgbuf, i, k, 0u, 0xFFFFFFFFu, &cfg.key_next)) { cfg.keys++; got = 1; }
 +         } else if ((k = key_match(cfgbuf, i, "PAGE")) != 0) {
 +             if (cfg_num(cfgbuf, i, k, 0u, MAX_PAGE, &cfg.page0)) { cfg.keys++; got = 1; }
@@ -12053,7 +12075,7 @@ index 1e8e55b..8ae0132 100644
 +         } else if ((k = key_match(cfgbuf, i, "SEL")) != 0) {
 +             if (cfg_num(cfgbuf, i, k, 0u, MAX_SEL, &cfg.sel0)) { cfg.keys++; got = 1; }
 +         } else if ((k = key_match(cfgbuf, i, "VAL0")) != 0) {
-+@@ -1305,6 +2111,71 @@
++@@ -1305,6 +2119,71 @@
 + }
 + 
 + /* ===========================================================================
@@ -12125,7 +12147,7 @@ index 1e8e55b..8ae0132 100644
 +  * entry: the card loader calls 0x00A13008 (Thumb) with r0 = loader_status
 +  * ========================================================================= */
 + extern u8 __bss_start[], __bss_end[], __data_start[], __data_end[], __data_load[];
-+@@ -1328,12 +2199,51 @@
++@@ -1328,12 +2207,51 @@
 + {
 +     u32 why, iw, pix;
 +     rec_t r;
@@ -12179,7 +12201,7 @@ index 1e8e55b..8ae0132 100644
 +     key_setup();                                             /* validate + latch; 0 = no load ever */
 +     /* navanav: the start values (VAL0..VAL3).  Range-checked against each row's list, so a CFG that
 +      * says VAL0=99 leaves the default in place instead of faking an index.  navv3: these are PAGE 0's
-+@@ -1342,16 +2252,21 @@
++@@ -1342,16 +2260,21 @@
 +     if (cfg.val1 < (u32)ui_value_count(1)) ui_value_set(1, (int)cfg.val1);
 +     if (cfg.val2 < (u32)ui_value_count(2)) ui_value_set(2, (int)cfg.val2);
 +     if (cfg.val3 < (u32)ui_value_count(3)) ui_value_set(3, (int)cfg.val3);
@@ -12205,7 +12227,7 @@ index 1e8e55b..8ae0132 100644
 +     }
 +     /* navv3 A: PAGE= opens on another page.  It is the full-page oracle knob of the tests (like SEL=
 +      * and VALn) and it runs AFTER page 0's values, because those four rows are the persistent
-+@@ -1359,7 +2274,10 @@
++@@ -1359,7 +2282,10 @@
 +      * payload opens on. */
 +     if (cfg.page0 && cfg.page0 <= MAX_PAGE) (void)ui_set_page((int)cfg.page0);
 +     if (cfg.sel0 && cfg.sel0 < (u32)ui_row_count()) (void)ui_set_selected_row((int)cfg.sel0);
@@ -12217,7 +12239,7 @@ index 1e8e55b..8ae0132 100644
 + 
 +     /* The payload runs from the card-mount callback, which is not ordered against display init, so
 +      * the scan-out record may not exist yet when the settle expires.  Poll for it instead of
-+@@ -1392,6 +2310,16 @@
++@@ -1392,6 +2318,16 @@
 +      *    t0 is taken BEFORE the patch: between the funnel's last store and the next line,
 +      *    another task may already be in hook_swap; with t0 == 0 that call would read
 +      *    `ticks - 0 >= HOLD` and release immediately. */
@@ -12234,7 +12256,7 @@ index 1e8e55b..8ae0132 100644
 +     st.t0 = p_ticks();
 +     iw = install();
 +     if (iw) {
-+@@ -1403,11 +2331,97 @@
++@@ -1403,11 +2339,97 @@
 +     st.rr = cfg.rerender;
 +     st.verdict = V_HOOKED;                                    /* any concurrent release log is right */
 + 
@@ -12332,7 +12354,7 @@ index 1e8e55b..8ae0132 100644
 +             unhook();                                         /* fail closed: give the site back */
 +             wipe_stub();
 +             st.why = why;
-+@@ -1418,19 +2432,41 @@
++@@ -1418,19 +2440,41 @@
 +         st.rec = r.rec; st.surf = r.surf; st.idx = r.idx; st.stride = r.stride;
 +         st.w = r.w; st.h = r.h; st.front = r.front; st.back = r.back;
 + 

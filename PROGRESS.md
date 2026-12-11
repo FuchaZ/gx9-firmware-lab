@@ -1361,3 +1361,21 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   下次若 `kf=` 仍非 0，可直接看出是哪一步不匹配。
 - **产物**：`2cfc792d…`（233,696 B），已写 SD。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 31. 2026-12-11 深夜：run3 唤不起的根因（pix_guard alpha 判据）与修复（669f65e2）
+
+- **run3 日志**：`kf=0`（keyfilter 终于装上）、`kffired=32`、`kfcleared=8`、`why=0x16`、
+  `pix=301`、`frames=1`、`reopen=2 reopenf=0`、`verdict=HOOKED-THEN-RELEASED`。
+- **根因 1**：`PIX_ALPHA_PCT=60` 是照 GX80 经验定的，GX9 的健康帧只给出
+  `pixz=3 pixa=3 pixu=3`（8 个采样点里 3 个 alpha 合法 = 37.5% < 60%），pix_guard 永远判失败，
+  301 次后超时 `unhook()`。
+- **根因 2**：超时路径只 `unhook()`，没有释放 keyfilter/keyswallow/OSDOFF/LUT，
+  所以菜单没了但按键仍被清、OSD 仍关着 —— 这就是"唤不起 + 按键被屏蔽 + OSD 消失"。
+- **修复**：
+  1. `PIX_ALPHA_PCT` 60 → 25（2/8），保留三个硬判据（全 0 / 全 FF / 全同色）。
+  2. pix 超时路径补 `lut_release_all()` / `keyfilter_release()` / `keyswallow_release()` /
+     `osd_off_disarm(1)`，再 `unhook()`。
+- **产物**：`669f65e2…`（233,708 B），已写 SD。
+- **未刷固件、未写 EEPROM**。
