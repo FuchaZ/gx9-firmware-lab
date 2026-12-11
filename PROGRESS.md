@@ -2090,3 +2090,39 @@ page=10 pages=11 reopen=3 held_ms=2990
 或按 §48 B 用 `0x05EC0B4C` 判 live view；若好了 → 只是初始化时机，需换更可靠的等待条件。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 56. 2026-12-12 凌晨：SETTLE=10000 实验结果——第一次正常，第三次开机白屏
+
+**操作与结果**（`c810662e` + `SETTLE=10000`）：
+
+1. 第一次从 Nova 菜单重启：**正常**（10 秒等待足够）。
+2. 第二次重启（第三次开机）：**白屏**；相机 OSD 正常；进入回放模式**也白屏**。
+
+**run12 日志**（`out/card-restart-settle10-2026-12-12/NOVAHOLD.LOG.run12-settle10`）：
+
+```
+verdict=HOOKED-THEN-RELEASED pix=0 composed=1 intact=10/10
+osdarm=0 osd0=0x10001C41  (bit0=1, OSD 正常)
+page=0 pages=11 reopen=1 held_ms=847
+front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
+```
+
+- 我们的画面在 buffer 里是完好的（`intact=10/10`、`composed=1`），OSD 也使能（bit0=1）。
+- 白屏仍来自取景显示路径：entry 时 `pshown=front`，平面表随后指到 `back`；`PL0 addr=0x19DB0800`
+  与 front 不同。回放这次也没有把画面救回来。
+- `SETTLE` 10 秒**不足以根治**：第一次重启正常说明时机有影响，但多轮重启后仍失败，
+  说明还有 RAM 残留/显示状态累积（或 plane 表与 EGL front 不同步）。
+
+**已恢复日常 CFG**：`SETTLE=3000`（`60a24278…`）。10000 版备份在
+`F:\_pre_settle10_20261212\NOVAHOLD.CFG.settle10000`。
+
+**下一步**（按优先级）：
+
+1. **按 PL0 表校正 compose 目标**：`rec_load` 目前信任 `RO_PLANE_TAB+0x0C`（EGL 记录），
+   但日志里它与 `PL0 addr` 不一致；以平面表为准可能直接消除“写错 buffer”。
+2. **first-flight warm-up**：entry 后先放行 N 帧真实 swap，再 compose/冻结，避免与相机初始化竞争。
+3. `0x05EC0B4C` 的 live view/playback 门控（§48 B），替换 SETTLE 盲等。
+
+**未刷固件、未写 EEPROM。**
