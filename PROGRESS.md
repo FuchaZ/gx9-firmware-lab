@@ -1272,3 +1272,28 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - **页 0/9 真读写 + 白名单**：高价值但工作量大，单独排期。
 - 优先级：pix_guard → mute_key2 框架（改清除语义）→ idgate 收养 → 写日志 → cardgate → 页读写。
 - 详见 `out/analysis-upstream-reuse-2026-12-11.md`。**未改 SD、未刷固件、未上机。**
+
+---
+
+## 27. 2026-12-11 深夜：navv19 五项复用全部落地（1596 断言全过）
+
+- **pix_guard**（花屏正解）：`pix_guard.c/h` 新增，采样 front buffer 8 点，判全 0/全 FF/
+  alpha 不合法/全同色；未就绪放行一帧重试，300 帧超时后 unhook。集成在 `hook_swap`
+  首次 compose 前；CFG `PIXGUARD=`/`PIXRETRY=`；日志 `pix=/pixz=/pixo=/pixa=/pixu=`。
+- **按码过滤**（吞键正解）：`keyfilter.c/h/.S` 新增，patch `record_writer` 入口
+  `0x041B4F6C` → thunk `0x03E9F0E4` → `kf_entry`；在掩码层过滤且**只清组 A**
+  （组 B/C/D 放行，避免位空间不同构误伤）；CFG `KEYFILTER=`/`MUTE_MASK=`；
+  日志 `kf=/kfmask=/kffired=/kfcleared=`。
+- **idgate 收养**（免拔电池）：`idgate_check` 加 `mute2_patch`/`key_patch`，接受
+  "原值或本飞行自己的字"；`keyhook` 导出 `keyhook_patch()`。
+- **写日志单出口 + 周期 final**：`log_emit(2)` 每 200 个被抑制 exchange 重写
+  `when=final`，不锁 `logged_final`，真正按 Fn2 仍写更新的 final。
+- **cardgate fail-safe**：`fuse_card_file_present` 改为只有 `-1`（open 失败）才算不存在。
+- **cancel 残留修复**：`nav_cancel_edit` 总是单行重绘（去掉 "nothing changed 就 return"）。
+- **测试同步**：`edit`/`v5` 套件 4 处 `st.repaint` 时序断言更新（compose 计数、cancel 重绘、
+  NAV move 基线、单值行基线）。
+- **构建**：全量 1596 条断言全过（442+406+38+419+167+124），产物 `233504 B / d80601d5…`。
+- **归档**：`patches/gx9-nova-menu/0012-navv19-transplant-2026-12-11.patch`（普通 diff）。
+- **上游问题文档**：`C:\Users\FuChaZ\Desktop\gx9-nova-menu-上游问题说明.md`（子代理生成，
+  含 MUTEKEY 清错字段的完整证据链与修法）。
+- **未上机**：SD 未换、固件未刷、EEPROM 未写。

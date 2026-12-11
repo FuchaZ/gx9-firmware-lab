@@ -84,3 +84,22 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 
 上游 NOVA 为 **MIT + Commons Clause**（禁止销售）。本补丁集是其派生作品，沿用上游许可并保留出处；
 本仓库不包含上游完整源码树，也不含官方固件、密钥、EEPROM 数据。
+
+## 0012（2026-12-11 深夜）：navv19 五项复用落地
+
+| 补丁 | 内容 | 基线 |
+|---|---|---|
+| `0012-navv19-transplant-2026-12-11.patch` | **普通 diff**（`git apply`）：pix_guard（花屏正解）、keyfilter（按码过滤）、idgate 收养（免拔电池）、周期 final 日志、cardgate fail-safe、cancel 残留修复、edit/v5 套件时序断言更新 | 工作树（`f2b-lut-apply-hook` @ `4982318` + 本轮改动） |
+
+**五项改动的要点**：
+
+1. **pix_guard**（`pix_guard.c/h`，新增）：采样 front buffer 8 个点，判全 0 / 全 FF / alpha 不合法 / 全同色；未就绪则放行一帧重试，300 帧超时后 unhook。集成在 `hook_swap` 首次 compose 前；CFG `PIXGUARD=`/`PIXRETRY=`；日志 `pix=/pixz=/pixo=/pixa=/pixu=`。
+2. **keyfilter**（`keyfilter.c/h/.S`，新增）：patch `record_writer` 入口 `0x041B4F6C` → thunk `0x03E9F0E4` → `kf_entry`；在掩码层过滤且**只清组 A**（组 B/C/D 放行，避免位空间不同构误伤）；CFG `KEYFILTER=`/`MUTE_MASK=`；日志 `kf=/kfmask=/kffired=/kfcleared=`。
+3. **idgate 收养**：`idgate_check` 加 `mute2_patch`/`key_patch`，接受"原值或本飞行自己的字"；`keyhook` 导出 `keyhook_patch()`。
+4. **写日志单出口 + 周期 final**：`log_emit(2)` 每 200 个被抑制 exchange 重写 `when=final`，不锁 `logged_final`。
+5. **cardgate fail-safe**：`fuse_card_file_present` 改为只有 `-1`（open 失败）才算不存在。
+
+**验证**：全量构建 1596 条断言全过（442 + 406 + 38 + 419 + 167 + 124），
+产物 `233504 B / d80601d5…`。
+
+**未上机**：SD 未换、固件未刷、EEPROM 未写。
