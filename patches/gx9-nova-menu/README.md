@@ -1,14 +1,12 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
-> ⚠️ **状态（2026-12-11 深夜，已核对）**：本目录到 **`0012`**，对应兄弟工作树
-> `D:\1Agents\LUMIX\gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`aef61b9`**
-> （`4982318` + 18 项改动，已提交；工作树干净）。`git apply -R --check 0012` 已确认
-> **补丁与工作树逐字一致**；构建产物 **233,880 B / `2f4ed003…`**（+ `NOVALANG adbf9eac…`
-> + GR-HI），与 `out/card-transplant-2026-12-11/` 和 SD 实况一致。
-> 上一张卡是 UI 焦点 **`5c0492ab…`**（231,548 B，`0011` @ `4982318` 之前）；再上一张是
-> 安全闸门 **`1cda2a30…`**（229,776 B，@ `46741c6`）。
-> 上游 `origin/main` 已前进到 **`60c451a`（navv21 + navv24）**，与本地线从 `18e93af` 完全分叉；
-> 上游是 `navv2x/` 目录，我们是 `navv4/`，**不能直接 rebase，只能特性级移植**。
+> ⚠️ **状态（2026-12-12 凌晨，已核对）**：本目录到 **`0013`**，对应兄弟工作树
+> `D:\1Agents\LUMIX\gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`cdc35f5`**（工作树干净）。
+> 构建产物 **234,352 B / `f6efe704…`** + `NOVALANG ff9575e7…`（62,256 B）+ GR-HI，
+> 与 `out/card-lut-strength-2026-12-12/` 一致；**尚未上机**。
+> `0013` 覆盖：pix_guard 重开修复、首页语言行一项、navv22 式统一释放 + 回读、LUT 强度。
+> 上游 `origin/main` 已到 **`01af662`**（navv22/23/24 + 中文包 + USB readback）；
+> `navv2x/` 与我们的 `navv4/` 仍完全分叉，只能特性级移植。
 > 重建仍用兄弟工作树；本目录不保存完整源码树。
 
 > 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
@@ -104,3 +102,27 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 `233,880 B / 2f4ed003…`**，与兄弟 `out/GX9LDR_NAVV4.BIN` 和 `out/card-transplant-2026-12-11/` 一致。
 
 **未上机**：SD 未换、固件未刷、EEPROM 未写。
+
+## 0013（2026-12-12 凌晨）：pix_guard 重开修复 / 一项语言行 / 统一释放回读 / LUT 强度
+
+| 补丁 | 内容 | 基线 |
+|---|---|---|
+| `0013-our-line-2026-12-12.patch` | **普通 diff**（`git apply`）：`883c970..cdc35f5` 全量快照 | `f2b-lut-apply-hook` @ `aef61b9`..`cdc35f5` |
+
+**四组改动**：
+
+1. **pix_guard 重开修复**（`883c970`）：`PIX_SAMPLES` 8→64、`PG_FORCE_AFTER=8`（8 帧后强制接受）、
+   `nav_reopen()` 里 `pix_guard_reset()+latch()`；修掉“AF/AE 重开但菜单被 guard 挡住”。
+2. **首页语言行一项**（`1ba607d`/`37d8c92`/`87509aa`）：`V_LANG={"Chinese"}`，`zh.txt` 翻成「中文」；
+   `v_lang/cur=0`；`TW` 表、`ui_oracle`、页面/编辑/store 测试同步；语言包 59,860→62,256 B。
+3. **统一释放 + 逐站点回读**（`5dc4ae4`，navv22 式）：`nav_release_all()` 释放 keyfilter /
+   keyswallow / OSDOFF / LUT / keyhook，回读漏斗、OSD applier、两个键站点、thunk、OSD 使能位，
+   最后恢复漏斗；日志新增 `rbad=`。
+4. **LUT 强度**（`beac004`/`cdc35f5`，navv21 式）：LUT 页第 2 行 `LUT strength`，五档
+   0/25/50/75/100；`nav_lut_img.c` 按 `lutc.c:53-61` 混合（100% = 卡表字节复制、签名带 rung）；
+   日志 `lutstr=`。**当前只在 RAM，重启回 100%**。
+
+**验证**：全量构建 442 + 348 + 38 + **405** + **168** + 124 checks、0 failed；
+产物 sealed **234,352 B / `f6efe704…`**。
+
+**未上机**：SD 已写 `f6efe704`，但**尚未真机测试**；固件未刷、EEPROM 未写。

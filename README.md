@@ -24,14 +24,14 @@
 
 ## 2. 当前状态（2026-12-12 凌晨）
 
-> **最新：pix_guard 修复 + 首页语言行只留中文已上卡；菜单内重启仍白屏。**
+> **最新：LUT 强度、统一释放回读、一项语言行已离线全过并上卡；尚未真机测试。**
 >
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | 不变：`GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方 |
-> | 卡载荷 | **`c810662e…`**（233,668 B：pix_guard 修复 + `nav_flush` DSB + 首页语言行一项）+ `NOVALANG 0dc32f42…`（60,520 B，`Chinese = 中文`；卡上若仍是 `28811137…`，语言行会显示 `??`）+ GR-HI |
+> | 卡载荷 | **`f6efe704…`**（234,352 B：pix_guard 修复 + 统一释放回读 + LUT 强度 + 首页语言行一项）+ `NOVALANG ff9575e7…`（62,256 B，`Chinese = 中文` + `LUT strength`）+ GR-HI |
 > | CFG | `SETTLE=3000`、`PERSIST=1 KEYFILTER=1 PIXGUARD=1 OSDOFF=1 SWALLOW=0 LUTAPPLY=2` |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（pix_guard 修复后前四步全部正常）** · **首页语言行只剩「中文」✅** · **菜单内重启：第一次正常（SETTLE=10s），第二次白屏、OSD 正常、回放也白屏 ⚠️（未解，§56）** |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（pix_guard 修复后前四步正常）** · **首页语言行只剩「中文」✅** · **LUT 强度 0/25/50/75/100 与统一释放 `rbad=` 离线全过、未上机 🟡** · **菜单内重启：第一次正常（SETTLE=10s），第二次白屏、OSD 正常、回放也白屏 ⚠️（未解，§55–§56）** |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -47,8 +47,9 @@
 | 模块 | 状态 | 摘要 |
 |---|---|---|
 | 相机 / 刷机 / 救回 | ✅ | **开发基线（2026-12-11 傍晚恢复）**：卡加载点固件 `0x0154`（`0x8407D030` + 152 B stub）；无事故 hook；插卡正常 |
-| 卡载荷菜单 | ✅ | 11 页 / 47 行 / 398 值（语言行一项）；`c810662e` 上机呼出/隐藏正常 |
+| 卡载荷菜单 | ✅ | 11 页 / 48 行 / 403 值（语言行一项 + LUT 页两行）；上一张 `c810662e` 上机呼出/隐藏正常；当前 `f6efe704` 待上机 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
+| LUT 强度 | 🟡 | LUT 页第 2 行 0/25/50/75/100（默认 100%）；离线全量全过；**未上机**；当前只在 RAM，重启回 100% |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
 | 载荷安全闸门 | ⚠️ | 2026-12-10 历史真机通过（`stage=2 fail=0 refuse=-`）；当前回滚后最新测试没有 `NOVAHOLD.LOG`/`GX9BOOT.RUN`，载荷未进入 FUSE，未决 |
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
@@ -66,9 +67,10 @@ flash 仍是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 
 `0x83F79020 = 3c f2 cc fe`（官方）、`0x83F7905E = 02 f0 99 ff`（官方）、
 `0x83F60000 = 51 01 54 01`（program `0x0154`）、`0x03E9F000 = 7f b5 88 b0…`（152 B stub）、
 公钥块 `0x84622BAA = 5457292f…`（官方）。
-卡上 5 件套 = `out/card-lang-zh-only-2026-12-12/`（**`c810662e…`** + `0dc32f42…` 中文 + GR-HI；
+卡上 5 件套 = `out/card-lut-strength-2026-12-12/`（**`f6efe704…`** + `ff9575e7…` 中文 + GR-HI；
 CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1`）。
-**2026-12-12 凌晨实测**：pix_guard 修复后 AF/AE 前四步全部正常；首页 Language 行只剩「中文」；
+**2026-12-12 凌晨**：离线全量 442/348/38/405/168/124 全过；**尚未真机测试**。
+上一张 `c810662e` 已上机：pix_guard 修复后 AF/AE 前四步正常、首页语言行只剩「中文」；
 **菜单内重启**第一次正常（`SETTLE=10s`），第二次白屏、OSD 正常、回放也白屏——未解，见
 [`PROGRESS.md`](PROGRESS.md) §55–§56。
 **注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
@@ -182,13 +184,14 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前 SD 卡包：`out/card-transplant-2026-12-11/`（**`2f4ed003…`** 233,880 B + `adbf9eac…` 中文
+- 当前 SD 卡包：`out/card-lut-strength-2026-12-12/`（**`f6efe704…`** 234,352 B + `ff9575e7…` 中文
   + GR-HI；`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
+  LUT 页两行：`Live LUT`（选卡表）+ `LUT strength`（0/25/50/75/100，默认 100%）。
   稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
   旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
-- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ `aef61b9`
-  （`4982318` + 18 项改动，已提交；= `patches/gx9-nova-menu/0012-navv19-transplant-2026-12-11.patch`。
-  `git apply -R --check` 已核对逐字一致）。上游 `origin/main` 已到 `60c451a`（navv21/24），
+- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ `cdc35f5`
+  （= `patches/gx9-nova-menu/0013-our-line-2026-12-12.patch`，覆盖 pix_guard 修复、一项语言行、
+  统一释放回读、LUT 强度）。上游 `origin/main` 已到 `01af662`（navv22/23/24），
   目录是 `navv2x/`，与本线 `navv4/` 完全分叉，只能特性级移植。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
