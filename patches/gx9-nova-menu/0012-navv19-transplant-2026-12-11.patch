@@ -515,7 +515,7 @@ index 703526c..4b4950c 100644
 +echo "  evidence : $OUT/build-info.txt $OUT/navanav.disasm.txt $OUT/navanav.readelf.txt"
 +echo "  next     : card root a:\\\\GX9LDR.BIN + a:\\\\NOVAHOLD.CFG + a:\\\\NOVALANG.BIN (navv4 pack)"
 diff --git a/port/gx9/navv4/check_navv4.py b/port/gx9/navv4/check_navv4.py
-index 4581166..b97fa8f 100644
+index 4581166..86729fd 100644
 --- a/port/gx9/navv4/check_navv4.py
 +++ b/port/gx9/navv4/check_navv4.py
 @@ -1,1082 +1,1090 @@
@@ -2296,7 +2296,7 @@ index 4581166..b97fa8f 100644
 +                 # navv4 KEYFILTER: record_writer's prologue word (2d e9 f0 41).  It is an
 +                 # INSTRUCTION, not an address; the scanner sees it inside the flash window
 +                 # only because a Thumb push encodes as a large 32-bit word.
-+                 0x41F0E92D}
++                 0x41F0E92D, 0x0621923C}  # KF_GROUP_D = record+0x44 (command-key group)
 +    # navv15: the seal/fuse magics are data ("GXLD" / "GX9F"), not flash addresses; they sit
 +    # inside the 0x40000000..0x47100000 scanner window by coincidence of ASCII.
 +    SEAL_MAGIC = {0x444C5847, 0x46395847, 0x40E4F241,  # GXLD/GX9F + LUT call-site movw
@@ -3575,10 +3575,10 @@ index 0000000..1ff762e
 +    .section .note.GNU-stack,"",%progbits
 diff --git a/port/gx9/navv4/keyfilter.c b/port/gx9/navv4/keyfilter.c
 new file mode 100644
-index 0000000..d9eac87
+index 0000000..d15d608
 --- /dev/null
 +++ b/port/gx9/navv4/keyfilter.c
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,209 @@
 +/* keyfilter.c -- see keyfilter.h for why this exists, where it sits and what it never touches.
 + *
 + * Shape: the same fail-closed coder osd_off.c and keyswallow.c use -- verify the real bytes,
@@ -3676,10 +3676,17 @@ index 0000000..d9eac87
 +{
 +    if (g.magic != KF_MAGIC || !g.installed) return mask;
 +    g.fired++;
-+    /* ONLY group A is filtered: its mask is the firmware's own K_* bit set.  Group B (dial
-+     * 1/2/4/8), group C (key+0x08 mapping) and group D (command keys) use different bit spaces,
-+     * so applying the K_* mask there could swallow an unrelated key.  Conservative on purpose. */
-+    if (rec != KF_RECORD) return mask;
++    /* 2026-12-11 run4: filtering group A alone was NOT enough -- the camera still acted on the
++     * menu keys (kfcleared=84, yet the UI moved with every press).  The published record is
++     * one 0x54-byte blob and the camera may read any of its four groups, so every menu bit has
++     * to go from A, B and C.
++     *
++     * Why this is still safe for the dial: group B's mask carries the dial direction as
++     * 1/2/4/8 and a 0x200 marker -- none of those bits are in KF_DEF_MASK, so an AND-NOT with
++     * the K_* set cannot touch them.  Group C is key+0x08's mapping, which does use K_* bits.
++     * Group D (rec+0x44, command keys) is left alone on purpose: it is where the power switch
++     * and the shutter are expected to live. */
++    if (rec == KF_GROUP_D) return mask;
 +    if ((mask & g.mask) == 0u) return mask;
 +    g.cleared++;
 +    return mask & ~g.mask;

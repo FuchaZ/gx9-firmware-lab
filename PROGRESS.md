@@ -1379,3 +1379,18 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
      `osd_off_disarm(1)`，再 `unhook()`。
 - **产物**：`669f65e2…`（233,708 B），已写 SD。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 32. 2026-12-11 深夜：run4 可唤起但串键（只过滤组 A 不够）（495b505c）
+
+- **run4 日志全绿**：`pix=0`（alpha 判据修复生效）、`kf=0`、`kffired=3684`、
+  `kfcleared=84`、`reopen=1 reopenf=0`、`why=0`、`verdict=HOOKED-THEN-RELEASED`。
+- **用户反馈**：隐藏后可唤起（`nav_reopen` 修复生效），但**按键屏蔽失效，菜单串键**。
+- **根因**：`kf_filter` 只过滤组 A（`rec == KF_RECORD`）。发布给相机的 record 是 0x54 字节
+  的整块，相机可能读任意一组，组 B/C 里的菜单位仍会被看到。
+- **修复**：改为过滤组 A/B/C（`rec != KF_GROUP_D` 即过滤），保留组 D（命令键，
+  电源/快门可能在其中）。组 B 的转盘 `1/2/4/8` 和 `0x200` 不在 `KF_DEF_MASK` 里，
+  AND-NOT 不会误伤。
+- **产物**：`495b505c…`（233,708 B），已写 SD。
+- **未刷固件、未写 EEPROM**。
