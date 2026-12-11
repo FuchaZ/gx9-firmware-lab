@@ -1764,3 +1764,44 @@ firmware（一次性：0x8407D030 的 bl -> stub 0x03E9F098）
 - **方式**：`gh issue create -R hoangphi01/novax9`（`gh` 已登录 `FuchaZ`，scopes 含 `repo`）。
 - **英文稿**：`out/issue-to-novax9-v3-en-2026-12-11.md`；中文稿 `out/issue-to-novax9-v3-zh-2026-12-11.md`。
 - **未刷固件、未写 EEPROM。**
+
+---
+
+## 48. 2026-12-11 深夜：项目状态汇总（当前事实）
+
+**相机 / 固件**：开发基线 `0x0154`（`GX9_minimal_v154_signed`）：`0x8407D030 = 21f6e6ff`（卡钩子）
++ `0x03E9F000` 152 B stub；`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方；公钥官方、policy `0x0000`。
+
+**SD 卡（F:）**：`GX9LDR 2f4ed003…`（233,880 B）+ `NOVALANG adbf9eac…` + GR-HI；
+CFG `60a24278…`（`SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PIXRETRY=300 PERSIST=1 OSDOFF=1`）。
+
+**已上机验证（本轮 navv19 五项复用）**
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| keyfilter 组 A/B/C 过滤 | ✅ 未串键 | run5 用户反馈 |
+| pix_guard | ✅ `pix=0` 首次通过 | run4/5/7 |
+| `nav_reopen` 隐藏后唤起 | ✅ `reopen=4` | run6 |
+| 周期 `when=final` 日志 | ✅ | run6 |
+| 加载速度 | ✅ ~5 s（`SETTLE=3000`，原 10 s+） | run7 |
+| `nav_flush` 补 DSB | ✅ 花屏消失（变绿屏） | run8 |
+
+**未解决**
+
+- **软关机重启绿屏**：OSD 与相机原生菜单正常，只有 video 平面绿；`apcalls=0`、`osdarm=0`、
+  `pix=0` 已排除 LUT / OSDOFF / pix_guard；怀疑与"引擎重载但 RAM patch 残留"或 video 平面初始化有关。
+- `pixz=1214`（`pix_guard_zero()` 只可能 0..8）指向 `.bss` 越界写，待定位。
+- idgate 收养、cardgate fail-safe 未单独上机验证。
+
+**外部**
+
+- 已向 novax9 发独立 issue #6：<https://github.com/hoangphi01/novax9/issues/6>
+  （#5 的反向实测 + 七个问题：绿屏、`0x0403F31E` 第二条、`request+0xB70`、HOT、cached/uncached、
+  长按 DISP 与药丸浮窗、开源时间表）。
+- 三条线加载架构对比：父项目（`0x800000`）与 novax9（`0x04758000`）的 payload 都在 B.W 可达区，
+  **不需要 stub**；我们的 payload 在 `0x00A13000`，必须用 `0x03E9F098` 中转——这是"一读卡就重启"
+  这类事故的结构性来源（见 §44）。
+
+**下一步**：等 novax9 回复；或先做 B（验证 `0x05EC0B4C` 的 live view/playback 语义，替换 `SETTLE` 盲等）。
+
+**未刷固件、未写 EEPROM。**

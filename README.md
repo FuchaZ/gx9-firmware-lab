@@ -29,8 +29,8 @@
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；**`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方** |
-> | 卡载荷 | `5c0492ab…`（UI 焦点 + OSDOFF 重装 + N12 键钩子 + LUT apply）+ `NOVALANG adbf9eac…`（w300 中文 + F_SM help）+ GR-HI 单表 |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · LUT 预览/回放门控 ✅ · 插卡即出菜单 ✅ · 吞键/花屏 ⚠️（P0 待修） |
+> | 卡载荷 | **`2f4ed003…`**（233,880 B：pix_guard + keyfilter 组 A/B/C + idgate 收养 + 周期日志 + cardgate + `nav_flush` 补 DSB）+ `NOVALANG adbf9eac…`（w300 中文）+ GR-HI |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · LUT 预览/回放门控 ✅ · 插卡即出菜单 ✅ · **未串键 ✅** · **隐藏后唤起 ✅（`reopen=4`）** · 加载 ~5 s ✅ · **软关机重启绿屏 ⚠️（未解）** |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -64,7 +64,8 @@ flash 是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 8 �
 `0x83F79020 = 3c f2 cc fe`（官方）、`0x83F7905E = 02 f0 99 ff`（官方）、
 `0x83F60000 = 51 01 54 01`（program `0x0154`）、`0x03E9F000 = 7f b5 88 b0…`（152 B stub）、
 公钥块 `0x84622BAA = 5457292f…`（官方）。
-卡上 5 件套 = `out/card-ui-focus-swallow0-2026-12-11/`（`5c0492ab…` + `adbf9eac…` 中文；SD 实况归档）。
+卡上 5 件套 = `out/card-transplant-2026-12-11/`（**`2f4ed003…`** + `adbf9eac…` 中文 + GR-HI；
+CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1`）。
 **注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
 这是落点行为，不是失败。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
 
