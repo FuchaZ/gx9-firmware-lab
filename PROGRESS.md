@@ -1552,3 +1552,37 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   替换 3 处显示相关 `plat_flush`（`compose_band` / `present_rect` / `blank_osd`）。
 - **产物**：`2f4ed003…`（233,880 B），已写 SD。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 39. 2026-12-11 深夜：run8 绿屏现场（日志只有 final，无 install 节）
+
+**现场（`2f4ed003` + `OSDOFF=1`）**
+
+- 图 1：取景画面**均匀绿色**，OSD（P/STD./MP4 FHD60p/4:3 L/AFS/电量/±0/9999）**全部正常**。
+- 图 2：相机**原生 Photo Style 菜单**正常显示（绿底）——相机 UI 平面正常。
+- 日志（`boot=27`，164 帧，正常退出）：`verdict=HOOKED-THEN-RELEASED`、`why=0`、`pix=0`、
+  `kf=0`、`kffired=2896`、`kfcleared=20`、**`apcalls=0`**、`osdreq=1`、**`osdarm=0`**、
+  `osdst=0`、`osd0=0x10001`、`page=0`、`mode=NAV`。
+- **日志只有 `when=final`，没有 `when=install`**——但这是**正常**的：成功路径（`V_HOOKED`）
+  只在退出时写 `log_final()`，`log_entry()` 只用于 `V_REFUSE`/`V_PROBEONLY`。
+
+**已排除**
+
+| 嫌疑 | 证据 |
+|---|---|
+| LUT | `apcalls=0`，从头到尾没调用 apply |
+| OSDOFF | `osdarm=0`（未 arm），`osd0=0x10001`（bit0=1，OSD 正常） |
+| pix_guard | `pix=0`（首次通过） |
+| UI 状态 | `page=0`、`mode=NAV`（`ui_reset` 生效） |
+| 相机 UI | 图 2 原生菜单正常 |
+
+**剩下的嫌疑**
+
+1. **video 平面本身**：我们只写 OSD0（`r.front=0x09A2C800`，Muyky 的 uncached 别名是
+   `0x19A2C800`），从不写 video 平面。绿色可能是相机自己的 video 管线未初始化。
+2. **`compose` 未执行**：若 `st.composed` 或 pix_guard 在重启后阻止了首次 compose，OSD0 保持
+   旧内容，video 透出。但 `pix=0` 说明 pix_guard 是通过的。
+
+**待确认**：绿屏是"插卡开机后立即出现"还是"关机重启后出现"；重启后 `NOVAHOLD.LOG` 是否有
+新的 `when=final`（说明载荷加载并运行过）。**未刷固件、未写 EEPROM。**
