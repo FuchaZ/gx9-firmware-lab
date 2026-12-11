@@ -1750,3 +1750,17 @@ firmware（一次性：0x8407D030 的 bl -> stub 0x03E9F098）
 - **保留**：一（#5 的实测与判断）、四（可回报五项）。
 - **待办**：用户确认后翻英文发布。
 - **未刷固件、未写 EEPROM。**
+
+---
+
+## 47. 2026-12-11 深夜：已向 novax9 发出独立 issue #6
+
+- **URL**：https://github.com/hoangphi01/novax9/issues/6
+- **标题**：`From an independent GX9 port: a data point for the AF half-press stretch, plus a few questions`
+- **内容**（英文，7842 字符）：一、#5 的反向实测（我们的管线无半按拉伸，AF 镜头）；二、我们自己的
+  架构卡在哪（payload `0x00A13000`、B.W 不可达、stub `0x03E9F098`、对照 navv20）；三、七个问题
+  （绿屏、`0x0403F31E` 第二条、`request+0xB70` 布局、HOT 判定、cached/uncached、长按 DISP 与
+  药丸浮窗、开源时间表）；四、可回报五项。
+- **方式**：`gh issue create -R hoangphi01/novax9`（`gh` 已登录 `FuchaZ`，scopes 含 `repo`）。
+- **英文稿**：`out/issue-to-novax9-v3-en-2026-12-11.md`；中文稿 `out/issue-to-novax9-v3-zh-2026-12-11.md`。
+- **未刷固件、未写 EEPROM。**
