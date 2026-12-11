@@ -2155,3 +2155,39 @@ front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
 **下一步**：navv21 的 LUT 强度移植（`lut9.c` / `lut_str.c` / `lut_cfg.c` + LUT 页一行）。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 58. 2026-12-12 凌晨：LUT 可调强度（f6efe704）
+
+**兄弟项目 LUT 线（`origin/main @ 01af662`）**
+
+- **navv13**：实时 3D LUT 的基础（`0x0403F31E` dispatcher，729 节点 section、签名）。
+- **navv20**：apply 两条入口 `0x0403F31E`（dispatcher）与 `0x0403F7B6`（固定图像/回放）都装上；
+  relay 按 `lr & ~1` 分流：回放路径把 section 恢复原厂（flags/value/mode=0），不写 `sec+0x000`。
+- **navv21**：强度。`lut9.c` 逐字移植 `lutc.c:53-61`：
+  `out = identity + s/100×(card−identity)`，6-bit、四舍五入；五档 0/25/50/75/100；
+  100% 字节复制卡表；混合表 serial `(card & 0xFFFFFF) | ((0x4D+rung)<<24)`；
+  持久化 `LUTSTR=` 写 `a:\NOVAUI.CFG`；`LUTHOOK=1` 才真写，`LUTPROBE=1` 只观察。
+  全部 offline，从未真机。
+
+**我们的移植**（兄弟仓库 `f2b-lut-apply-hook @ cdc35f5`）
+
+- `nav_lut_img.c`：`g_lut_mix[2187]` + `g_lut_rung`（默认 4 = 100%）；
+  `lut_effective()` 按同一公式混合（三重循环 + 常量除法，**无 `__aeabi_uidiv`**）；
+  100% 直接返回卡表；签名 serial 带上 rung，固件会重载。
+- `nav_pages_v4.c`：LUT 页第 2 行 **`LUT strength`**（0/25/50/75/100，默认 100%）。
+- `navanav.c`：row 1 的 SET 确认调用 `nav_lut_set_strength()`；日志新增 **`lutstr=`**。
+- `en.txt` / `zh.txt`：`LUT strength` / `LUT 强度`（F_ROW/F_XS；help 进 F_SM）。
+
+**验证**：全量 442/348/38/**405**/**168**/124 checks、0 failed；
+产物 sealed **234,352 B / `f6efe704…`**；语言包 **62,256 B / `ff9575e7…`**。
+页模型变为 LUT 页 2 行、48 rows / 403 values。
+
+**卡包**：`out/card-lut-strength-2026-12-12/`。**已写 `F:\`**
+（备份 `F:\_pre_lutstr_20261212\` = 上一张 `abb33a24` 卡）。
+
+**已知边界**：强度目前只在 RAM，重启回 100%；`LUTSTR=` 持久化（`lut_cfg.c`）还没接。
+强度只影响卡表路径，`Live LUT=Off` 时无效。
+
+**未刷固件、未写 EEPROM。**
