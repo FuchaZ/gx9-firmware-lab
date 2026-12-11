@@ -2010,8 +2010,8 @@ plane `sel/addr` 后再决定是否只在回放/就绪后接管。
 - **修复**：给 `Chinese` 前置 `@font F_MD F_LG F_SM`，重打包
   **60,520 B / `0dc32f42…`**；CJK 回归 PASS（80 strings / 344 glyphs）。
   兄弟仓库 `87509aa`。
-- 卡包 `out/card-lang-zh-only-2026-12-12/NOVALANG.BIN` 已更新；**`F:` 当时不在线，
-  待插卡后写入**（只换 `NOVALANG.BIN`，载荷仍 `c810662e`）。
+- 卡包 `out/card-lang-zh-only-2026-12-12/NOVALANG.BIN` 已更新；**已写入 `F:`**
+  （`0dc32f42…`，60,520 B；只换 `NOVALANG.BIN`，载荷仍 `c810662e`）。
 
 **未刷固件、未写 EEPROM。**
 
