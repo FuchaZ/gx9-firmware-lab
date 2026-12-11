@@ -1629,3 +1629,21 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 **待办**：用户确认中文后翻成英文发布。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 42. 2026-12-11 深夜：novax9 issue #5 回复定稿（删边界段）+ 新 issue 草稿（6 问 + 开源）
+
+- **issue #5 回复**：删掉末尾"附：我这边的边界"整段（用户要求），其余保留：
+  我们的 LUT 管线无半按拉伸（AF 镜头实测）、LUT 不靠每帧重绘、判断在 overlay 路径、
+  Muyky 的 #4 附注解法、`DMB` vs `DSB`、`pix_guard`、反向提问绿屏。
+- **新 issue 草稿**（`out/question-to-novax9-new-issue-zh-2026-12-11.md`），6 个问题：
+  1. **软关机重启绿屏**（最紧急；`apcalls=0`/`osdarm=0`/`osd0=0x10001`/只写 OSD0）；
+  2. **`0x0403f31e` 几条入口**（Muyky 1 条 vs navv20 的 `0x0403F7B6` 第二条）；
+  3. **`request+0xb70` 完整字节布局**（byte 3 被忽略的坑）；
+  4. **HOT 判定标准**（我们的 `0x041B4F6C` 每键 tick 一次算不算）；
+  5. **cached vs uncached**（`0x09A2C800`+DMB vs `0x19A2C800`+DSB）；
+  6. **NOVAX9 开源计划**（film engine/菜单层是否会开源；若不，能否公开 `sec` 字段 spec）。
+- 附"我们能回报的"4 项（LR 分流实现、`record_writer` 调用图、键位表、`pix_guard`/`OSDOFF` 数据）。
+- **待办**：用户确认中文后翻英文发布（两个文档）。
+- **未刷固件、未写 EEPROM。**
