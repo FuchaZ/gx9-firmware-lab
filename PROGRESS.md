@@ -1604,3 +1604,28 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - **反向提问**：我们的绿屏（软关机后重启、OSD/原生菜单正常、`apcalls=0`、`osdarm=0`），
   问对方是否见过、哪个 `image`/`sec` 字段或平面需要在 `entry()` 重置。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 41. 2026-12-11 深夜：给 novax9 issue #5 的回复草稿（中文版，待确认）
+
+**用户提供的关键实测**：我们的 LUT 管线**没有**半按对焦拉伸/闪烁的 bug，而且**一直用 AF 镜头测试**。
+
+**草稿要点**（`out/reply-to-novax9-issue5-zh-2026-12-11.md`）：
+
+1. **我们的 LUT 不靠每帧重绘**：写 section（`image+0x14E4`）+ 相机自己 apply（`0x0403F31E`），
+   payload 不参与每帧合成 → 没有"重绘没跟上相机重合成"的时序窗口。
+2. **判断**：novax9 的拉伸大概率不在 LUT 漏斗，而在 **overlay 重绘路径**（缓存了旧的
+   `w/h/stride`，半按切换分辨率时拿旧值画）。
+3. **转述 Muyky 在 #4 附注里的真机解法**：`0x047f9e0c` inside `eglSwapBuffers` + uncached
+   `OSD0/OSD1` + `dsb sy`；issue #5 正文没有引用。
+4. **我们刚测到的 `DMB` vs `DSB` 陷阱**：`0x0432688C` 结尾是 `dmb sy`，写 cached 别名时
+   必须补 `dsb sy`。
+5. **`pix_guard` 的 buffer 内容门控**：按内容判断能不能画，而不是按帧计数。
+6. **反向提问**：我们的软关机重启绿屏（`apcalls=0`/`osdarm=0`，OSD 与原生菜单正常），
+   问对方是否见过、哪个字段需要在 `entry()` 重置。
+7. **边界**：不承诺实机测试；不公开密钥/flash/boot 细节。
+
+**待办**：用户确认中文后翻成英文发布。
+
+**未刷固件、未写 EEPROM。**
