@@ -1850,3 +1850,32 @@ CFG `60a24278…`（`SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PIXRETRY=3
 3. 若 1/2 都不解释：对比兄弟 12-08 v3 与 `2f4ed003` 的显示路径（funnel/compose/`nav_flush` DSB）。
 
 **未刷固件、未写 EEPROM、未改 SD。**
+
+---
+
+## 50. 2026-12-11 深夜：准备上游 navv21 真机测试卡（未写卡）
+
+**来源**：`gx9-nova-menu` `origin/main @ 60c451a` 的 `artifacts/GX9LDR_NAVV21.BIN`
+（247,500 B / `b72f4d11…`），原样未改。上游自述 navv21 **offline only、从未上真机**。
+
+**卡包**：`out/card-upstream-navv21-2026-12-11/`（5 件套，`card-*` 按 .gitignore 不入库）：
+
+| 文件 | 大小 | 来源 |
+|---|---:|---|
+| `GX9LDR.BIN` | 247,500 B | 上游 artifacts，原样 |
+| `NOVAHOLD.CFG` | 394 B | mk_cards 的 CFG 模板（`LUTHOOK=1 LUTPROBE=0`、`SETTLE=3000`、`MUTEKEY=0`） |
+| `NOVALANG.BIN` | 75,008 B | `artifacts/NOVALANG_NAVV9.BIN`，sha256 等于 navv21 构建脚本的 `NOVALANG_SHA` |
+| `NOVALUT.BIN` | 2,948 B | 按 navv13 README §5 格式重建（上游 `tools/gen_lut_bin.py` 未入库）；CRC 已校验 |
+| `NOVAUI.CFG` | 133 B | `LUTSTR=2`（50%）+ 四个界面键 |
+
+**兼容性核对（全部匹配）**：navv21 `idgate` 接受 `IDG_FWVER_154 = 0x0154`、
+`IDG_LOADER_HOOK = 0xFFE6F621`（我们的 `21 f6 e6 ff`）、`IDG_SWAP_ORIG = 0xB5704A40`；
+载荷落点 `0x00A13000`、status `0x03E9F100` 与我们烧的 152 B stub 同一套；
+stub `PAYLOAD_MAX = 1 MiB`，247,500 B 远低于上限。
+
+**验证**：`check_card_cfg.py` PASS、`payload_seal.py verify` PASS。
+上游 `mk_cards` 的第三重 unicorn 启动校验缺未入库的 `test_applier_unicorn.py`
+（上游 checkout 与本机都没有），**启动级只能上真机**。
+
+**未做**：未写 `F:\`、未刷固件、未改 EEPROM。测试步骤与回滚见卡目录 README。
+
