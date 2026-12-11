@@ -1310,3 +1310,37 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 判据：`out/card-transplant-2026-12-11/README.md`（A 首次插入 / B 按码过滤 / C 电源快门 /
   D 花屏 / E 免拔电池 / F 周期日志）。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 29. 2026-12-11 深夜：上机 run1 的两个 bug 与修复（8fb217aa）
+
+**run1 日志（`kf=0x51`）**：`verdict=HOOKED`、`pix=130`、`reopen=1`、`kh_n=1244`、
+`kffired=0`、`kfcleared=0`。现象：Fn2 退出后 AF/AE 呼不出、OSD 不恢复、按键被屏蔽（快门仍可用）。
+
+**bug 1：keyfilter 签名错，一个字节没写（`kf=0x51`）**
+
+- `KF_ORIG` 抄了上游 `MUTE2_CALLEE_W`（那是 **`0x041B5150`** 的序言 `0x5FF0E92D`），
+  但 `record_writer 0x041B4F6C` 的真实序言是 **`0x41F0E92D`**（`2d e9 f0 41`，
+  `push.w {r4,r5,r6,r7,r8,lr}`，24 B）。
+- `KF_NEXT_W` 只取了 2 字节（`0x00006804`），实际 4 字节是 `0xF04F6804`（`04 68 4f f0`）。
+- `kf_entry` 重放的 `push.w {r4-r11,lr}`（36 B）也要改成 `{r4-r8,lr}`（24 B）。
+- **"按键被屏蔽"不是 keyfilter 造成的**：`kffired=0` 证明 `kf_entry` 从未执行。
+
+**bug 2：`nav_reopen()` 在键任务里 `dly_tsk(SETTLE=8000)`，卡死 8 秒**
+
+- `nav_reopen` 调用完整 `install()`，而 `install()` 无条件 `dly_tsk(cfg.settle_ms)`。
+- 这解释了"AF/AE 长按后仍在取景模式、按键无响应"——键任务被阻塞 8 秒。
+- 修法：加 `st.reopening` 标志，重新呼出时跳过 SETTLE（显示已就绪）。
+
+**顺带修 `port/gx9_lut.h` 的崩溃调用（上游作者 issue 反馈）**
+
+- `gx9_ps_recalc_now(style_row, 0)` 的第二个参数是**输出块指针**，不是标量。
+- 上游独立反汇编：`0x04003120` 会写 `[r1]`、`[r1+0x100]`、`[r1+0x106]`，传 0 = 写地址 0 = data abort。
+- 改为 `static u32 out_block[0x108/4]`。该函数目前**没有调用者**，属预防性修复。
+- 另：上游说 `settings+0xFB0` 不要写、`+0xFBC` bit6 不是触发位；免费触发器是菜单项
+  `0x0032`（`writes=[]`，只调 `0x0413E53A`）。
+
+**产物**：`233524 B / 8fb217aa…`，已写 SD（`GX9LDR.BIN`）。run1 日志备份在
+`out/card-transplant-2026-12-11/NOVAHOLD.LOG.run1-kf51` 与 `F:\_pre_transplant_20261211\`。
+**未刷固件、未写 EEPROM。**

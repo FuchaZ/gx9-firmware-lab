@@ -323,10 +323,18 @@ static void gx9_ps_request_recalc(void)
 
 /* 可选：同步重算（在调用者上下文里立刻跑完整重算）。
  * ⚠️ 优先用上面那个 bit；只有在验证「bit 没生效」时才用它。
- * 签名与固件一致：0x84003AB2(r0 = style_row, r1 = param_block)，Thumb 入口 +1。 */
+ * 签名与固件一致：0x84003AB2(r0 = style_row, r1 = out_block)，Thumb 入口 +1。
+ *
+ * ⚠️⚠️ 第二个参数不是标量，是**输出块指针**（独立反汇编，上游作者 2026-12-11 核对）：
+ *   0x04003AB2  push {r4,r5,lr} / mov r4,r1 / ... / mov r2,r4 / bl 0x04003120
+ *   0x04003120  mov r4,r2 / str r6,[r4] / str.w r6,[r4,#0x100] / strh r0,[r4,#4] / strh.w r0,[r4,#0x106]
+ * 即被调用者会往 [r1]、[r1+0x100]、[r1+0x106] 写几百字节。传 0 = 写地址 0 = data abort。
+ * 所以必须给一块 >= 0x108 字节的可写缓冲。用 static（.bss）而不是栈：payload 的栈很紧。 */
+#define GX9_PS_OUT_BYTES  0x108u
 static void gx9_ps_recalc_now(u32 style_row)
 {
-    ((void (*)(u32, u32))GX9_PS_RECALC)(style_row, 0);
+    static u32 out_block[GX9_PS_OUT_BYTES / 4u];
+    ((void (*)(u32, void *))GX9_PS_RECALC)(style_row, (void *)out_block);
 }
 
 /* ---------------------------------------------------------------- 自检
