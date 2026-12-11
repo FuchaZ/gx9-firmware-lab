@@ -29,8 +29,8 @@
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；**`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方** |
-> | 卡载荷 | `88bac8f7…`（N12 键钩子 + LUT apply + 安全闸门）+ `NOVALANG 2a81ba20…`（w300 中文）+ GR-HI 单表 |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · LUT 预览 ✅ · 拍照写卡触发 ✅ |
+> | 卡载荷 | `5c0492ab…`（UI 焦点 + OSDOFF 重装 + N12 键钩子 + LUT apply）+ `NOVALANG adbf9eac…`（w300 中文 + F_SM help）+ GR-HI 单表 |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · LUT 预览/回放门控 ✅ · 插卡即出菜单 ✅ · 吞键/花屏 ⚠️（P0 待修） |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -64,12 +64,12 @@ flash 是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 8 �
 `0x83F79020 = 3c f2 cc fe`（官方）、`0x83F7905E = 02 f0 99 ff`（官方）、
 `0x83F60000 = 51 01 54 01`（program `0x0154`）、`0x03E9F000 = 7f b5 88 b0…`（152 B stub）、
 公钥块 `0x84622BAA = 5457292f…`（官方）。
-卡上 5 件套 = `out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文）。
+卡上 5 件套 = `out/card-ui-focus-swallow0-2026-12-11/`（`5c0492ab…` + `adbf9eac…` 中文；SD 实况归档）。
 **注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
 这是落点行为，不是失败。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
 
 **历史卡包（不再代表当前状态）**：`1cda2a30`（旧基线）、`2292603d`（task 模型）、
-`88bac8f7`（N12+LUT）均保留在 `out/card-*`；逐次实验日志与判据见 [`PROGRESS.md`](PROGRESS.md)
+`88bac8f7`（N12+LUT）、`57c73978`（UI 焦点中间版）均保留在 `out/card-*`；逐次实验日志与判据见 [`PROGRESS.md`](PROGRESS.md)
 §16–§19 与各卡包 README。**当前卡只以上表为准。**
 **完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) ·
 [`out/analysis-project-status-2026-12-10.md`](archive/analysis/analysis-project-status-2026-12-10.md)。
@@ -176,10 +176,9 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- N12+LUT 组合卡包：`out/card-n12-lut-2026-12-10/`（`88bac8f7…`，菜单 + 常驻键钩子 +
-  GR-HI 单表；测试模式）。当前 SD 上不是它，而是 novax9 测试固件 `GX9__V15.bin`
-  `be9bc7f3…`（尚未上机；见 §2）。已知正常备份：`out/card-root-backup-2026-12-10/n12-pre/`
-  （`1cda2a30…`）。
+- 当前 SD 卡包：`out/card-ui-focus-swallow0-2026-12-11/`（`5c0492ab…` + `adbf9eac…` 中文，
+  `SWALLOW=0 OSDOFF=1 PERSIST=1 LUTAPPLY=2`）。稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`
+  （`88bac8f7…` + w300 中文）；旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---

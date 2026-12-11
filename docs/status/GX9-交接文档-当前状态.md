@@ -13,8 +13,8 @@
 | flash | `GX9_minimal_v154_signed`（`0x0154`，`669ca9d4…`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub |
 | 无事故 hook | `0x8407CF9A = 40f155fa`、`0x84758000` 全 FF、`0x83F79020 = 3cf2ccfe` |
 | 公钥 | 官方（`0x84622BAA = 5457292f…`）；policy `0x0000` |
-| 卡载荷 | `88bac8f7…`（N12 键钩子 + LUT apply + 安全闸门）+ `NOVALANG 2a81ba20…`（w300 中文）+ GR-HI |
-| 真机 | 菜单呼出/隐藏 ✅、LUT ✅、拍照写卡触发 ✅ |
+| 卡载荷 | `5c0492ab…`（UI 焦点 + OSDOFF 重装 + N12 键钩子 + LUT apply）+ `NOVALANG adbf9eac…`（w300 中文 + F_SM help）+ GR-HI |
+| 真机 | 菜单呼出/隐藏 ✅、LUT 预览/回放门控 ✅、插卡即出菜单 ✅；吞键/花屏 ⚠️ P0 待修 |
 | 触发 | `0x8407D030` 只在媒体 type 0/2 → **插卡后拍照一张**才出菜单（落点行为，非失败） |
 
 已关闭的事故：hookmsg（`0x8407CF9A`）插卡必崩 → 已救回 → 已恢复基线。

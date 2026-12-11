@@ -57,7 +57,9 @@
 
 | 目录 | 内容 |
 |---|---|
-| `card-n12-lut-cjk-2026-12-11/` | **当前基线**：`88bac8f7…` + w300 中文 + GR-HI |
+| `card-ui-focus-swallow0-2026-12-11/` | **当前 SD 实况**：`5c0492ab…` + `adbf9eac…` 中文，`SWALLOW=0 OSDOFF=1`；带 18:36 真机日志 |
+| `card-n12-lut-cjk-2026-12-11/` | 稳定基线：`88bac8f7…` + w300 中文 + GR-HI |
+| `card-ui-focus-osdoff-2026-12-11/` | UI 焦点中间版：`57c73978…` + `SWALLOW=3` |
 | `card-n12-lut-2026-12-10/` | N12 + LUT（旧语言包） |
 | `card-1cda2a30-baseline-2026-12-11/` | 1cda2a30 基线卡 |
 | `card-task-model-2026-12-11/` | task 模型测试卡 |

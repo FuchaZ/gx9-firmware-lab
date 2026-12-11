@@ -34,7 +34,7 @@
 **菜单守卫**（alpha 90%→50%）修复后 11 页菜单 + LUT 页真机可用；**SMP 跨核缓存**修复已构建
 （v6/v8）。**主动呼出**：AWAY 路线已退役；N12 常驻按键钩子（上游 `key_after` 模型）已按
 “钩子常驻、菜单开关只改状态”实现，2026-12-10 上机通过——Fn2 退出后 AF/AE 半秒长按可呼出、
-可多次复现（`reopen=4`）。N12+LUT 组合卡 `88bac8f7…` 已备，**待上机**。
+可多次复现（`reopen=4`）。当前 SD 已到 `5c0492ab…`（UI 焦点 + OSDOFF 重装），见 §22–§23。
 navv10（221,448 B `8a390f05…`）三卡未上机，navv11 未开始。
 
 ---
@@ -1181,3 +1181,44 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 产物：`GX9LDR 5c0492ab…`（231,548 B）+ `NOVALANG adbf9eac…`，CFG `OSDOFF=1 SWALLOW=0`。
 - 详见 `out/analysis-ui-focus-osdoff-swallow-2026-12-11.md`。
 
+
+---
+
+## 24. 2026-12-11 晚：状态同步（兄弟项目上游 navv19 + SD 实况归档 + 文档修正）
+
+**兄弟项目 `gx9-nova-menu`**
+
+- 我方分支 `f2b-lut-apply-hook`：工作树干净，32 个上游没有的提交（本线 navv4）。
+- 上游 `origin/main` 已前进到 **`dcd6f37` = navv19 release**；与我方完全分叉（25 个我方没有的提交）。
+  上游走的是 navv2→navv19 主线，不是 navv4 分支。
+- navv19 已解决、我方仍欠的三件事：
+  1. **钩子自举**（`idgate_check` 接受"原值或本飞行自己的钩子字"）：上次没正常退出留下的钩子
+     不再拒掉下一次插卡，**不用拔电池**；野值仍 fail-closed。我方 `PERSIST=1` 仍需拔电池。
+  2. **写日志落盘**：`p0/p9_commit()` 单出口、每次返回恰好落盘一次；每 200 帧周期重写
+     `NOVAHOLD.LOG`（`when=final`）；成功 toast `Wrote OK`。我方 final 只在按 Fn2 时写。
+  3. **白名单门控写**：navv18 起 13/38 行证明无副作用，2026-12-11 首次真机写验证
+     （Color Space sRGB→AdobeRGB→sRGB，4/4）。我方 navv10 三卡从未上机。
+- 上游其他能力：页 0/页 9 真读写真写、实时 3D LUT（navv13）、SMP 发布、选择性键 mute、
+  零持久状态恢复模型（navv17 起 fuse 退役）、**921 断言**。
+- 我方独有、上游没有的：
+  1. **CJK VF 字重修复**（`NOVA_CJK_WGHT=300`）——上游 `fontlib.py` 用静态 OTF，不处理变体轴；
+  2. **LUT 回放门控**（固定图像路径 `0x0403E07A` 清 section）——上游 `lut_hook.c` 只处理
+     dispatcher 路径 `0x0403F31E`，无回放分支；
+  3. **中文词条 221 行**（上游 `zh.txt` 136 行）。
+
+**SD 实况归档**
+
+- `F:\` 实际运行：`GX9LDR.BIN 5c0492ab…`（231,548 B）+ `NOVALANG adbf9eac…`（59,844 B）
+  + `SWALLOW=0 OSDOFF=1 PERSIST=1 LUTAPPLY=2`。
+- 归档为 `out/card-ui-focus-swallow0-2026-12-11/`（含 18:36 `NOVAHOLD.LOG`）。
+  旧卡包 `card-ui-focus-osdoff-2026-12-11/` 是中间版（`57c73978…` 231,528 B + `SWALLOW=3`），保留对照。
+- 18:36 日志：`boot=13 when=final verdict=HOOKED-THEN-RELEASED held_ms=1613`、
+  `apcalls=0 lutcalls=0 reopen=0` → 正常呼出→Fn2 退出，**未踩花屏路径**，也不能判 LUT 回放。
+
+**文档修正**
+
+- `README.md` §2/§6、`docs/status/GX9-交接文档-当前状态.md` §1、`out/README.md` 卡包表：
+  `88bac8f7` → `5c0492ab`，并补 `57c73978` 中间版与吞键/花屏 P0 标记。
+- `PROGRESS.md` §0 的"`88bac8f7` 已备待上机"改为指向 §22–§23。
+
+**未做（有意）**：未改 SD、未刷固件、未写 EEPROM、未动上游仓库。
