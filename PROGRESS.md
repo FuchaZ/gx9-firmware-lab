@@ -1805,3 +1805,48 @@ CFG `60a24278…`（`SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PIXRETRY=3
 **下一步**：等 novax9 回复；或先做 B（验证 `0x05EC0B4C` 的 live view/playback 语义，替换 `SETTLE` 盲等）。
 
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 49. 2026-12-11 深夜：与兄弟项目的开发基线核对（只读）
+
+**三方基线（本次核对后的实际状态）**
+
+| 项 | 固件实验室（本仓库） | 兄弟工作树 `gx9-nova-menu` | 上游 `origin/main` |
+|---|---|---|---|
+| 分支/提交 | `main @ d6397b7`（clean） | `f2b-lut-apply-hook @ 53eaf34`（clean；代码基线 `aef61b9` + 报告 `53eaf34`） | `60c451a`（navv21 + navv24） |
+| 源码目录 | 只存文档/补丁/工具 | `port/gx9/navv4/` | `port/gx9/navv2x/` |
+| 卡载荷 | `2f4ed003…`（233,880 B） | `out/GX9LDR_NAVV4.BIN` = `2f4ed003…` | `artifacts/GX9LDR_NAVV21/24.BIN` |
+| 关系 | — | 与上游从 `18e93af` 分叉；本地多 17、上游多 31 | — |
+
+- **基线已固化**：兄弟工作树原来的 18 项 dirty 改动已提交为 **`aef61b9`**（`4982318` 之上），
+  工作树 clean；`git apply -R --check patches/.../0012-...patch` 在该 commit 上仍返回 OK，
+  证明 `0012` 与基线逐字一致；产物 `2f4ed003` 与 `out/card-transplant-2026-12-11/` 一致。
+- 12-10 的 blocker 报告单独提交为 `53eaf34`，不与代码基线混在一起。
+- **不能直接 rebase 上游**：上游走 `navv2x/`，我们走 `navv4/`，源码树不同；只能特性级移植。
+- 本次文档改动：`README.md` §6、`patches/gx9-nova-menu/README.md` 头部与 0012 段。
+  兄弟仓库只做了上面两个本地提交（未 push）；**未改 SD、未刷固件、未写 EEPROM**。
+
+**用户反馈**：同一套 NOVA 菜单，兄弟项目那边实机测试无 bug，**菜单下重启无花屏**；我们的
+`2f4ed003` 在 run8 出现软关机重启绿屏。以下只列事实，不把推断写成结论：
+
+| 事实 | 证据 |
+|---|---|
+| 兄弟 README 自述 navv4“**尚未真机验证**”；真机通过的是 12-08 的 v3 菜单与 12-10 的 `1cda2a30`（闸门日志） | `port/gx9/navv4/README.md` §闸门；`reports/2026-12-10-1.53-menu-blocker.md` |
+| `2f4ed003` 比 `1cda2a30` 多：CJK w300、LUT apply、`PERSIST=1`、`OSDOFF=1`、pix_guard、keyfilter、idgate 收养、周期 final、cardgate | `patches/.../0011`、`0012` |
+| run7 日志 `pixz=1214`、`pixu=1214`，而 `pix_guard_zero()` 只可能返回 0..8 → 采样计数越界，指向 `.bss` 写坏 | `out/card-transplant-2026-12-11/NOVAHOLD.LOG.run7-flash` |
+| run7 同时 `persist=1 keyhook=0`、`osdarm=0`、`composed=1`；绿屏时 OSD/原生菜单正常，只有 video 平面绿 | 同上；README §2 |
+| 固件基线不同：我们 `0x0154`，兄弟 12-10 的 blocker 记录是 `0x0153` | 本仓库 §48；兄弟 blocker 报告 |
+
+**待确认（用户掌握）**：“兄弟项目实机无 bug / 重启无花屏”对应的是哪个构建与 CFG
+（v3？`1cda2a30`？`2f4ed003`？是否 `PERSIST=0/OSDOFF=0`）。这决定下一步是对照二分还是修移植缺陷。
+
+**下一步候选**
+
+1. **最小对照**（不改代码）：同卡只改 CFG，依次关 `PERSIST`、`OSDOFF`、`PIXGUARD`/`KEYFILTER`，
+   定位绿屏是否由本轮新增项触发。
+2. **修 `pix_guard` 越界**：`pixz/pixu` 超过 8 本身就是硬证据；先查结构体/`.bss` 布局与
+   `pix_guard_zero()` 的计数域。
+3. 若 1/2 都不解释：对比兄弟 12-08 v3 与 `2f4ed003` 的显示路径（funnel/compose/`nav_flush` DSB）。
+
+**未刷固件、未写 EEPROM、未改 SD。**

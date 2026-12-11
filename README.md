@@ -177,9 +177,14 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前 SD 卡包：`out/card-ui-focus-swallow0-2026-12-11/`（`5c0492ab…` + `adbf9eac…` 中文，
-  `SWALLOW=0 OSDOFF=1 PERSIST=1 LUTAPPLY=2`）。稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`
-  （`88bac8f7…` + w300 中文）；旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
+- 当前 SD 卡包：`out/card-transplant-2026-12-11/`（**`2f4ed003…`** 233,880 B + `adbf9eac…` 中文
+  + GR-HI；`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
+  稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
+  旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
+- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ `aef61b9`
+  （`4982318` + 18 项改动，已提交；= `patches/gx9-nova-menu/0012-navv19-transplant-2026-12-11.patch`。
+  `git apply -R --check` 已核对逐字一致）。上游 `origin/main` 已到 `60c451a`（navv21/24），
+  目录是 `navv2x/`，与本线 `navv4/` 完全分叉，只能特性级移植。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---

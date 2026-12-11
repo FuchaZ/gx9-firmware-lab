@@ -1,15 +1,15 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
-> ⚠️ **状态（2026-12-10 晚）**：本目录只到 `0008`（基线 `18e93af`），**不包含**后续的
-> SMP 修复、AWAY v7/v8、安全闸门、LUT 静态收口、UI 原型与 N12 常驻键钩子。当前 SD 卡是
-> N12+LUT 组合卡 **231,248 B / `88bac8f7…`**，载荷由兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`
-> 分支 `f2b-lut-apply-hook` @ **`2a6a941`** 构建（N12 隔离卡已上机通过，组合卡待上机）。
-> 上一张已上机卡是安全闸门 **229,776 B / `1cda2a30…`**（@ `46741c6`，idgate 0x0152/0x0153 修正）。
-> **2026-12-11 晚更新**：`0011-our-line-2026-12-11.patch` 已把本轮全部代码改动
-> （字体、LUT 回放门控、UI 焦点、OSDOFF 重装）以普通 diff 归档到本目录；
-> 当前卡载荷 `5c0492ab…`（231,548 B）+ `NOVALANG adbf9eac…`，CFG `OSDOFF=1 SWALLOW=0`。
-> 重建仍用兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook`
-> （本补丁的基线是 `2a6a941`）。
+> ⚠️ **状态（2026-12-11 深夜，已核对）**：本目录到 **`0012`**，对应兄弟工作树
+> `D:\1Agents\LUMIX\gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`aef61b9`**
+> （`4982318` + 18 项改动，已提交；工作树干净）。`git apply -R --check 0012` 已确认
+> **补丁与工作树逐字一致**；构建产物 **233,880 B / `2f4ed003…`**（+ `NOVALANG adbf9eac…`
+> + GR-HI），与 `out/card-transplant-2026-12-11/` 和 SD 实况一致。
+> 上一张卡是 UI 焦点 **`5c0492ab…`**（231,548 B，`0011` @ `4982318` 之前）；再上一张是
+> 安全闸门 **`1cda2a30…`**（229,776 B，@ `46741c6`）。
+> 上游 `origin/main` 已前进到 **`60c451a`（navv21 + navv24）**，与本地线从 `18e93af` 完全分叉；
+> 上游是 `navv2x/` 目录，我们是 `navv4/`，**不能直接 rebase，只能特性级移植**。
+> 重建仍用兄弟工作树；本目录不保存完整源码树。
 
 > 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
 > 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
@@ -89,7 +89,7 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 
 | 补丁 | 内容 | 基线 |
 |---|---|---|
-| `0012-navv19-transplant-2026-12-11.patch` | **普通 diff**（`git apply`）：pix_guard（花屏正解）、keyfilter（按码过滤）、idgate 收养（免拔电池）、周期 final 日志、cardgate fail-safe、cancel 残留修复、edit/v5 套件时序断言更新 | 工作树（`f2b-lut-apply-hook` @ `4982318` + 本轮改动） |
+| `0012-navv19-transplant-2026-12-11.patch` | **普通 diff**（`git apply`）：pix_guard（花屏正解）、keyfilter（按码过滤）、idgate 收养（免拔电池）、周期 final 日志、cardgate fail-safe、cancel 残留修复、edit/v5 套件时序断言更新 | `f2b-lut-apply-hook` @ `aef61b9`（= `4982318` + 0012） |
 
 **五项改动的要点**：
 
@@ -99,7 +99,8 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 4. **写日志单出口 + 周期 final**：`log_emit(2)` 每 200 个被抑制 exchange 重写 `when=final`，不锁 `logged_final`。
 5. **cardgate fail-safe**：`fuse_card_file_present` 改为只有 `-1`（open 失败）才算不存在。
 
-**验证**：全量构建 1596 条断言全过（442 + 406 + 38 + 419 + 167 + 124），
-产物 `233504 B / d80601d5…`。
+**验证**：全量构建 1596 条断言全过（442 + 406 + 38 + 419 + 167 + 124）。
+中间构建 `233504 B / d80601d5…` 已被后续 `nav_flush` 补 DSB 取代；**最终产物
+`233,880 B / 2f4ed003…`**，与兄弟 `out/GX9LDR_NAVV4.BIN` 和 `out/card-transplant-2026-12-11/` 一致。
 
 **未上机**：SD 未换、固件未刷、EEPROM 未写。
