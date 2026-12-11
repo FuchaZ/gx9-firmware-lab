@@ -4291,10 +4291,10 @@ index e14333b..7b24721 100644
  
  /* Restore the site only when it still holds the BL this module wrote; wipe the relay only when
 diff --git a/port/gx9/navv4/navanav.c b/port/gx9/navv4/navanav.c
-index 8279a54..d00d35c 100644
+index 8279a54..70f3bf2 100644
 --- a/port/gx9/navv4/navanav.c
 +++ b/port/gx9/navv4/navanav.c
-@@ -1,2386 +1,2483 @@
+@@ -1,2386 +1,2492 @@
 -/* navanav.c -- novanav.c (novahold's frozen page made interactive) plus the EDIT mode: SET locks
 - * the selected row and UP/DOWN cycle that row's value, SET confirms, BACK cancels; a value change
 - * repaints the row AND the preview card (the card shows the value list), while a selection move
@@ -8911,6 +8911,15 @@ index 8279a54..d00d35c 100644
 +    }
 +    fuse_reset();
 +    ui_init();                                               /* navv3 A: build page 0 before any value */
++    /* 2026-12-11 white-screen bug: the GX9 soft power-off does NOT clear RAM, so every static in
++     * this image -- and in ui.c -- survives into the next flight.  ui_init() returns immediately
++     * once ui_ready is set, so ui_page still held the last flight's page (11 = LUT) and nav_mode
++     * could still be MODE_EDIT; composing that painted a blank page over the LCD while the
++     * camera's own OSD stayed on top ("white screen, OSD fine").  Reset the lot here. */
++    nav_mode = MODE_NAV;
++    ui_set_edit(-1);
++    (void)ui_set_page(0);
++    pix_guard_reset();          /* g.ok is static too: without this the guard skipped its check */
 +    nav_edit_row = -1;                                       /* -1 = no row locked (init_mem zeroes it) */
 +    st.magic = 0x4E564E56u;                                  /* "NVNV" (novahold: "NVHD") */
 +    cfg_load();
@@ -9398,10 +9407,10 @@ index ea0ae7c..64c9143 100644
      press(m, T.M_UP)
      ck(frame(m) == f, "SET/ DOWN/ UP on the one-value row repainted nothing")
 diff --git a/port/gx9/navv4/v4-edits.patch b/port/gx9/navv4/v4-edits.patch
-index 1e8e55b..c251667 100644
+index 1e8e55b..519adcf 100644
 --- a/port/gx9/navv4/v4-edits.patch
 +++ b/port/gx9/navv4/v4-edits.patch
-@@ -1,1438 +1,1573 @@
+@@ -1,1438 +1,1582 @@
 ---- port/gx9/navv3/navanav.c
 -+++ port/gx9/navv4/navanav.c
 -@@ -6,12 +6,12 @@
@@ -12154,7 +12163,7 @@ index 1e8e55b..c251667 100644
 +  * entry: the card loader calls 0x00A13008 (Thumb) with r0 = loader_status
 +  * ========================================================================= */
 + extern u8 __bss_start[], __bss_end[], __data_start[], __data_end[], __data_load[];
-+@@ -1328,12 +2207,51 @@
++@@ -1328,12 +2207,60 @@
 + {
 +     u32 why, iw, pix;
 +     rec_t r;
@@ -12182,6 +12191,15 @@ index 1e8e55b..c251667 100644
 ++    }
 ++    fuse_reset();
 +     ui_init();                                               /* navv3 A: build page 0 before any value */
+++    /* 2026-12-11 white-screen bug: the GX9 soft power-off does NOT clear RAM, so every static in
+++     * this image -- and in ui.c -- survives into the next flight.  ui_init() returns immediately
+++     * once ui_ready is set, so ui_page still held the last flight's page (11 = LUT) and nav_mode
+++     * could still be MODE_EDIT; composing that painted a blank page over the LCD while the
+++     * camera's own OSD stayed on top ("white screen, OSD fine").  Reset the lot here. */
+++    nav_mode = MODE_NAV;
+++    ui_set_edit(-1);
+++    (void)ui_set_page(0);
+++    pix_guard_reset();          /* g.ok is static too: without this the guard skipped its check */
 +     nav_edit_row = -1;                                       /* -1 = no row locked (init_mem zeroes it) */
 +     st.magic = 0x4E564E56u;                                  /* "NVNV" (novahold: "NVHD") */
 +     cfg_load();
@@ -12208,7 +12226,7 @@ index 1e8e55b..c251667 100644
 +     key_setup();                                             /* validate + latch; 0 = no load ever */
 +     /* navanav: the start values (VAL0..VAL3).  Range-checked against each row's list, so a CFG that
 +      * says VAL0=99 leaves the default in place instead of faking an index.  navv3: these are PAGE 0's
-+@@ -1342,16 +2260,21 @@
++@@ -1342,16 +2269,21 @@
 +     if (cfg.val1 < (u32)ui_value_count(1)) ui_value_set(1, (int)cfg.val1);
 +     if (cfg.val2 < (u32)ui_value_count(2)) ui_value_set(2, (int)cfg.val2);
 +     if (cfg.val3 < (u32)ui_value_count(3)) ui_value_set(3, (int)cfg.val3);
@@ -12234,7 +12252,7 @@ index 1e8e55b..c251667 100644
 +     }
 +     /* navv3 A: PAGE= opens on another page.  It is the full-page oracle knob of the tests (like SEL=
 +      * and VALn) and it runs AFTER page 0's values, because those four rows are the persistent
-+@@ -1359,7 +2282,10 @@
++@@ -1359,7 +2291,10 @@
 +      * payload opens on. */
 +     if (cfg.page0 && cfg.page0 <= MAX_PAGE) (void)ui_set_page((int)cfg.page0);
 +     if (cfg.sel0 && cfg.sel0 < (u32)ui_row_count()) (void)ui_set_selected_row((int)cfg.sel0);
@@ -12246,7 +12264,7 @@ index 1e8e55b..c251667 100644
 + 
 +     /* The payload runs from the card-mount callback, which is not ordered against display init, so
 +      * the scan-out record may not exist yet when the settle expires.  Poll for it instead of
-+@@ -1392,6 +2318,16 @@
++@@ -1392,6 +2327,16 @@
 +      *    t0 is taken BEFORE the patch: between the funnel's last store and the next line,
 +      *    another task may already be in hook_swap; with t0 == 0 that call would read
 +      *    `ticks - 0 >= HOLD` and release immediately. */
@@ -12263,7 +12281,7 @@ index 1e8e55b..c251667 100644
 +     st.t0 = p_ticks();
 +     iw = install();
 +     if (iw) {
-+@@ -1403,11 +2339,97 @@
++@@ -1403,11 +2348,97 @@
 +     st.rr = cfg.rerender;
 +     st.verdict = V_HOOKED;                                    /* any concurrent release log is right */
 + 
@@ -12361,7 +12379,7 @@ index 1e8e55b..c251667 100644
 +             unhook();                                         /* fail closed: give the site back */
 +             wipe_stub();
 +             st.why = why;
-+@@ -1418,19 +2440,41 @@
++@@ -1418,19 +2449,41 @@
 +         st.rec = r.rec; st.surf = r.surf; st.idx = r.idx; st.stride = r.stride;
 +         st.w = r.w; st.h = r.h; st.front = r.front; st.back = r.back;
 + 

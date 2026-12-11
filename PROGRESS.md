@@ -1394,3 +1394,19 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   AND-NOT 不会误伤。
 - **产物**：`495b505c…`（233,708 B），已写 SD。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 33. 2026-12-11 深夜：run5 白屏根因（ui_init 的 ui_ready 跨关机存活）（f07d5572）
+
+- **run5 现象**：未串键（组 A/B/C 过滤生效），但菜单打开时关机再重启 → **取景画面一片白**，
+  OSD 正常，只有 LCD 平面的图像异常。
+- **日志**：`frames=31`、`reopen=0`、`apcalls=0`（LUT 未应用）、`lutst=0`、`pix=0`、`kf=0`。
+- **根因**：`ui.c` 的 `ui_init()` 第一行是 `if (ui_ready) return;`，而 `ui_ready` 是 static，
+  GX9 软关机不清 RAM，重启后仍是 1 → `ui_init()` 直接返回，`ui_page` 保持上次的页（可能是
+  11 = LUT 页），`nav_mode` 可能还是 `MODE_EDIT`。`compose` 画这个页 → 白页；相机自己的
+  OSD 叠加在上面，所以"OSD 正常、只有取景画面白"。
+- **修复**：`entry()` 在 `ui_init()` 之后强制重置 `nav_mode = MODE_NAV`、`ui_set_edit(-1)`、
+  `ui_set_page(0)`、`pix_guard_reset()`（`g.ok` 也是 static）。
+- **产物**：`f07d5572…`（233,784 B），已写 SD。
+- **未刷固件、未写 EEPROM**。
