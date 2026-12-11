@@ -1892,3 +1892,88 @@ stub `PAYLOAD_MAX = 1 MiB`，247,500 B 远低于上限。
 - navv21 的 LUT strength / 日志判据未记录（本轮只确认触发行为）。
 - **未刷固件、未写 EEPROM、未改 SD 卡内容（已还原）。**
 
+---
+
+## 52. 2026-12-11 23:24：run9 唤不起 + OSD 屏蔽的根因（pix_guard 误判）与修复
+
+**run9 日志**（`2f4ed003`，`out/card-transplant-2026-12-11/NOVAHOLD.LOG.run9-23h24`）：
+
+```
+verdict=HOOKED pix=89 pixz=8 pixo=0 pixa=8 pixu=8 kf=0 kffired=1368 kfcleared=171
+persist=1 keyhook=0 kh_n=1145 reopen=1 reopenf=0 osdreq=1 osdoff=1 osdarm=1 osd0=0x10001C40
+frames=90 suppressed=109 passed=4294967277 composed=0 held_ms=3407
+pixz=1865 pixo=0 pixa=2011 pixu=1865
+```
+
+- **AF/AE 唤出其实成功**：`reopen=1`、`reopenf=0`、`kh_n=1145`、`keyhook=0`。
+- **菜单没画出来**：`pix=89`、`pixz=8`、`composed=0` —— 重开后首帧卡在 pix_guard，
+  8 个采样点全零被判"缓冲未就绪"，一直不放行 compose。
+- **OSD 被关**：`osdoff=1 osdarm=1`——重开时 OSDOFF 已重新 arm，而菜单没显示，
+  所以只剩"OSD 被屏蔽"的观感。`osd0=0x10001C40` 的 bit0=0。
+- **纠正 §35/§48 的“`.bss` 越界”**：日志里有两个 `pixz`。第一行（`pixz=8`）是
+  pix_guard 的 8 点采样器；第二行（`pixz=1865`）是 navanav 的 **2048 点**采样器，
+  健康帧本来就有约 91% 是零（`pixa=2011/2048`）。1865 在 0..2048 内，**不是越界**；
+  §35 把第二行误读成 `st.pixzero`，`.bss` 越界结论作废。
+
+**根因**：pix_guard 用 8 个等距点判"全零=未初始化"。GX9 健康帧约 91% 采样为 0，
+8 点全零的概率约 47%；重开路径又没有 latch，于是重开后一直等不到"看起来像像素"的帧。
+
+**修复**（兄弟仓库 `f2b-lut-apply-hook @ 883c970`）：
+
+1. `PIX_SAMPLES` 8 → **64**：全零读数才真正意味着缓冲是空的。
+2. `PG_FORCE_AFTER=8`：连续 8 次失败后**接受并 compose**，不再让过期读数把菜单藏住；
+   `nav_flush()` 的 DSB 修复已消除花屏根因，`PIXRETRY` 仍在之后作为 fail-closed 路径。
+3. `nav_reopen()` 里 `pix_guard_reset()` + `pix_guard_latch()`：重开时显示层已初始化，
+   与跳过 `SETTLE` 同理。
+4. `v4-edits.patch` 重算（hunk 仍 46）。
+
+**验证**：FAST 构建 442/0、38/0、124/0；产物 sealed **233,928 B / `efe11a41…`**。
+全量构建与写卡见下一步。
+
+**未刷固件、未写 EEPROM。**
+
+
+---
+
+## 53. 2026-12-11 23:5x：上游 novax9 回复已到 + 我们的 give-back 回帖 + LUT flags A/B 素材
+
+**上游回复**（`#issuecomment-7625150449`，2026-12-11 23:21）要点：
+
+- **3.7 兑现**：`docs/CAPTURE-LUT-SPEC.md`（6,458 B）已公开，覆盖单漏斗、两个 apply 调用者、
+  `sec` 字段、`0x07` vs `0x05`、`+0xB70` 布局与比较器、HOT 规则，不含 key/源码。
+- **3.2 确认**第二条 apply 是 `0x0403F7B6`（`b.w 0x0403E990`，`LR = 0x0403E07A`），回放/自动回看；
+  并给出 UI mode 寄存器 **`0x05EC0B4C`：`0x1001` = live view、`0x3001` = playback**。
+- **3.3** `+0xB70` 与我们 `sig_write()` 逐字节一致；验证法 = 纯 luma 负片表。
+- **3.4** 我们的 `0x041B4F6C`（20–30 Hz）属 borderline，可容忍；硬禁 `0x04230a02`、`0x041c7e80`。
+- **3.5** 他们写 cached + `dcache_clean`，承认 `dmb sy` 不足，将加 `dsb sy`。
+- **3.6** 浮窗走独立 display-layer（VD/vsync 尾部），每显示帧一次；确认"缓存 geometry → 半按后
+  stale"就是 #5 的成因。
+- **3.1 绿屏**：没遇到同形态；建议查 plane-enable / `sec`/image 字段在 wake 时的半状态并在 entry reset。
+- **开源**：约 35%，分阶段 + disclosure ledger；content key / signing key / engine 源码仍私有。
+
+**我们的回帖**（英文，已发）：<https://github.com/hoangphi01/novax9/issues/6#issuecomment-7625639404>
+（15,734 字符；中文稿 `out/reply-to-novax9-issue6-zh-2026-12-11.md`，英文稿
+`out/reply-to-novax9-issue6-en-2026-12-11.md`）
+
+- **Give-back 1**：`0x062191A8` 键结构位表 + 3 个 ADC 解码器 + AE 范围映射 + 电源不走 record。
+- **Give-back 2**：`record_writer 0x041B4F6C` 调用图（record 4 组、12 个发布字段、两条 `strd`、
+  5 个调用点）；附更正：只清 `record+0x00` 对 `should_publish` 无效。
+- **Give-back 3**：`pix_guard` 判据 + 真机 `pix=0` + `pixz` 误读教训；`OSDOFF` 硬件数据。
+- **Give-back 4**：插卡必崩事故复盘 + 三个 flash 路线 bug（前移崩、RAM 绕过失效、task 模型无效）。
+- **向对方提问 9 条**（专攻 flash/loader）：`0x8407D06A` vs `0x8407D030` 的触发条件、FS 就绪检测、
+  loader 返回路径与失败回退、`GXLD` 头、payload 超 ±16 MiB、增量包、policy 语义、
+  **软唤醒是否重跑 loader / 是否 reset 显示状态**、落点安全检查清单。
+- 纠正：payload 距离是 `0x0407D030 − 0x00A13000 = 0x0366A030` ≈ **54 MiB**（旧文写 62 MiB）。
+
+**LUT flags A/B 素材**（待上机）：
+
+| 文件 | 内容 |
+|---|---|
+| `out/lut-ab-2026-12-11/NOVALUTS.BIN` | 2,220 B，单表 `LUMA-NEG`（Y 反转、Cb/Cr 恒等），group 11 |
+| `out/lut-ab-2026-12-11/README.md` | 上机步骤与判据表（`0x07` → 负片；`0x05` → 正常） |
+| `tools/make_luma_neg_lut.py` | 可复跑生成器（黑/白/中灰/色度四角自校验） |
+
+独立复核：`Y ladder [63,55,47,39,31,23,15,7,0]` 严格递减；`black (63,32,32)`、`white (0,32,32)`、
+`mid (31,32,32)`、`chroma (31,63,0)/(31,0,63)`。
+
+**未刷固件、未写 EEPROM、未改 SD 卡。**
