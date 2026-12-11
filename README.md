@@ -24,23 +24,21 @@
 
 ## 2. 当前状态（2026-12-11）
 
-> **2026-12-11 上午最新：hookmsg 实验（已刷入，插卡卡死，待回滚）**
+> **2026-12-11 上午最新：hookmsg 实验（已刷入，插卡必崩循环重启，软件路已尽）**
 >
 > 目标是把“读卡”从 `0x8407D030`（仅媒体 type 0/2，即拍照写卡才触发）前移到
 > `0x8407CF9A`（媒体循环每轮取消息前），实现“插卡即出菜单”。
 >
 > - 包：`GX9_hookmsg_v154_signed.bin` = `16da2b30…`，包头/程序版本 **`0x0154`**，
 >   **项目签名**；改动 4 块 / 225 B：`0x8407CF9A`(4 B) + `0x84758000`(220 B) + 版本字节(1 B)。
-> - 刷入**成功**（`out/SERVICE-MODE-FLASH-PROCEDURE.md` 的流程：service mode 写项目公钥 →
->   不关机拔线 → 插卡进回放按「是」）。拔卡可正常开机。
-> - **失败点**：插卡**卡死**。`0x8407CF9A` 位于媒体任务第一轮，文件系统尚未就绪，
->   `fs_open("a:\GX9LDR.BIN")` 崩溃。
-> - 结论：**“插卡即出”这条路当前不通**。文件系统就绪的位置（`0x8407D030`）只在写卡时触发；
->   更早的位置不可靠。
-> - 回滚包已备：`GX9_restore_v174_signed.bin` = `07285b73…`（`0x0174`，项目签名，
->   内容＝`minimal_v153` program：152 B stub + `0x8407D030` hook）。
-> - 详见 [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)、
->   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)。
+> - 刷入**成功**（`out/SERVICE-MODE-FLASH-PROCEDURE.md` 的流程）。
+> - **结果：插卡必崩并循环重启；拔卡完全正常**（固件未损坏，可当普通相机用）。
+> - 已试 8 种软件手段全部失败，根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，
+>   那时缓存已刷新；gate patch 能生效是因为它服务的三键门在开机早期读取。
+> - **结论：软件层到头，需编程器/维修治具整体重刷 flash。**
+> - 详见 [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](out/INCIDENT-2026-12-11-hookmsg-boot-loop.md)、
+>   [`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)、
+>   [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)。
 
 | 模块 | 状态 | 摘要 |
 |---|---|---|

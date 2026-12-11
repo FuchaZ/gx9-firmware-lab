@@ -11,17 +11,20 @@
 > 推断、假设和可行性估计不写入本文；未验证项单独列在 §5。
 > 文档地图与状态见 [`docs/INDEX.md`](docs/INDEX.md)。
 
-> **2026-12-11 上午：hookmsg 实验（已刷入，插卡卡死）**
+> **2026-12-11 上午：hookmsg 实验（已刷入，插卡必崩，软件路已尽）**
 >
-> - 目标：把读卡从 `0x8407D030` 前移到 `0x8407CF9A`（媒体循环每轮取消息前），
->   让“插卡即出菜单”。
+> - 目标：把读卡从 `0x8407D030` 前移到 `0x8407CF9A`（媒体循环第一轮），让“插卡即出菜单”。
 > - 包 `GX9_hookmsg_v154_signed.bin`（`16da2b30…`，`0x0154`，项目签名）**刷入成功**。
-> - **插卡卡死**：`0x8407CF9A` 太早，文件系统未就绪，`fs_open` 崩溃；拔卡可正常开机。
-> - 已备回滚 `GX9_restore_v174_signed.bin`（`07285b73…`，`0x0174`，项目签名）。
-> - **新增刷机流程文档**：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)
+> - **插卡必崩并循环重启**；**拔卡完全正常**（固件未损坏）。换卡、清理卡根、任何模式均无效。
+> - 已试 8 种软件手段全部失败：gate patch（重启即清）、软关机+三键（关门清 RAM）、
+>   `PLAYBACK + Q.MENU`（仍走媒体任务）、改字面量、直接写 `status[0x14]`（被 D-cache 刷新冲掉）。
+> - 根因：`0x9c` 只写 D-cache，而该 hook 在媒体任务循环里执行，此时缓存已刷新。
+> - **结论：软件层到头，需编程器/维修治具整体重刷 flash。** 详见
+>   [`out/INCIDENT-2026-12-11-hookmsg-boot-loop.md`](out/INCIDENT-2026-12-11-hookmsg-boot-loop.md)。
+> - 新增刷机流程文档：[`out/SERVICE-MODE-FLASH-PROCEDURE.md`](out/SERVICE-MODE-FLASH-PROCEDURE.md)
 >   ——service mode 写**项目公钥**（+`policy=1`）→ **不关机直接拔线** → 插卡进回放按「是」。
 >   实测确认：只写 `policy=1` 而公钥仍是官方，必卡 30%。
-> - 详见 [`out/analysis-hookmsg-2026-12-11.md`](out/analysis-hookmsg-2026-12-11.md)。
+> - 可复现脚本：`out/incident-2026-12-11/`（7 个，只读/只写 RAM）。
 
 ---
 
