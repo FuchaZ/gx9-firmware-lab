@@ -33,7 +33,7 @@
 | [INCIDENT-2026-12-11-hookmsg-boot-loop.md](INCIDENT-2026-12-11-hookmsg-boot-loop.md) | 事故原始记录：故障表现、8 种失败手段、§10 救回成功 | 已解决 |
 | [RESCUE-PLAN-2026-12-11.md](RESCUE-PLAN-2026-12-11.md) | 七套方案矩阵（A–G）与各自前提 | 参考（方案 A 已执行成功） |
 | [SERVICE-MODE-FLASH-PROCEDURE.md](SERVICE-MODE-FLASH-PROCEDURE.md) | **唯一真机验证过的刷机流程**（写项目公钥 → 不关机拔线 → 回放按「是」） | **现行（刷机必读）** |
-| [GX9-变砖诊断与挽回评估.md](GX9-变砖诊断与挽回评估.md) | v6 黑屏事故全过程；`PLAYBACK + Q.MENU` 救回 | 历史（必读，仅适用黑屏场景） |
+| [GX9-变砖诊断与挽回评估.md](../../archive/v6-black-screen-2026-12-06/GX9-变砖诊断与挽回评估.md) | v6 黑屏事故全过程；`PLAYBACK + Q.MENU` 救回 | 历史（必读，仅适用黑屏场景） |
 
 ## 两条只读核对清单
 

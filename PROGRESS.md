@@ -39,6 +39,23 @@ navv10（221,448 B `8a390f05…`）三卡未上机，navv11 未开始。
 
 ---
 
+## 目录
+
+| 节 | 内容 | 日期 |
+|---|---|---|
+| §1 | 已确认的事实（地址、行为、反汇编） | 累计 |
+| §2 | 当前卡上状态 | 12-11 |
+| §3–§5 | 待做（静态 / 真机 / 未验证） | — |
+| §6 | 安全边界 | — |
+| §7–§12 | 安全闸门、LUT 静态收口、上机修正、N12 键钩子 | 12-10 |
+| §13–§15 | novax9 调研、实机尝试、回滚 | 12-10 |
+| §16 | 中文菜单缺笔（VF 字重） | 12-11 |
+| §17–§19 | 触发回归、EEPROM 排除、task 模型 | 12-11 |
+| §20 | hookmsg 事故救回（官方 1.5） | 12-11 下午 |
+| §21 | 开发基线恢复 + 复盘定稿 | 12-11 傍晚 |
+
+> 最新结论以 §20–§21 与 [README §2](README.md) 为准；历史细节见各节与 `archive/`。
+
 ## 1. 已确认的事实
 
 ### 1.1 相机与刷机
@@ -382,7 +399,7 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 **结论**：核心配方（`0x05` + 每次无条件写 + mode 7 + 不写 unit）与 F2B3b 一致，且这是一个
 **独立实现**，显著提高 F2B3b 的置信度。若 F2B3b 仍原色，优先试它的签名格式（serial + `0x4C33`）
 或单点 `0x0403F31E` 钩法；若 `apwsig` 与 `apsh0/1` 相同，说明可能被“签名已存在”跳过。
-详见 [`out/analysis-muyky-gx9-film-test-2026-12-09.md`](out/analysis-muyky-gx9-film-test-2026-12-09.md)。
+详见 [`out/analysis-muyky-gx9-film-test-2026-12-09.md`](archive/analysis/analysis-muyky-gx9-film-test-2026-12-09.md)。
 
 ### 1.19 2B3b 真机结果更正（2026-12-09 21:30）
 
@@ -475,8 +492,8 @@ F2B3/F2B3b 按 `0x05` + 每次无条件写 + 不写 unit 修正，并加 `apu0/a
 | 正确解 | 常驻按键钩子（上游 NOVA `key_after` 模型）：钩子常驻、菜单开关只改状态；不依赖 AWAY/交换钩子，也不丢相机信息 |
 | <SD卡> | 已恢复为 v4 `42da7011…` 已知正常卡；实验卡 `out/card-away1-bad/`、`card-away2/`、`card-away3/` 不要日常用 |
 
-详见 [`out/analysis-away-summon-2026-12-09.md`](out/analysis-away-summon-2026-12-09.md) 与
-[`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
+详见 [`out/analysis-away-summon-2026-12-09.md`](archive/analysis/analysis-away-summon-2026-12-09.md) 与
+[`out/analysis-project-status-2026-12-10.md`](archive/analysis/analysis-project-status-2026-12-10.md)。
 
 ---
 

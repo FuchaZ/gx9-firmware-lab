@@ -42,7 +42,7 @@
 | [INCIDENT-2026-12-11-hookmsg-boot-loop.md](rescue/INCIDENT-2026-12-11-hookmsg-boot-loop.md) | hookmsg 插卡崩事故原始记录；§10 救回成功 | 已解决 |
 | [RESCUE-PLAN-2026-12-11.md](rescue/RESCUE-PLAN-2026-12-11.md) | 七套方案矩阵 A–G | 现行参考（A 已执行） |
 | [SERVICE-MODE-FLASH-PROCEDURE.md](rescue/SERVICE-MODE-FLASH-PROCEDURE.md) | 唯一验证过的 service mode 刷机流程 | **现行** |
-| [GX9-变砖诊断与挽回评估.md](rescue/GX9-变砖诊断与挽回评估.md) | v6 黑屏事故与 `PLAYBACK + Q.MENU` 救回 | 历史（必读） |
+| [GX9-变砖诊断与挽回评估.md](../archive/v6-black-screen-2026-12-06/GX9-变砖诊断与挽回评估.md) | v6 黑屏事故与 `PLAYBACK + Q.MENU` 救回 | 历史（必读） |
 
 ### flash · 刷机
 

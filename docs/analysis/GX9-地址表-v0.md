@@ -2571,7 +2571,7 @@ for ins in md.disasm(program_bin, BASE): ...
 ## 11. ROM BACKUP 与更新入口（2026-12-06 真机实测）
 
 > ⛔ **必读**：这一节记录了三键更新入口失效的事故（官方更新路径不受影响，见 `GX9-刷机路径与更正.md` §1）。
-> 完整复盘见 [`out/analysis-rom-backup.md`](../../out/analysis-rom-backup.md)。
+> 完整复盘见 [`out/analysis-rom-backup.md`](../../archive/analysis/analysis-rom-backup.md)。
 >
 > **§10 的「下一步」大多已过时**（区域解锁已确认做不到、blob 已验证、三键入口仍失效）。
 

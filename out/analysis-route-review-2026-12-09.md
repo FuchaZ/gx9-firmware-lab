@@ -297,7 +297,7 @@ LUT 要用于**拍照/录像**，就必须在菜单关闭后继续存在。
 - 长期：给 LUT 一个独立的 "resident" 状态；退出菜单只卸载 UI，不卸载图像钩子。
 - 注意：`AWAY=1` 目前**未真机**，先做一次空载飞行确认它本身不会引入回归。
   > 2026-12-10 更新：AWAY=1 已真机（auto-hide + AF/AE 成功）；Fn2 语义与信息显示问题见
-  > [`analysis-project-status-2026-12-10.md`](analysis-project-status-2026-12-10.md)。
+  > [`analysis-project-status-2026-12-10.md`](../archive/analysis/analysis-project-status-2026-12-10.md)。
 
 ---
 

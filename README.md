@@ -68,55 +68,11 @@ flash 是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 8 �
 **注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
 这是落点行为，不是失败。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
 
-**2026-12-11 02:44 当前 SD（task-model 测试卡已写入）**：`F:\GX9LDR.BIN` =
-**232,492 B / `2292603d…`**；`F:\NOVAHOLD.CFG` = 550 B / `ad4b5d1c…`（`SETTLE=3000`、
-`FUSE=0 SAFE=0 IDGATE=0`、`PERSIST=0`、`LUTAPPLY=0`）；`F:\NOVALANG.BIN` = 55,200 B /
-`2a48a366…`；`NOVALUTS`/`NOVAUI` 不变。旧卡根（旧 payload/CFG/lang/log）备份在
-`F:\_pre_task_model_20261211\`；`GX9F/A/U.TXT` 留在根目录。**未刷固件/EEPROM。**
-
-**旧 SD 快照（2026-12-11 01:43，已被 02:44 task-model 卡覆盖）**：`GX9LDR.BIN` = **1cda2a30**（12:06 构建、12:18 上机
-的旧版），`NOVAHOLD.CFG` 已恢复为原 12:18 配置（`SETTLE=8000`、`FUSE=1 SAFE=1 IDGATE=1`，
-`49c70e89…`；trigger-only 版本保存在
-`out/card-trigger-hotplug-2026-12-11/NOVAHOLD.CFG.sd-trigger-only`），`NOVALANG.BIN` = 旧的
-53,360 B。**这不是最新修复版。** 它的行为是：菜单能合成（01:37/01:43 日志
-`composed=1`、`waited=0`、`held_ms≈5.5 s`），但仍要“第二次重启后的第一次拍照写卡”
-才触发；Fn2 退出后 AF/AE 不能再次呼出（旧版没有 `PERSIST`/keyhook）。
-13:40 的 N12 日志 `N12-KEYHOOK-88bac8f7.NOVAHOLD.LOG` 给出修复：
-`persist=1 keyhook=0 kh_n=3105 reopen=4 reopenf=0`，即 Fn2 退出后长按 AF/AE 可再次呼出。
-N12+LUT 卡包（`out/card-n12-lut-2026-12-10/`）与 N12+LUT+w300 卡包
-（`out/card-n12-lut-cjk-2026-12-11/`）已备，**当前 SD 尚未换入**。
-
-**2026-12-11 补充（用户纠正 + ROM BACKUP 实测）**：初次触发回归发生在 **15:00 左右试 novax9
-之后**；12:18 和 13:40 同一张卡/同一载荷的初次触发都正常。01:55 ROM BACKUP 对比结果：
-`GX9F`/`GX9A` 与 12-06 原始 dump **逐字节相同**，policy `0xc00d=0x0000`；**EEPROM policy
-假设排除**。只有 `GX9U`（UPDATE 区）111 words 不同，字符串 `SMFD4Q50`→`SDSM128`，
-含 `Info/Artist/User1..4`，更像 SD 卡/用户元数据，不是 policy。当前 dump 存档在
-`out/eep_dump/20261211/`。下一步先确认 12:18/13:40 是否同一张 128 GB TF+卡套，并用另一张卡/
-FAT32 复测；**不要写 GX9U/EEPROM**。
-
-**当前未决（恢复时再做）**：用户已确认同一张 128 GB TF+卡套，且没有确定的 Step 2 dump；
-工作区/`D:\1Agents`/用户目录均找不到 12-10 的 pre-novax9 `GX9F/A/U.TXT`，项目记录说明实际路径
-未执行 Step 2/EEPROM policy 写（项目签名重打包 + policy=1 仅 RAM）。近期插卡没有
-“重新插入/卡已满”弹窗，卡套嫌疑下调；`GX9U.reset.TXT` 与当前相差 710 words，reset 是广谱
-改动且无菜单设置备份，**暂不做 reset**。先只做重插/清洁卡套；若行为不变，下一步转
-auto-boot loader（`0x83F79020` + `acre_tsk` 任务重试 `fs_open(a:\GX9LDR.BIN)`）或继续找
-pre-novax9 `GX9U.TXT`。N12 修复的是“Fn2 退出后 AF/AE 呼出”，与初次触发是两件事。
-卡套/挂载可靠性仍是叠加变量；照片备份在 `D:\1Agents\LUMIX\_card_backup_2026-12-10`。
-
-**2026-12-11 task-model 测试卡（card-only）**：已构建
-`out/card-task-model-2026-12-11/`，`GX9LDR.BIN` **232,492 B / `2292603d…`**；`entry` 只
-`acre_tsk`（24 KiB 栈、priority 150），任务里跑原 `entry_after_init`（`cfg_load/gates/SETTLE/
-rec_load/install/compose`）。**不刷固件；已写入 SD（F:）**，旧卡根备份
-`F:\_pre_task_model_20261211\`。离线：静态 440/0、store 38/0、novahold
-3 套通过，GX9S verify PASS。真机判据见 `out/card-task-model-2026-12-11/README.md`。
-若插卡/冷启动仍不出菜单、只有拍照写卡才出，说明事件源未解决，下一步才考虑 auto loader。
-**2026-12-11 02:45 上机结果**：仍一致，只有第二次开机第一次拍照写卡才出；`gxld=0x38C04`、
-`composed=1`、`waited=0`、`stub=48`。task 模型没有改变事件源；下一步转 auto loader/事件源分析。
-
-**历史卡包**：N12+LUT `88bac8f7…` 与安全闸门 `1cda2a30…` 仍保留；上述历史真机结果
-不代表当前回滚后已复现。
+**历史卡包（不再代表当前状态）**：`1cda2a30`（旧基线）、`2292603d`（task 模型）、
+`88bac8f7`（N12+LUT）均保留在 `out/card-*`；逐次实验日志与判据见 [`PROGRESS.md`](PROGRESS.md)
+§16–§19 与各卡包 README。**当前卡只以上表为准。**
 **完整状态与逐次日志**：[`PROGRESS.md`](PROGRESS.md) ·
-[`out/analysis-project-status-2026-12-10.md`](out/analysis-project-status-2026-12-10.md)。
+[`out/analysis-project-status-2026-12-10.md`](archive/analysis/analysis-project-status-2026-12-10.md)。
 
 ---
 
@@ -273,17 +229,17 @@ archive/                             历史归档
 
 - [GX9-总纲.md](docs/analysis/GX9-总纲.md) · [GX9-地址表-v0.md](docs/analysis/GX9-地址表-v0.md) ·
   [GX9-刷机路径与更正.md](docs/flash/GX9-刷机路径与更正.md) ·
-  [GX9-变砖诊断与挽回评估.md](docs/rescue/GX9-变砖诊断与挽回评估.md) ·
+  [GX9-变砖诊断与挽回评估.md](archive/v6-black-screen-2026-12-06/GX9-变砖诊断与挽回评估.md) ·
   [GX9-交接文档-当前状态.md](docs/status/GX9-交接文档-当前状态.md)
 - [PROGRESS.md](PROGRESS.md) · [docs/README.md](docs/README.md) · [docs/INDEX.md](docs/INDEX.md) · [out/README.md](out/README.md)
 
 **最近分析与证据**
 
-- [项目状态汇总（2026-12-10）](out/analysis-project-status-2026-12-10.md)
+- [项目状态汇总（2026-12-10）](archive/analysis/analysis-project-status-2026-12-10.md)
 - [菜单恢复 + LUT 页闭环](out/analysis-menu-lut-success-2026-12-09.md)
 - [LUT 变蓝根因（Cb/Cr 轴）](out/analysis-lut-cbcr-swap-2026-12-09.md)
 - [SMP 跨核 I-cache 修复](out/analysis-smp-fix-2026-12-09.md)
-- [主动呼出调研与 AWAY 复盘](out/analysis-away-summon-2026-12-09.md)
+- [主动呼出调研与 AWAY 复盘](archive/analysis/analysis-away-summon-2026-12-09.md)
 - [navv10 三卡 / 合并 / navv11 移植](out/analysis-navv10-integration-2026-12-09.md)
 - [LUT 路线复查](out/analysis-route-review-2026-12-09.md)
 - 菜单补丁集：[patches/gx9-nova-menu/README.md](patches/gx9-nova-menu/README.md)
