@@ -47,6 +47,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [analysis-lut-playback-guard-2026-12-11.md](analysis-lut-playback-guard-2026-12-11.md) | **LUT 回放门控**：A/B 诊断（固定图像路径）、LR 分流修法、上机 `apfix=92` 验证 |
 | [analysis-hookmsg-2026-12-11.md](analysis-hookmsg-2026-12-11.md) | hookmsg 包构造与失败分析（历史；复盘见 [`../docs/rescue/POSTMORTEM-2026-12-11.md`](../docs/rescue/POSTMORTEM-2026-12-11.md)） |
 
 ## 卡包（本地，不入库）

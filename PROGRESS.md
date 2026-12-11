@@ -1148,3 +1148,20 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   套到了 program 仍运行的场景；真正解法是让卡在 program 启动前挂载，消除"FS 未就绪"前提。
 - **文档**：`docs/rescue/README.md` 增加恢复路径决策树；INCIDENT/RESCUE-PLAN/README 同步
   状态与路径；新增 `docs/flash/RESTORE-DEV-ENV.md`（从官方恢复开发基线的可复现步骤）。
+
+---
+
+## 22. 2026-12-11 晚：字体缺字修复 + LUT 回放门控（均上机通过）
+
+- **字体 `?` 缺字**：LUT 页 help 文本被 `@font F_LG` 打包，但 `ui.c` 用 `F_SM` 绘制，
+  导致 F_SM 缺 9 个字（自身彩级中的；即应）。修法：help 移入 `@font F_SM`、行标签移入
+  `@font F_ROW F_XS`。F_SM 字形 32→41，block 61,488→59,792 B；语言包
+  `adbf9eac…`（59,844 B）。F_SM ink 中位数 .480→.449，回归阈值 .455→.440（仍高于 w100 的 .433）。
+- **LUT 回放**：A/B 对照确认回放走 `0x0403E07A`（alternate fixed image），与取景的
+  `0x0403F322`（dispatcher）不同路径。修法：apply hook 按 LR 分流，固定图像路径把 section
+  恢复 `mode/flags/value=0`；不新增局部变量（避开诊断载荷卡死过的栈问题）。
+  上机：取景有 LUT、回放恢复原色；日志 `apcalls=1645 apbl=1553 apbw=92 apfix=92`。
+- **触发**：已复现“插卡即出菜单”（无需拍照），与 12-08 行为一致。
+- 产物：载荷 `d0b69c04…`（231,348 B）+ 语言包 `adbf9eac…`。
+- 详见 `out/analysis-lut-playback-guard-2026-12-11.md`。
+
