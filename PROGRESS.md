@@ -1344,3 +1344,20 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 **产物**：`233524 B / 8fb217aa…`，已写 SD（`GX9LDR.BIN`）。run1 日志备份在
 `out/card-transplant-2026-12-11/NOVAHOLD.LOG.run1-kf51` 与 `F:\_pre_transplant_20261211\`。
 **未刷固件、未写 EEPROM。**
+
+---
+
+## 30. 2026-12-11 深夜：run2 重启根因（kf_entry 破坏调用者 r4）与修复（2cfc792d）
+
+- **run2 现象**：菜单加载后重启（`boot` 13→16），`NOVAHOLD.LOG` 未更新（停在 20:36）。
+- **根因**：`8fb217aa` 修好了 keyfilter 签名（`kf=0x51` → 装上），但 `kf_entry` 在重放
+  `push.w {r4-r8,lr}` 之前把 `r4` 设成了 filtered mask。重放的 push 保存的是 filtered mask，
+  `record_writer` 的 `pop.w {r4-r8,pc}` 把它还给调用者 **`0x041B5150`**，而调用者的 `r4`
+  正是 **record 指针** → 后续 `strd` 写错地址 → data abort → 重启。
+- **修复**：`kf_entry` 在重放 push 前 `ldr r4, [sp, #0x10]` 恢复调用者 r4；
+  反汇编验证 `c: 9c04 ldr r4,[sp,#0x10]`，且 `14: e92d 41f0 push.w {r4,r5,r6,r7,r8,lr}`
+  与固件 `0x41F0E92D` 一致。
+- **诊断**：日志新增 `kfsw=`（实际读到的站点字）、`kfnw=`（实际读到的邻居字）。
+  下次若 `kf=` 仍非 0，可直接看出是哪一步不匹配。
+- **产物**：`2cfc792d…`（233,696 B），已写 SD。
+- **未刷固件、未写 EEPROM**。
