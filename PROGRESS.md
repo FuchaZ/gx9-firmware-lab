@@ -1297,3 +1297,16 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - **上游问题文档**：`C:\Users\FuChaZ\Desktop\gx9-nova-menu-上游问题说明.md`（子代理生成，
   含 MUTEKEY 清错字段的完整证据链与修法）。
 - **未上机**：SD 未换、固件未刷、EEPROM 未写。
+
+---
+
+## 28. 2026-12-11 20:34 写入 SD（待上机）
+
+- 卡包 `out/card-transplant-2026-12-11/`：`GX9LDR d80601d5…`（233,504 B）+ `adbf9eac…` 中文
+  + GR-HI + CFG `2c6c1866…`（`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PIXRETRY=300 PERSIST=1 OSDOFF=1`）。
+- 已写入 `F:\`：5 件套哈希逐项校验通过。
+- 旧文件备份：`F:\_pre_transplant_20261211\`（`5c0492ab…` + 旧 CFG + 18:36 日志 + `GX9BOOT.RUN`）。
+- FUSE 计数：`boot=13 fail=0 stage=2`，不会拒绝。
+- 判据：`out/card-transplant-2026-12-11/README.md`（A 首次插入 / B 按码过滤 / C 电源快门 /
+  D 花屏 / E 免拔电池 / F 周期日志）。
+- **未刷固件、未写 EEPROM**。
