@@ -1932,6 +1932,47 @@ pixz=1865 pixo=0 pixa=2011 pixu=1865
 
 **未刷固件、未写 EEPROM、未写 SD。**
 
+---
+
+## 53. 2026-12-12 凌晨：菜单下重启白屏（run10）——显示路径，不是 pix_guard
+
+**用户实测（`efe11a41` 修复卡）**
+
+- 前四步（插卡→Fn2 退出→AF/AE 长按唤出→反复）全部正常，pix_guard 修复有效。
+- **在 NOVA 菜单下关机重启**：取景白屏，相机其他功能正常；按回放会唤起 NOVA 菜单；
+  菜单似乎只有首页和 LUT 页，左右键无法继续翻页。
+
+**run10 日志**（`out/card-pixguard-fix-2026-12-11/NOVAHOLD.LOG.run10-restart`）：
+
+```
+verdict=HOOKED-THEN-RELEASED pix=0 composed=1 intact=9/9
+front=0x09DB0800 back=0x09A2C800 pshown=0x09DB0800 pfix=2
+page=7 pages=11 fullpage=7 pagesw=4
+osdarm=0 osd0=0x10001C41 apcalls=0 lutst=0
+```
+
+- 载荷本身正常：`pix=0`（guard 首次通过）、`composed=1`、`intact=9/9`（我们写的 band0
+  与 compose 时一致）、`front == pshown == 0x09DB0800`（扫描输出确实指向我们的 buffer）。
+- 页模型与翻页也在跑：`pages=11`、`page=7`、`pagesw=4`、`fullpage=7`。
+- `osdarm=0`、`osd0=0x10001C41`（bit0=1，OSD 正常）、`apcalls=0`（LUT 未参与）。
+- **结论**：白屏不是 pix_guard、不是页模型，也不是我们的画面被覆盖（intact 完好）。
+  这是 §39 绿屏同一条线：**软关机重启后取景的显示路径（video 平面/plane 选择）没有把
+  我们的 OSD0 上屏；回放路径会重新初始化显示，所以菜单在回放里可见。**
+
+**待确认**（一次 30 秒对照即可区分）：
+
+1. 重启白屏 → 按回放 → 菜单出现 → 按左/右翻页 → 取卡看日志：
+   - `pagesw`/`page` **增加** → 按键到达载荷、页在换，问题在回放模式的**重绘/上屏**；
+   - `pagesw` 不增加 → 左右键在回放路径被过滤/没到载荷。
+2. 回放里看到菜单后，按回放键切回取景：菜单是否消失、白屏是否回来（判断是“显示平面选择”
+   还是“取景平面未初始化”）。
+
+**下一步（§48 的 B）**：用 `0x05EC0B4C` 的 live view/playback 门控（低 16 位 `0x1001` =
+live view、`0x3001` = playback，Muyky 真机笔记）替换/补充 `SETTLE` 盲等，或记录该字与
+plane `sel/addr` 后再决定是否只在回放/就绪后接管。
+
+**未刷固件、未写 EEPROM、未写 SD。**
+
 
 ---
 
