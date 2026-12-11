@@ -1927,10 +1927,10 @@ pixz=1865 pixo=0 pixa=2011 pixu=1865
    与跳过 `SETTLE` 同理。
 4. `v4-edits.patch` 重算（hunk 仍 46）。
 
-**验证**：FAST 构建 442/0、38/0、124/0；产物 sealed **233,928 B / `efe11a41…`**。
-全量构建与写卡见下一步。
+**验证**：FAST 442/0、38/0、124/0；**全量构建 PASS**（含 novahold 三套回归），产物 sealed
+**233,928 B / `efe11a41…`**，FAST 与全量逐字节一致。卡包 `out/card-pixguard-fix-2026-12-11/`。
 
-**未刷固件、未写 EEPROM。**
+**未刷固件、未写 EEPROM、未写 SD。**
 
 
 ---
