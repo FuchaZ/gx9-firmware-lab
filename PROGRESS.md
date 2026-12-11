@@ -1410,3 +1410,35 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   `ui_set_page(0)`、`pix_guard_reset()`（`g.ok` 也是 static）。
 - **产物**：`f07d5572…`（233,784 B），已写 SD。
 - **未刷固件、未写 EEPROM**。
+
+---
+
+## 34. 2026-12-11 深夜：run6 白屏仍在 + 当前状态汇总（37010695，待验证）
+
+**run6 现场（`2cfc792d` + 服务层修复）**
+
+- 日志：`page=0`、`mode=NAV`、`pix=0`、`reopen=4`、`kf=0`、`apcalls=3002`、`when=final`。
+- **白屏仍在**：菜单打开时关机 → 重启 → 取景画面全白，OSD 正常。
+- 已排除 LUT：run5 的 `apcalls=0`、`lutst=0` 同样白屏。
+
+**本轮修复（`37010695`，待验证）**
+
+- 新发现：`ui_set_page(0)` 在 `p == ui_page` 时**直接 return**，不重建 `PG`；而 `ui_init()`
+  又被 `ui_ready`（static，软关机不清 RAM）跳过。所以 `PG` 一直是上次航班的数据。
+- 修法：`ui.c` 新增 `ui_reset()`（清 `ui_ready/ui_page/SEL/ui_first/ui_edit_row/ui_sel_mem`），
+  `entry()` 里先 `ui_reset()` 再 `ui_init()`。
+
+**累计已上机验证**
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| keyfilter 组 A/B/C 过滤 | ✅ 未串键 | run5 用户反馈 |
+| pix_guard | ✅ `pix=0`，花屏未复现 | run4/run5 |
+| `nav_reopen` 隐藏后唤起 | ✅ `reopen=4` | run6 |
+| idgate 收养（免拔电池） | ⚠️ 未单独验证 | — |
+| 周期 `when=final` 日志 | ✅ | run6 |
+| cardgate fail-safe | ⚠️ 未单独验证 | — |
+| **关机重启白屏** | ❌ 仍在（本轮修 `ui_reset` 待验证） | run5/run6 |
+
+**当前 SD**：`GX9LDR 37010695…`（233,868 B）。
+**未刷固件、未写 EEPROM。**
