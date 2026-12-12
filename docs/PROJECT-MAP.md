@@ -70,6 +70,8 @@
 | 上一版（回滚） | `8ddeecb3…`（235,720 B），备份在 `<卡>/_pre_fix1212_20261212/` |
 | 兄弟上游 | `origin/main` @ **`521a8b5`（navv41）**；我们 fork 后 **本线 48 / 上游 58** 个提交，零共享 |
 | 固件 | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030` 卡钩子 + `0x03E9F000` 152 B stub |
+| 分支 | **本体只有 `main`**（`origin/main` 同步）。兄弟工作树的工作分支是 `f2b-lut-apply-hook`；它的 `main` 是**上游、只读**，我们永远不在上面开发 |
+| 归档 tag（兄弟工作树，本地） | `archive/away-linger-2026-12-09`、`archive/lut3d-static-2026-12-10`、`archive/main-stale-2026-12-09`（旧分支已删，提交可从这里取回） |
 
 ---
 

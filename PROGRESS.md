@@ -2889,3 +2889,21 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
   POSTMORTEM 的推送记录、novax9 往来信、`out/font-w300/README.md` 的相对路径等）。
   旧名残留 `grep` = 0。
 - 兄弟工作树 `gx9-nova-menu` 里指向旧名的链接**未改**（我们无写权限）；GitHub redirect 会兜住。
+
+## §25 2026-12-13 凌晨：分支整理（本体只留 main；兄弟工作树只留工作分支）
+
+**本体 `gx9-nova-lab`**：只有 `main`。删掉已并入 main 的 `docs/lut-2026-12-09`
+（本地 + 远端；内容在 main 里，无损失）。远端现在也只有 `main`。
+
+**兄弟工作树 `gx9-nova-menu`**（我们无写权限，只在本地整理）：
+
+| 分支 | 处置 |
+|---|---|
+| `f2b-lut-apply-hook` @`882e638` | **保留**（我们的产品分支，48 个提交未 push，交付走 `patches/`） |
+| `lut3d-static`（已并入 f2b） | 打 tag `archive/lut3d-static-2026-12-10` 后删除 |
+| `feat/away-linger`（1 个独有提交 `9cf4171`） | 打 tag `archive/away-linger-2026-12-09` 后删除 |
+| `main` @`b3e8ca9`（旧位置，已被 f2b 包含；`origin/main` 是上游） | 打 tag `archive/main-stale-2026-12-09` 后删除**本地** main；`origin/main` 仍跟踪 |
+| `wip/2026-12-10-1.53-menu-blocker` | **保留**：它被 `gx9-main/` 那个检出占用；等 `gx9-main` 退休时一起归档 |
+
+口径（写进 PROJECT-MAP §4）：**本体的主分支 = `main`；兄弟的 `main` 是上游、只读，我们不在上面开发。**
+删除前都打了 `archive/*` tag，任何一个旧提交都能取回。
