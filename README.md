@@ -232,7 +232,7 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
   `rbad` 只审计装过的站点 + CFG 超长闸门）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
   `b80f55fa…`；CFG `LUTSEL=1`、`NOVAUI.LUT` = `LUTSTR` 2→3 可调。
   **上机已证**：冷启动 LUT 生效（`apst=0 apcalls=1008 apwrite=1003`）、强度实时重打包、AF/AE 唤回。
-  回滚基线 `8ddeecb3…`（235,720 B）留在 `<卡>\_pre_fix1212_20261212\`。白屏未解。
+  回滚基线 `8ddeecb3…`（235,720 B）备份在 `<卡>/_pre_fix1212_20261212/`。白屏未解。
   稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
   旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
 - 源码基线：兄弟工作树 `<兄弟工作树>` 分支 `f2b-lut-apply-hook` @ **`882e638`**
