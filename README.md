@@ -22,16 +22,17 @@
 
 ---
 
-## 2. 当前状态（2026-12-12 凌晨）
+## 2. 当前状态（2026-12-12 11:20）
 
-> **最新：LUT 强度、统一释放回读、一项语言行已离线全过并上卡；尚未真机测试。**
+> **最新：已回滚到 `c810662e`（能唤起）。`f6efe704` 因 navv22 统一释放拆掉常驻 keyhook
+> 导致 AF/AE 唤不起，已确认并回滚（§64）。白屏问题已收敛边界——与本轮所有改动无关（§65）。**
 >
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | 不变：`GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方 |
-> | 卡载荷 | **`f6efe704…`**（234,352 B：pix_guard 修复 + 统一释放回读 + LUT 强度 + 首页语言行一项）+ `NOVALANG ff9575e7…`（62,256 B，`Chinese = 中文` + `LUT strength`）+ GR-HI |
+> | 卡载荷 | **`c810662e…`**（233,668 B：pix_guard 修复 + 首页语言行一项；**已回滚，能唤起**）+ `NOVALANG 0dc32f42…`（60,520 B，`Chinese = 中文`）+ GR-HI |
 > | CFG | `SETTLE=3000`、`PERSIST=1 KEYFILTER=1 PIXGUARD=1 OSDOFF=1 SWALLOW=0 LUTAPPLY=2` |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（pix_guard 修复后前四步正常）** · **首页语言行只剩「中文」✅** · **LUT 强度 0/25/50/75/100 与统一释放 `rbad=` 离线全过、未上机 🟡** · **菜单内重启：第一次正常（SETTLE=10s），第二次白屏、OSD 正常、回放也白屏 ⚠️（未解，§55–§56）** |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（`c810662e` 实测 `reopen=1`）** · **首页语言行只剩「中文」✅** · **LUT 强度：`f6efe704` 上机生效过，但该版唤不起，已回滚 🟡** · **菜单内重启白屏 ⚠️ 未解；已排除平面层/LUT/释放路径（§65）** |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -49,13 +50,13 @@
 | 相机 / 刷机 / 救回 | ✅ | **开发基线（2026-12-11 傍晚恢复）**：卡加载点固件 `0x0154`（`0x8407D030` + 152 B stub）；无事故 hook；插卡正常 |
 | 卡载荷菜单 | ✅ | 11 页 / 48 行 / 403 值（语言行一项 + LUT 页两行）；上一张 `c810662e` 上机呼出/隐藏正常；当前 `f6efe704` 待上机 |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
-| LUT 强度 | 🟡 | LUT 页第 2 行 0/25/50/75/100（默认 100%）；离线全量全过；**未上机**；当前只在 RAM，重启回 100% |
+| LUT 强度 | 🟡 | LUT 页第 2 行 0/25/50/75/100（默认 100%）；**`f6efe704` 曾上机生效**，但该版唤不起，**已回滚**；待随「修好唤起的版本」重新上机 |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
 | 载荷安全闸门 | ⚠️ | 2026-12-10 历史真机通过（`stage=2 fail=0 refuse=-`）；当前回滚后最新测试没有 `NOVAHOLD.LOG`/`GX9BOOT.RUN`，载荷未进入 FUSE，未决 |
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
-| 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出；2026-12-12 前四步全部正常（pix_guard 修复后） |
-| 菜单内重启 | ⚠️ | 第一次正常（`SETTLE=10s`）；第二次白屏、OSD 正常、回放也白屏；显示路径未解（§55–§56） |
+| 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出；**`c810662e` 实测 `reopen=1`**。⚠️ `f6efe704` 起被 navv22 统一释放破坏（§64），已回滚 |
+| 菜单内重启 | ⚠️ | 白屏/花屏未解。**已排除**：平面地址、`rec_load` 快照、画面被覆盖、pix_guard、OSD 位、页模型、`SETTLE`、LUT 强度、navv22 释放（§65）。剩下的方向：合成/后处理层、EGL front、重启后"场"尺寸配置 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
 | 值写相机 | 🟡 | navv10 页 0：24 读 / 22 写，仅离线；从未上机 |
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
@@ -73,8 +74,10 @@ CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1`）。
 上一张 `c810662e` 已上机：pix_guard 修复后 AF/AE 前四步正常、首页语言行只剩「中文」；
 **菜单内重启**第一次正常（`SETTLE=10s`），第二次白屏、OSD 正常、回放也白屏——未解，见
 [`PROGRESS.md`](PROGRESS.md) §55–§56。
-**注意**：`0x8407D030` 只在媒体 type 0/2 触发，所以插卡后要**拍照一张**才出菜单；
-这是落点行为，不是失败。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
+**注意（2026-12-12 更正）**：`0x8407D030` 位于**事件回调**（`0x8407CF78`）内，
+**不是启动早期路径**——「不插卡开机 → 进正常界面 → 热插卡」实测会再次进入该回调
+（[地址表 §3.2](docs/analysis/GX9-地址表-v0.md)），所以**插卡读完即出菜单，无需拍照**。
+旧文档"必须拍照一张"的说法不准确，已更正。恢复步骤见 [`docs/flash/`](docs/flash/README.md)。
 
 **历史卡包（不再代表当前状态）**：`1cda2a30`（旧基线）、`2292603d`（task 模型）、
 `88bac8f7`（N12+LUT）、`57c73978`（UI 焦点中间版）均保留在 `out/card-*`；逐次实验日志与判据见 [`PROGRESS.md`](PROGRESS.md)
@@ -128,6 +131,11 @@ CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1`）。
 
 # 解包 + 逐组件校验
 python tools/fw15_extract.py
+
+# 任意机型解包（姊妹机型对比用；密钥按机型字自动查表，逐项验 SHA-256）
+python tools/lumix_unpack.py --list firmware/GX9__V15.bin
+python tools/lumix_unpack.py <任意机型UPD.bin> out/unpacked
+python -I tools/test_lumix_unpack.py        # 自检（含真实固件端到端解密）
 
 # 地址表复验（离线）
 python gx9_analyze.py verify
@@ -263,6 +271,12 @@ archive/                             历史归档
 - [angelevil-code/gx9-nova-menu](https://github.com/angelevil-code/gx9-nova-menu)（GX9 菜单源码/构建）
 - [Muyky/gx9-film-test](https://github.com/Muyky/gx9-film-test)（GX9 纯 RAM 实现对照）
 - [hoangphi01/novax9](https://github.com/hoangphi01/novax9)（GX9 独立预发布：EEPROM policy + 固件 + 326 表 LUT 包；[只读调研](out/analysis-novax9-2026-12-10.md)，未安装）
+- [iampaulc/open-camera-firmware](https://github.com/iampaulc/open-camera-firmware)（多品牌固件工具 + `keys.json`；
+  姊妹机型对比的器材与密钥来源，见 [姊妹机型横向对比](out/analysis-sibling-models-2026-12-12.md)）
+- `iampaulc/lumix-{g80,gx80,gx8,gx9}-firmware-tools`（各机型官方固件夹具 + 分区表；`flg=3` 项需自行用
+  `py tools/lumix_unpack.py` 解密并验 SHA-256）
+- [williamwu1234/S5-reverse-engineering-core](https://github.com/williamwu1234/S5-reverse-engineering-core)
+  （DC-S5 研究：`videoformat` 容器门、`allmenu` 不可写、持久化判据；结论与本项目高度同构）
 
 ---
 
