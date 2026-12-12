@@ -12,12 +12,14 @@
 | [`flash/`](flash/README.md) | **刷机**：刷机路径与更正、成功记录、造包链验证 | [flash/README.md](flash/README.md) |
 | [`analysis/`](analysis/README.md) | **总纲 / 地址 / 方案**：全局判断、地址表、SD hook 方案 | [analysis/README.md](analysis/README.md) |
 | [`status/`](status/README.md) | **交接 / 当前状态** | [status/README.md](status/README.md) |
+| [`PROJECT-MAP.md`](PROJECT-MAP.md) | **项目地图**：本体 / 兄弟 / 同类型 / 上游父项目 + 引用规则 | [PROJECT-MAP.md](PROJECT-MAP.md) |
 | [`INDEX.md`](INDEX.md) | 全仓库 Markdown 地图与维护规则 | — |
 | [`../out/`](../out/README.md) | 分析产物与真机日志（40+ 篇） | [../out/README.md](../out/README.md) |
 | [`../archive/`](../archive/README.md) | 历史归档（会话、协作、早期报告） | [../archive/README.md](../archive/README.md) |
 
 ## 第一次读什么
 
+0. [`PROJECT-MAP.md`](PROJECT-MAP.md) —— 四个项目的关系与引用规则（先读这个再读别的）
 1. [`../README.md`](../README.md) —— 项目是什么、当前状态、快速开始
 2. [`../PROGRESS.md`](../PROGRESS.md) —— 事实版进度与待办
 3. [`rescue/POSTMORTEM-2026-12-11.md`](rescue/POSTMORTEM-2026-12-11.md) —— 最近一次事故的完整复盘

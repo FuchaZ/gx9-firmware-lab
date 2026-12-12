@@ -10,6 +10,10 @@
 
 本仓库把 GX9 固件逆向、刷机/救回、卡载荷开发三条线放在一起，重点是**可复验的地址、可回滚的刷写、可重复的真机证据**。
 
+> 四个项目的关系（本体 / 兄弟 / 同类型 / 上游父项目）与引用规则见 **[`docs/PROJECT-MAP.md`](docs/PROJECT-MAP.md)**：
+> 本仓库是**本体**（唯一写通道）；载荷源码在**兄弟** `angelevil-code/gx9-nova-menu`（我们无写权限，以
+> `patches/` 交付）；`hoangphi01/novax9` 只作参考；UI 层来自**上游父项目** `frxncyyy/nova`。
+
 | 本仓库提供 | 本仓库不提供 |
 |---|---|
 | GX9 1.5 地址表（字节级证据 + 可信度分级） | 官方固件镜像 / 下载站 |
@@ -209,17 +213,18 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前 SD 卡包：**`8ddeecb3…`**（235,720 B：LUT 强度 + `NOVAUI.LUT` 持久化 + 页面同步 +
-  apply 站点收养 + 签名强制换新 + EDIT 长按连发）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
-  `b80f55fa…`；`NOVAUI.LUT` 当前 `LUTSTR=4`。卡包：
-  `out/card-lut-immediate-repeat-2026-12-12/`。**疑似串键未定位**，白屏未解。
+- 当前 SD 卡包：**`119daf95…`**（236,912 B：遗留钩子恢复 + LUT 选择/重试 + 组 B 拨盘位 +
+  `rbad` 只审计装过的站点 + CFG 超长闸门）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
+  `b80f55fa…`；CFG `LUTSEL=1`、`NOVAUI.LUT` = `LUTSTR` 2→3 可调。
+  **上机已证**：冷启动 LUT 生效（`apst=0 apcalls=1008 apwrite=1003`）、强度实时重打包、AF/AE 唤回。
+  回滚基线 `8ddeecb3…`（235,720 B）留在 `F:\_pre_fix1212_20261212\`。白屏未解。
   稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
   旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
-- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`6ef711e`**
-  （工作树干净；`04f7059`–`6ef711e` 5 个本地提交尚未 push）。上游 `origin/main` 已到
-  **`e27be0e`**（navv33：直通 LUT + 3 槽 + Fn2 修复）。自 fork 点 `18e93af` 起，
-  **本线 46 个提交、上游 48 个提交，零共享**；`navv4/` 只在本分支演进，与上游 `navv2x/`
-  只能特性级互移。
+- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`882e638`**
+  （工作树干净；48 个本地提交尚未 push，交付走 `patches/gx9-nova-menu/0001..0016`）。
+  上游 `origin/main` 已到 **`521a8b5`（navv41：CFG 截断根因 + 3 槽 + Fn2）**。
+  自 fork 点 `18e93af` 起 **本线 48 / 上游 58，零共享**；`navv4/` 只在本分支演进，
+  与上游 `navv2x/` 只能特性级互移（见 `docs/PROJECT-MAP.md` §3）。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---
@@ -286,10 +291,12 @@ archive/                             历史归档
 
 **外部**
 
-- [frxncyyy/nova](https://github.com/frxncyyy/nova)（GX80 NOVA）
-- [angelevil-code/gx9-nova-menu](https://github.com/angelevil-code/gx9-nova-menu)（GX9 菜单源码/构建）
-- [Muyky/gx9-film-test](https://github.com/Muyky/gx9-film-test)（GX9 纯 RAM 实现对照）
-- [hoangphi01/novax9](https://github.com/hoangphi01/novax9)（GX9 独立预发布：EEPROM policy + 固件 + 326 表 LUT 包；[只读调研](out/analysis-novax9-2026-12-10.md)，未安装）
+**角色口径见 [`docs/PROJECT-MAP.md`](docs/PROJECT-MAP.md)**：
+
+- **上游父项目** [frxncyyy/nova](https://github.com/frxncyyy/nova)（GX80 NOVA：UI 层 + 3D LUT，MIT + Commons Clause）
+- **兄弟项目** [angelevil-code/gx9-nova-menu](https://github.com/angelevil-code/gx9-nova-menu)（GX9 载荷源码/构建/装机报告；我们无写权限，以 `patches/` 交付）
+- **同类型项目** [hoangphi01/novax9](https://github.com/hoangphi01/novax9)（GX9 独立预发布：EEPROM policy + 固件 + 326 表 LUT 包；[只读调研](out/analysis-novax9-2026-12-10.md)，**未安装，仅参考**）
+- 旁证 [Muyky/gx9-film-test](https://github.com/Muyky/gx9-film-test)（GX9 纯 RAM 实现对照）
 - [iampaulc/open-camera-firmware](https://github.com/iampaulc/open-camera-firmware)（多品牌固件工具 + `keys.json`；
   姊妹机型对比的器材与密钥来源，见 [姊妹机型横向对比](out/analysis-sibling-models-2026-12-12.md)）
 - `iampaulc/lumix-{g80,gx80,gx8,gx9}-firmware-tools`（各机型官方固件夹具 + 分区表；`flg=3` 项需自行用
