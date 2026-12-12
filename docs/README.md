@@ -13,6 +13,7 @@
 | [`analysis/`](analysis/README.md) | **总纲 / 地址 / 方案**：全局判断、地址表、SD hook 方案 | [analysis/README.md](analysis/README.md) |
 | [`status/`](status/README.md) | **交接 / 当前状态** | [status/README.md](status/README.md) |
 | [`PROJECT-MAP.md`](PROJECT-MAP.md) | **项目地图**：本体 / 兄弟 / 同类型 / 上游父项目 + 引用规则 | [PROJECT-MAP.md](PROJECT-MAP.md) |
+| [`OPEN-ISSUES.md`](OPEN-ISSUES.md) | **当前未解问题与判据**（唯一清单） | [OPEN-ISSUES.md](OPEN-ISSUES.md) |
 | [`INDEX.md`](INDEX.md) | 全仓库 Markdown 地图与维护规则 | — |
 | [`../out/`](../out/README.md) | 分析产物与真机日志（40+ 篇） | [../out/README.md](../out/README.md) |
 | [`../archive/`](../archive/README.md) | 历史归档（会话、协作、早期报告） | [../archive/README.md](../archive/README.md) |

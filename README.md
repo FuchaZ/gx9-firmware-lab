@@ -43,14 +43,14 @@ LUT 页调强度实时重打包（`lutstr` 2→3，`NOVAUI.LUT` 落盘）、AF/A
 > 兄弟工作树（`angelevil-code/gx9-nova-menu`，我们无写权限）的 `origin/main` 已到 `521a8b5`(navv41)，
 > 他们的 P0 是 **CFG 截断**（616 B 卡被 511 B 缓冲截断，丢掉 `AWAY=1`，整趟 LUT 没开）；我们的缓冲是
 > 1024（可用 1023），卡上 370 B 安全，但这条教训要补（超长记 `cfgtrunc=1` 并拒绝）。
-> 白屏仍未解（§65）。
+> 白屏仍未解；**未解问题与判据统一记在 [`docs/OPEN-ISSUES.md`](docs/OPEN-ISSUES.md)**（O1 遗留钩子 / O2 串键 / O3 白屏 / O5 本版未上机）。
 >
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | 不变：`GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方 |
-> | 卡载荷 | **`a5a1f433…`**（236,636 B：本线 @`4c6b9c1` = 遗留钩子恢复 + LUT 选择/重试 + 组 B 拨盘位 + fuse/闸门加固；`0015` 补丁）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI `b80f55fa…`；上一版 `8ddeecb3`（235,720 B）留作回滚 |
+> | 卡载荷 | **`119daf95…`**（236,912 B = 上机通过的 `a5a1f433` + `rbad` 只审计装过的站点 + CFG 超长闸门；`0015`+`0016` 补丁）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI `b80f55fa…`；回滚点 `8ddeecb3`（235,720 B，卡上备份目录） |
 > | CFG | `SETTLE=3000`、`PERSIST=1 KEYFILTER=1 PIXGUARD=1 OSDOFF=1 SWALLOW=0 LUTAPPLY=2`；卡上 `NOVAUI.LUT` 当前 `LUTSTR=4`（100%） |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（`reopen=3/0`，后续 `reopen=5`）** · **LUT 强度 ✅** · **持久化/页面同步 ✅** · **apply 站点收养 ✅** · **遗留钩子恢复 ⏳ 待验（`left=` 目前恒为 0）** · **LUT 首次开机生效 ⏳ 待验（`a5a1f433`）** · **串键：已定位到组 B 的 `0x8` 冲突并修，待复核** · **菜单内重启白屏 ⚠️ 未解**（今晚重启已证明与 READY-in-hook 有关，已回退） |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（`reopen=3/0`，后续 `reopen=5`）** · **LUT 强度 ✅** · **持久化/页面同步 ✅** · **apply 站点收养 ✅** · **遗留钩子恢复 ⏳ 待验（`left=` 目前恒为 0）** · **LUT 首次开机生效 ✅（`a5a1f433`，`apcalls=1008 apwrite=1003`）** · **串键：已定位到组 B 的 `0x8` 冲突并修，待复核** · **菜单内重启白屏 ⚠️ 未解**（今晚重启已证明与 READY-in-hook 有关，已回退） |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -76,7 +76,7 @@ LUT 页调强度实时重打包（`lutstr` 2→3，`NOVAUI.LUT` 落盘）、AF/A
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
 | 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出；**`8ddeecb3` 实测 `reopen=3/0`，后续 `reopen=5`**。`nav_release_all()` 仅在 `!PERSIST` 时释放 keyhook |
-| 菜单内重启 | ⚠️ | 白屏/花屏未解。**已排除**：平面地址、`rec_load` 快照、画面被覆盖、pix_guard、OSD 位、页模型、`SETTLE`、LUT 强度、navv22 释放（§65）。剩下的方向：合成/后处理层、EGL front、重启后"场"尺寸配置 |
+| 菜单内重启 | ⚠️ | 白屏/花屏未解。**已排除**：平面地址、`rec_load` 快照、画面被覆盖、pix_guard、OSD 位、页模型、`SETTLE`、LUT 强度、navv22 释放（见 OPEN-ISSUES O3）。剩下的方向：合成/后处理层、EGL front、重启后"场"尺寸配置 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
 | 值写相机 | 🟡 | navv10 页 0：24 读 / 22 写，仅离线；从未上机 |
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
@@ -94,7 +94,7 @@ flash 仍是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 
 PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
 **2026-12-12 15:5x**：离线全量 458/348/38/405/… 全过；上机已证 **LUT 强度 / 持久化 /
 页面同步 / apply 站点收养 / AF-AE 唤回**；**签名强制换新 + EDIT 长按连发**已上机，
-**用户报告疑似串键，未定位**；白屏仍按 §65 未解。
+**用户报告疑似串键，未定位**；白屏仍见 OPEN-ISSUES O3。
 旧 `c810662e` 基线备份仍在 `_card_backup_2026-12-12/`，可随时回滚。
 **注意（2026-12-12 更正）**：`0x8407D030` 位于**事件回调**（`0x8407CF78`）内，
 **不是启动早期路径**——「不插卡开机 → 进正常界面 → 热插卡」实测会再次进入该回调
@@ -131,8 +131,8 @@ PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
 - **`apu1` 不是 still/JPEG 判据**：`apu1=0` 时 JPEG 仍可能带 LUT，以 PC 上的文件为准。
 - **唤回后不再重装 OSDOFF**（`osdst=255`）：水平仪/直方图会回来，直到下次插卡
   （在按键任务里装 OSD builder 有死锁风险，故意不做）。
-- **菜单内重启白屏**：**未解**。已证明"把 READY 写进 `hook_swap`（显示钩子里做卡 I/O）"会
-  独立造成**插卡即重启**，该改动已回退；白屏本身仍无根因。
+- **菜单内重启白屏**：**未解**（见 [`OPEN-ISSUES.md`](docs/OPEN-ISSUES.md) O3）。已证明"把 READY 写进
+  `hook_swap`（显示钩子里做卡 I/O）"会独立造成**插卡即重启**，该改动已回退；白屏本身仍无根因。
 - **串键**：已定位到默认 `MUTE_MASK` 与组 B 拨盘位（`0x8` 既是 `K_UP` 又是转盘 2 负方向）的冲突并修，
   **待真机复核**。
 - 触摸后 AF 框、AWAY 日常化、`0x8407D030` 刷写、camset、EEPROM 等仍未验证。

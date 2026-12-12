@@ -11,6 +11,7 @@
 | 顺序 | 文档 | 为什么 |
 |---|---|---|
 | 0 | [PROJECT-MAP.md](PROJECT-MAP.md) | **四个项目的关系（本体/兄弟/同类型/上游父项目）、引用规则、当前值快照** |
+| 0.5 | [OPEN-ISSUES.md](OPEN-ISSUES.md) | **当前未解问题 + 判据**（O1..O12 / 已关闭 C1..C6）——「现在还卡在哪」只看这份 |
 | 1 | [README.md](../README.md) | 项目是什么、当前状态、快速开始 |
 | 2 | [PROGRESS.md](../PROGRESS.md) | 只记事实的当前进度与待办 |
 | 3 | [rescue/POSTMORTEM-2026-12-11.md](rescue/POSTMORTEM-2026-12-11.md) | 最近一次事故的完整复盘：时间线、根因、决策树 |

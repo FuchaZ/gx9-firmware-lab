@@ -100,6 +100,7 @@
 | 想知道 | 去哪 |
 |---|---|
 | 当前做到哪、卡上是什么 | [`../README.md`](../README.md) §2、[`../PROGRESS.md`](../PROGRESS.md) 最后一节 |
+| **现在还卡在哪** | [`OPEN-ISSUES.md`](OPEN-ISSUES.md)（唯一清单：未解 + 判据 + 已关闭留档） |
 | 地址与原始字节 | [`analysis/GX9-地址表-v0.md`](analysis/GX9-地址表-v0.md) |
 | 刷机 / 回滚 / 救砖 | [`flash/`](flash/README.md)、[`rescue/`](rescue/README.md) |
 | 我们的载荷改动交付了什么 | [`../patches/gx9-nova-menu/README.md`](../patches/gx9-nova-menu/README.md) |
