@@ -7,8 +7,10 @@
 
 ## 0. 一句话
 
-我们（**本仓库**）负责**刷机 / 救回 / 卡包组装 / 硬件实验**；**载荷源码在兄弟项目**里演进，
-我们无写权限，只能以 `patches/gx9-nova-menu/00NN` 交付；**同类型项目**只作参考，
+我们（**本仓库**）负责**全部交付物**：刷机 / 救回 / 卡包组装 / 工具 / 文档 / 真机实验。
+载荷源码在**参考实现**（兄弟项目）的一个克隆里开发 —— 它和我们**同一起点 `18e93af`**，
+结构同源，所以那部分代码可以直接比对/移植；我们相对它的差异用 `patches/gx9-nova-menu/00NN`
+记录（用于重建、重放到更新的参考版本，**不是交付给对方**）。**同类型项目**只作参考，
 **上游父项目**提供 UI 层与许可。
 
 ---
@@ -18,7 +20,7 @@
 | 角色 | 仓库 | 是什么 | 我们与它的关系 | 写权限 |
 |---|---|---|---|---|
 | **本体** | <https://github.com/FuchaZ/gx9-nova-lab>（本仓库） | 固件逆向、刷机/救回链、地址表、造包/验签工具、卡包组装、全部真机实验与文档 | 我们自己的唯一写通道；**所有我们的结论在这里落账** | ✅ |
-| **兄弟** | <https://github.com/angelevil-code/gx9-nova-menu> | NOVA 菜单的**载荷源码 + 构建门禁 + 装机报告**（`port/gx9/`，含我们的 `navv4/` 分支） | 载荷源码的事实来源；**无写权限** → 我们的改动以补丁集交付（`patches/gx9-nova-menu/`，当前到 `0016`） | ❌ |
+| **兄弟（参考实现）** | <https://github.com/angelevil-code/gx9-nova-menu> | NOVA 载荷源码 + 构建门禁 + 装机报告（`port/gx9/`） | **参考**：与我们同一起点 `18e93af`，同源部分可直接移植/对照；我们的差异记在 `patches/gx9-nova-menu/`（当前到 `0016`）。**无写权限**，也**不需要**往里交付 | ❌ |
 | **同类型** | <https://github.com/hoangphi01/novax9> | GX9 独立预发布：EEPROM policy + 固件 + 326 表 LUT 包 | **只作参考/对照**，从未安装；调研见 [`../out/analysis-novax9-2026-12-10.md`](../out/analysis-novax9-2026-12-10.md) | ❌ 不适用 |
 | **上游父项目** | <https://github.com/frxncyyy/nova> | GX80 的 NOVA 界面层与 3D LUT 实现（MIT + Commons Clause，**禁止销售**） | `repo/developer/src/` 是它的本地快照、`.nova-src/` 是本地克隆（**都不入库**）；`port/gx9/` 派生并保留许可（见 [`../NOTICE`](../NOTICE)） | ❌ |
 
@@ -27,6 +29,24 @@
 - <https://github.com/Muyky/gx9-film-test> —— 第三方 GX9 纯 RAM 实现；只用作 JPEG/颜色层面的旁证。
 - `iampaulc/*-firmware-tools`、`williamwu1234/S5-reverse-engineering-core` 等：只在
   [`../out/analysis-sibling-models-2026-12-12.md`](../out/analysis-sibling-models-2026-12-12.md) 里做横向对照。
+
+---
+
+### 1.1 为什么载荷源码没有搬进本仓库
+
+不是"懒得搬"，是**搬不动**：`port/gx9/navv4/` 的构建输入是参考树里的其他目录 ——
+
+- `navv3/`（本目录的 diff 基线：`v4-edits.patch` 就是"navv3 + 补丁 = navv4"，逐字节验证）；
+- `navv2/ novahold/ novanav/ hookdraw/`（只读输入，回归套件跑在它们上面）；
+- `repo/developer/src/`（上游 NOVA 快照，**开源许可但不在任何仓库里**，本地克隆）；
+- `out/protected-before.txt`（642 文件的保护清单，构建前后各校验一次）。
+
+也就是说，"我们的载荷"在物理上是一个**参考树的派生**，而不是一个独立源码树。
+硬搬要连上面四类输入一起搬，会把一个 5 MB 的仓库变成 40 MB 的源码副本，
+还要重新做一遍许可标注 —— 收益只是"目录在自家"，不划算。
+
+因此采用**参考克隆 + 补丁**的结构：源码在克隆里演进，差异在 `patches/` 版本化，
+任何一台机器上的重建步骤见 [`../README.md`](../README.md) §5.1（`NOVA_SRC` 指克隆位置）。
 
 ---
 
@@ -50,8 +70,8 @@
 
 1. **外部项目的结论只能写"参考 / 旁证 / 据称"，不得进"已验证"表。** 例如 novax9 的
    EEPROM policy、第三方 LUT 的颜色表现，未经本机复验就只能标注来源。
-2. **兄弟的 `navv33+` 与我们的 `navv4/` 是两条线**：自 fork 点 `18e93af` 起零共享，
-   只能**特性级互移**（读它的报告 → 在我们的结构里重做 → 用我们的门禁证明），**不逐行合并**。
+2. **参考实现只做特性级移植/对照**：自 fork 点 `18e93af` 起双方零共享，读它的报告/代码 →
+   移植到我们的结构 → 用我们的门禁证明。它只是参考，我们不欠它结构一致，也不往里交付。
 3. 引用上游 NOVA 必须给 `repo/developer/src/<file>:<line>`，派生文件保留 `NOTICE` 与
    许可（禁止销售）。
 4. **官方固件、密钥、EEPROM/RAM dump 一律不入库**（`.gitignore` 已排除 `fw/`、`secrets/`、
@@ -64,7 +84,7 @@
 
 | 项 | 值 |
 |---|---|
-| 本线源码 | `<兄弟工作树>`（`angelevil-code/gx9-nova-menu`），分支 `f2b-lut-apply-hook` @ **`882e638`**（48 个提交尚未 push） |
+| 本线源码 | `<兄弟工作树>`（**参考克隆**，`angelevil-code/gx9-nova-menu`），工作分支 `f2b-lut-apply-hook` @ **`882e638`**（48 个提交尚未 push） |
 | 交付补丁 | `patches/gx9-nova-menu/0001..0016`（`0015` = 12-12 修复集，`0016` = rbad/cfgover） |
 | 当前卡载荷 | **`119daf95…`（236,912 B）** + `NOVALANG ff9575e7…` + GR-HI `b80f55fa…`；CFG `LUTSEL=1` |
 | 上一版（回滚） | `8ddeecb3…`（235,720 B），备份在 `<卡>/_pre_fix1212_20261212/` |
