@@ -1,0 +1,17 @@
+# tools · 造包 / 验签 / 审计 / 解包（纯离线）
+
+> 状态：**现行**。这些工具**不连接相机、不写卡**；需要连相机的在 [`../usb/`](../usb/README.md)。
+
+| 工具 | 作用 |
+|---|---|
+| `lumix_unpack.py` | 任意机型 UPD 解包（按机型字选密钥，逐项验 sha256）；`test_lumix_unpack.py` 自检 |
+| `fw15_extract.py` | GX9 1.5 官方包解包 + 逐组件校验 |
+| `gx9_patch.py` / `gx9_build.py` / `gx9_cbuild.py` | 造包链：patch → 重建 → 验签/审计 |
+| `gx9_audit_pkg.py` / `gx9_pkgdiff.py` | 包审计与逐字节 diff |
+| `gx9_bumpver.py` / `gx9_mksigzero.py` / `gx9_make_minimal.py` | 版本字、全零签名、最小包 |
+| `gx9_chain.py` / `gx9_tramp.py` / `gx9_loader_blob.py` | 加载链、跳板、loader blob 生成 |
+| `cube2novaluts.py` / `test_lut_pack_order.py` | `.cube` 转换与 LUT 打包顺序对拍 |
+| `lzo1x.py` / `sqfs_read.py` | 压缩与 squashfs 读取 |
+| `check_usb*.ps1` | Windows 侧 USB 枚举检查（只读） |
+
+约定：**固件镜像、密钥、dump 一律不放在仓库里**（`.gitignore` 已排除 `fw/`、`secrets/`、`out/`）。

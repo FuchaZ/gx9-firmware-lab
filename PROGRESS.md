@@ -2865,3 +2865,17 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 
 **遗留**：`out/keyswallow/write_h.py` 是 `.gitignore` 里的本地草稿（且在我动它之前就编译不过），
 不在公开仓库里，未处理。
+
+## §23 2026-12-13 凌晨：目录自解释（补齐 6 个 README）
+
+**问题**：9 个顶层目录里 6 个没有 README（`port/ tools/ usb/ patches/ p1-touch/ p2/`），
+`p1-touch/`、`p2/` 这种名字离开上下文完全看不出是什么。全仓库 177 篇 Markdown 里只有 21 篇在 `docs/`，
+入口全靠 README 一张表撑着。
+
+**做法**：给 6 个目录各写一份"这是什么 / 状态（现行·参考·历史）/ 文件清单 / 从哪进"的 README，
+并在 README §8 的 `out/` 行标注"README 是索引"。链接全部相对路径，`broken=0`。
+
+**顺带核实**：仓库 tracked 内容只有 **约 5.5 MB**（177 篇 md + 源码 + 补丁）；
+4.6 GB 全在 `out/`（packages 3.4 GB、卡备份 ~0.9 GB、mem 52 MB）与 gitignored 的
+`firmware/ 98 MB`、`.nova-src/ 18 MB`、`.reasonix/ 4.8 MB` —— 这些**不该进 git**，属于"归档策略"问题，
+不是仓库结构问题。

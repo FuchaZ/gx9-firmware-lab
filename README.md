@@ -273,7 +273,7 @@ docs/                                分类文档
   flash/                             刷机
   analysis/                          总纲 / 地址表 / 方案
   status/                            交接 / 当前状态
-out/                                 分析、日志、卡包（大部分本地）
+out/                                 分析、日志、卡包（大部分本地；README 是索引）
 tools/                               造包 / 验签 / 审计 / 反汇编
 port/                                自制载荷源码
 usb/                                 service mode 工具（慎用）
