@@ -7,7 +7,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| [`gx9-nova-menu/`](gx9-nova-menu/README.md) | 补丁集 `0001..0016`：基线 `18e93af` → 当前 `882e638`；索引、应用顺序、验证方式都在该目录的 README |
+| [`gx9-nova-menu/`](gx9-nova-menu/README.md) | 补丁集 `0001..0017`：基线 `18e93af` → 当前 `7ea72b4`；索引、应用顺序、验证方式都在该目录的 README |
 
 规则（详见 [`gx9-nova-menu/README.md`](gx9-nova-menu/README.md)）：
 

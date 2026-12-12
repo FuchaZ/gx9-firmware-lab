@@ -84,10 +84,10 @@
 
 | 项 | 值 |
 |---|---|
-| 本线源码 | `<兄弟工作树>`（**参考克隆**，`angelevil-code/gx9-nova-menu`），工作分支 `f2b-lut-apply-hook` @ **`882e638`**（48 个提交尚未 push） |
-| 交付补丁 | `patches/gx9-nova-menu/0001..0016`（`0015` = 12-12 修复集，`0016` = rbad/cfgover） |
-| 当前卡载荷 | **`119daf95…`（236,912 B）** + `NOVALANG ff9575e7…` + GR-HI `b80f55fa…`；CFG `LUTSEL=1` |
-| 上一版（回滚） | `8ddeecb3…`（235,720 B），备份在 `<卡>/_pre_fix1212_20261212/` |
+| 本线源码 | `<兄弟工作树>`（**参考克隆**，`angelevil-code/gx9-nova-menu`），工作分支 `f2b-lut-apply-hook` @ **`7ea72b4`**（50 个提交尚未 push） |
+| 交付补丁 | `patches/gx9-nova-menu/0001..0017`（`0015` = 12-12 修复集，`0016` = rbad/cfgover，`0017` = 新开机守卫） |
+| 当前卡载荷 | **`f741f9e0…`（237,096 B）** + `NOVALANG ff9575e7…` + GR-HI `b80f55fa…`；CFG `LUTSEL=1` |
+| 上一版（回滚） | `119daf95…`（236,912 B），备份在 `<卡>/_pre_staleguard_20261213/` |
 | 兄弟上游 | `origin/main` @ **`521a8b5`（navv41）**；我们 fork 后 **本线 48 / 上游 58** 个提交，零共享 |
 | 固件 | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030` 卡钩子 + `0x03E9F000` 152 B stub |
 | 分支 | **本体只有 `main`**（`origin/main` 同步）。兄弟工作树的工作分支是 `f2b-lut-apply-hook`；它的 `main` 是**上游、只读**，我们永远不在上面开发 |

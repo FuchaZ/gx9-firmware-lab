@@ -1,4 +1,10 @@
 # GX9 × NOVA 进度与待办（事实版）
+
+> **2026-12-13 01:55 · 菜单内重启白屏：定位到 OSD 钩子残留，修复 `f741f9e0…`（237,096 B）已上机。**
+> 三趟未复现白屏，但守卫触发的日志（`prevopen=1`、`stale=1` 或 `3`）还没捕到，证据待补。
+> 本线源码 @ `7ea72b4`（工作树干净），补丁到 `0017`。卡上回滚点 `119daf95`。
+> 详见 §29 与 [`out/analysis-white-screen-osd-leftover-2026-12-13.md`](out/analysis-white-screen-osd-leftover-2026-12-13.md)。
+
 > **2026-12-12 12:00 · 兄弟基线同步（文档层，未动代码/卡）**：兄弟
 > `angelevil-code/gx9-nova-menu` 的 `origin/main` 已从 `01af662`（navv22–24）推进到
 > **`7eef63e`**（2026-12-12 11:30，navv29）：navv28 `AWAY` 让实时 LUT 在真机成立
@@ -2974,3 +2980,104 @@ backups/  _refs/  _tmp/  gx9-nova-lab/  gx9-nova-menu/  README.md
 
 **规则**（写进 OPEN-ISSUES 顶部）：解决一项就把状态改 ✅ 并附证据（`out/` 报告或卡上日志字段），
 不删行；新问题按 `O<编号>` 追加。
+
+---
+
+## §29 2026-12-13 01:55：菜单内重启白屏——定位到 OSD 钩子残留，新开机守卫 `f741f9e0`
+
+> 报告：[`out/analysis-white-screen-osd-leftover-2026-12-13.md`](out/analysis-white-screen-osd-leftover-2026-12-13.md)。
+> 本节只记事实、日志和结果；未验证项单列在后面，不作为事实。
+
+**一句话**：白屏不是新一趟菜单画错了。菜单打开时关机，GX9 软关机不清 RAM，上一趟的钩子原样留到
+下一次开机，并在载荷重新进入之前动了显示路径。去掉 OSDOFF 的钩子后不再白屏。
+
+### 本轮时间线（2026-12-13）
+
+| 时间 | 做了什么 | 结果 |
+|---|---|---|
+| 00:15–01:05 | 静态复核：十轮修复的共同点、日志指纹、旧钩子在新一次开机的路径 | 见下"事实" |
+| 01:11–01:12 | 卡上建 `_bisect_20261213/`：原版 CFG 副本 + 三个变体（A `OSDOFF=0`、B 再关 LUT、C 再关 PERSIST/KEYFILTER） | 卡根文件未动 |
+| 01:13 | 原样复现：`119daf95` + 原版 CFG，菜单开着关机再开机 | **白屏**（boot 7）。日志 `apst=0 left=0 composed=1 intact=12/12`。白屏时拍的 PANA4390–4393 是正常照片 |
+| 01:18–01:19 | 变体 A：卡根 CFG 只改 `OSDOFF=0` | 菜单开着关机再开机 **4 次都不白**（计数 8–12，最后一趟 `osdreq=0`） |
+| 01:25–01:48 | 改代码、补测试、两次全量构建 | 全量 PASS |
+| 01:49 | 新载荷写入卡根，旧载荷备份到 `_pre_staleguard_20261213/` | `f741f9e0…`，237,096 B |
+| 01:50–01:51 | 上机三趟（boot 13–15，全部到 READY，`fail=0`） | 用户报告**未白屏**。最后一趟日志 `stale=0 prevopen=0` |
+
+### 事实（A：日志 / 源码逐行可复核）
+
+1. **十份历史异常日志里九份是 `apst=-1`**（上一趟没走释放路径，apply 站点还留着我们的 B.W）：
+   run5/7/8/10/11/12、§23 那趟、PROBE-1、12-12 11:16。例外是 run6（`apst=0`，上一趟是唤回状态）。
+   没有任何一份记录是"干净关机后出问题"。反例：§56 第一次从菜单重启正常，§67 那趟 `apst=-1` 但屏幕正常。
+2. **只坏显示输出**：白屏时拍的四张照片在电脑上正常。
+3. **单变量对照**：只改 `OSDOFF=0` 后 4/4 不白屏，原版 1/1 白屏。`KEYFILTER=1`、`SWALLOW=0` 前后一致。
+4. **旧钩子在新一趟 entry 之前跑过释放分支**：run11 和 11:16 用的构建还没有任何恢复代码，
+   entry 时 OSD applier（`osdst=0`）和漏斗（`why=0`）却已是原字，而 apply 站点还是我们的补丁（`apst=-1`）。
+5. **代码事实（@ `882e638`）**：
+   - `p_ticks()` 就是固件 `sys_ticks`，反汇编是 irq_lock → 读 `0x05ED1BF4` → irq_unlock；
+   - `hook_swap` 的释放条件 `(p_ticks() - st.t0) >= cfg.hold_ms`（`navanav.c:1374`）：开机后 tick 重新开始，
+     `st.t0` 是上一趟的大数，无符号相减得到巨大的值 ⇒ 下一次开机的第一次有效交换走上一趟的释放分支
+     （`nav_release_all()` 含 `osd_off_disarm(1)` 重放旧的 11 字记录 → `nav_persist()` → `log_final()` 写卡）；
+   - 在此之前 armed 的 `osd_vis_filter` 从开机起就在改固件送的 LCD 记录（`osd_off.c:138`）；
+   - `leftover_recover()` 只在新一趟 entry 里跑（`navanav.c:2555`），所以日志里 `left` 恒为 0。
+6. **"LUT 中继悬空"这个并列候选已排除**：01:13 那趟是 `apst=0` 仍然白屏（`b01fd19` 已修中继刷新）。
+
+### 修复（`7bd23d9` + `7ea72b4`，补丁 `0017`）
+
+1. `hook_swap` 第一条语句：`st.t0` 非零且 `p_ticks()` 小于它 ⇒ tick 重新开始 ⇒ 后来的开机。只调
+   `leftover_recover()` 恢复站点并 `unhook()`，放行这次交换。不重放、不写卡、不 compose。
+2. `osd_vis_filter`：直读 tick 字 `0x05ED1BF4`，倒退就 disarm，之后逐条放行（不调固件函数）。
+3. 日志新增 `stale=`（bit0 交换钩子 / bit1 OSD 过滤器遇到过新开机）和 `prevopen=`，在 `init_mem()` 之前、
+   带 magic 读取。
+4. 门禁：静态 466 → **477**（钉住守卫是首句、这条路径不做卡 I/O / 重放 / 释放 / compose、tick 字进白名单、
+   让位链栈预算 168 B）。`v4-edits.patch` 用 difflib 重算，仍是 49 个 hunk。
+5. 测试：`test_navv4_edit.py` 新增 E14（16 项）和 E15（11 项）。
+
+**门禁结果**：全量构建 2026-12-13 01:48 —— 静态 477、交互与编辑 375、持久化 38、页面 405、
+navv5 页面 168、novahold 回归 124，**全部 0 failed**。日志 `_tmp/2026-12/build-navv4-staleguard-full-20261213.log`。
+产物 **`f741f9e0225e39ce5bc049f69265d7a8b9ee77080ca9ae0bdd84a153e92d7cbb`**（237,096 B）。
+
+### 上机（A）
+
+卡根 `GX9LDR.BIN` = `f741f9e0…`，CFG 原版（`OSDOFF=1`）。01:50–01:51 三趟，`GX9BOOT.RUN` 计数 12→15。
+最后一趟日志：
+
+```
+when=final verdict=HOOKED-THEN-RELEASED why=0x00000000 boot=15 fail=0 stage=2
+cleaned=1 left=0 stale=0 prevopen=0
+reopen=3 held_ms=7560 osdreq=1 osdarm=0 osdst=255 rbad=0 apst=0 apcalls=1086 apwrite=1086
+```
+
+- 证明了的：新载荷正常运行（菜单、唤回、LUT 写入、释放），`rbad=0`、`cfgover=0` —— §20 待做的
+  两处（0016）已上机。
+- **没证明的**：`stale=0 prevopen=0` 说明它前面那趟（flight 14）是按 Fn2 退出菜单后才关机的，守卫没被触发。
+  所以这三趟的"不白屏"还没有和修复建立因果。
+
+### 未验证（不作为事实）
+
+1. **守卫触发的日志**。判据：开机 → 菜单出现后**不按 Fn2** 直接关机 → 开机 → 等菜单出现、不按任何键
+   直接关机取卡，日志应为 `when=install verdict=HOOKED ... prevopen=1 stale=1`（或 `3`）、`left=0`。
+2. 到底是"开机期间 armed 的过滤器改记录"还是"第一次交换重放旧记录"弄坏了画面。修复把两个一起去掉。
+3. `sys_ticks` 在软关机后归零只有间接证据（上面事实 4），没有直接读数。
+4. OSD 那段没有真实固件 builder 的离线测试：本机缺 `out/ramdump/A1-liveview.BIN`，构建脚本跳过
+   OSDOFF 套件；E15 是直接植入状态调过滤器。
+5. 顺手改了 `test_navv4_osdoff.py` 一处重复映射（12-10 的 harness 改动后它在 O0 就报 `UC_ERR_MAP`），
+   该文件在本机跑不起来，这处修改没有被执行验证。
+
+### 对旧记录的更正
+
+- §61 / §63 的 TOCTOU 方向（`rec_load` 读快照的时机）：与白屏无关，作者已在 §63 作废方案 A。
+- §65 第 5 条"OSD 使能位已排除"**不成立**：它只比较了 final 日志时刻的 `+0x1CC` bit0，没有排除
+  OSDOFF 的钩子本身在下一次开机期间生效。同节第 8、9 条（LUT 强度、统一释放）仍然成立。
+- §34 "已排除 LUT：run5 的 `apcalls=0`" 措辞不严谨：`apcalls` 只数新一趟的调用，看不到旧镜像的动作。
+  结论不受影响（01:13 那趟 `apst=0` 仍白屏）。
+- OPEN-ISSUES O1 的判据 `left=1` 在带卡开机时不可能出现：旧钩子在 entry 之前已经自己走完路径。
+  已改为看 `stale=` / `prevopen=`。O5（`119daf95` 未上机）已闭环。
+
+### 文件
+
+- 卡包（本地，不入库）：`out/card-stale-guard-2026-12-13/`，含三份日志副本：
+  `LOG-white-before-fix-0113.TXT`、`LOG-osdoff0-variantA.TXT`、`LOG-fix-flight15.TXT`。
+- 卡上备份：`_pre_staleguard_20261213/GX9LDR.BIN`（`119daf95`）；`_bisect_20261213/`（CFG 副本与三个变体）。
+- 回滚：`119daf95` 复制回卡根。不换载荷的规避：`OSDOFF=0`。
+
+**未刷固件、EEPROM 未写。**

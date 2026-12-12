@@ -38,9 +38,10 @@
 | 文档 | 内容 |
 |---|---|
 | [gx9_menu_pages.json](gx9_menu_pages.json) | **菜单地图**：11 页 / 48 行 / 32 个值表（`nav_pages_v4.c` 的结构快照，纯数据） |
-| [analysis-blank-screen-convergence-2026-12-12.md](analysis-blank-screen-convergence-2026-12-12.md) | **白屏边界收敛**：四次日志横向对比，永久排除 9 个方向（平面地址/TOCTOU/intact/OSD/LUT/释放…），剩三类可能 |
+| [analysis-white-screen-osd-leftover-2026-12-13.md](analysis-white-screen-osd-leftover-2026-12-13.md) | **菜单内重启白屏：OSD 钩子残留 + 新开机守卫**（现行结论）：`apst=-1` 指纹、`OSDOFF=0` 单变量对照、白屏时照片正常、下一次开机第一次交换走上一趟的释放分支；修复 `f741f9e0`（`0017`），上机三趟未复现、守卫触发的日志待补 |
+| [analysis-blank-screen-convergence-2026-12-12.md](analysis-blank-screen-convergence-2026-12-12.md) | **白屏边界收敛**：四次日志横向对比，排除 9 个方向。**其中"OSD 位已排除"已被 12-13 报告更正**（只看了 final 日志时刻的使能位） |
 | [analysis-nova-port-interfaces-2026-12-12.md](analysis-nova-port-interfaces-2026-12-12.md) | **NOVA 菜单移植接口盘点**：分层表、`nav_camset` 三个 setter、`eep_ow_a` 基址、Video 页只显示不写相机、两处数据修正 |
-| [analysis-restart-blank-rootcause-2026-12-12.md](analysis-restart-blank-rootcause-2026-12-12.md) | **菜单内重启白屏/花屏的静态根因**：`rec_load` 的 TOCTOU、`PL0` bit28 别名、`dAB=0` 陷阱、一行修复（`st.repaint=1`） |
+| [analysis-restart-blank-rootcause-2026-12-12.md](analysis-restart-blank-rootcause-2026-12-12.md) | **菜单内重启白屏/花屏的静态根因**（历史）：`rec_load` 的 TOCTOU、`PL0` bit28 别名、`dAB=0` 陷阱。**方案 A 已由作者作废**，结论以 12-13 报告为准 |
 | [analysis-quality-slot-system-2026-12-12.md](analysis-quality-slot-system-2026-12-12.md) | **档位资格位体系逆向**：判定函数 `0x53DCBFC`、表 `0x08A97368`、222 处调用与全部 slot 编号、`mp4hevc` 死模板 |
 | [repro-extract-quality-slots-2026-12-12.md](repro-extract-quality-slots-2026-12-12.md) | 资格位映射的复现说明（方法/地址/边界） |
 | [analysis-sibling-models-2026-12-12.md](analysis-sibling-models-2026-12-12.md) | **姊妹机型横向对比（G85·GX85·GX9）**：G80/GX80 明文字节级证据、档位集合同源关系、`postboot2` HEVC 对照、G85 10bit 前提核实 |
