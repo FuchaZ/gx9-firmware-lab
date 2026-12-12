@@ -1,7 +1,8 @@
 # 菜单内重启白屏：OSD 钩子残留 + 新开机守卫（2026-12-13）
 
-> **状态**：修复已构建（全量离线通过）、已写卡（`f741f9e0…`，237,096 B）。2026-12-13 01:50 起
-> 上机三趟，用户报告未再白屏。**守卫触发的日志证据还没捕到**，见 §7。
+> **状态：已闭环（2026-12-13 02:07）。** 修复已构建（全量离线通过）、已写卡（`f741f9e0…`，237,096 B），
+> 上机八趟未再白屏；其中 **flight 18 捕到了守卫触发的日志**：`when=install verdict=HOOKED
+> stale=1 prevopen=1 left=0 fail=0`，同时取景正常（§7.1）。
 >
 > 证据等级：**A** = 日志/源码逐行可复核 · **B** = 由多条 A 推得 · **C** = 推断。
 > 源码行号对应 `angelevil-code/gx9-nova-menu` 工作分支 `f2b-lut-apply-hook` @ `882e638`（修复前）
@@ -116,32 +117,46 @@ novahold 回归 124，全部 0 失败。日志 `_tmp/2026-12/build-navv4-stalegu
 
 ### 6.2 上机（A）
 
-卡根 `GX9LDR.BIN` = `f741f9e0…`，CFG 原版 `OSDOFF=1`。2026-12-13 01:50–01:51 共三趟
-（`GX9BOOT.RUN` 计数 12→15，全部到达 READY，`fail=0`），用户报告没有再白屏。
+卡根 `GX9LDR.BIN` = `f741f9e0…`，CFG 原版 `OSDOFF=1`。2026-12-13 01:50–02:07 共八趟
+（`GX9BOOT.RUN` 计数 12→18，全部到达 READY，`fail=0`），**没有再白屏**。
 
-最后一趟日志（flight 15）：
+**关键一趟：flight 18**（`when=install`，关机时菜单开着）：
 
 ```
-when=final verdict=HOOKED-THEN-RELEASED why=0x00000000 boot=15 fail=0 stage=2
-cleaned=1 left=0 stale=0 prevopen=0
-reopen=3 held_ms=7560 osdreq=1 osdarm=0 osdst=255 rbad=0 apst=0 apcalls=1086 apwrite=1086
+when=install verdict=HOOKED why=0x00000000 boot=18 fail=0 stage=2 cleared=1 cleaned=1
+left=0 stale=1 prevopen=1  rbad=0 cfgover=0
+composed=1 pl0m=1 pl0n=0   osdoff=1 osdarm=1 osd0=0x10001C40
 ```
 
-**这份日志证明了什么**：新载荷正常运行，菜单、唤回、LUT 写入、释放都正常，`rbad=0`。
-**没有证明什么**：`stale=0 prevopen=0` 说明它前面那趟（flight 14）是按 Fn2 退出菜单之后才关机的，
-守卫没有被触发过。所以"不白屏"在这三趟里还没有和修复建立因果。
+读法：
 
-顺带确认：`rbad=0`，`cfgover=0`，0016 的两处改动已上机。
+- `prevopen=1`：上一趟关机时菜单还开着，正是白屏的触发条件。
+- `stale=1`（bit0）：新开机时上一趟的交换钩子确实还在，并且**在新一趟 entry 之前就认出来、让位了**。
+  bit1（`osd_off_stale`）没有置位，说明过滤器在被 disarm 之前没有收到可见性记录 —— `leftover_recover`
+  随后把它的站点字节恢复。
+- `left=0`：正因为守卫自己已经归还，`leftover_recover` 找不到东西可恢复。这也验证了 O1 判据的更正。
+- `fail=0`：守卫这把位是干净的，没有崩溃。
+- 这一趟取景正常（用户确认），照片 PANA4397/4398 正常。
 
-## 7. 未验证 / 下一步
+**对照的反向预测成立**：分析写"若 `prevopen=1` 仍白屏，说明坏事发生在关机瞬间"。现在是
+`prevopen=1` 且不白屏，与"坏事发生在下次开机的窗口、守卫挡住了"一致。
 
-1. **守卫触发的日志**（判据）：开机 → 菜单出现后**不按 Fn2** 直接关机 → 开机 → 等菜单出现、
-   不按任何键直接关机取卡。日志应为 `when=install verdict=HOOKED ... prevopen=1 stale=1`（或
-   `stale=3`）、`left=0`，且不白屏。连做 5 次。
-2. 如果 `prevopen=1` 但仍白屏：坏事发生在关机瞬间而不是下次开机，这条路要换（关机前干净释放，
-   或不冻结 swap）。
-3. `sys_ticks` 在软关机后归零只有间接证据（§3.4），没有直接读数。
-4. OSD 那段没有真实 builder 的离线测试。
+### 6.3 更早的三趟（flight 13–15）
+
+最后一趟日志是 `when=final ... stale=0 prevopen=0`：它前面那趟是按 Fn2 退出菜单后才关机的，
+守卫没有被触发。这三趟的"不白屏"不能单独作为证据，所以当时只记为"已上机、证据待补"。
+
+## 7. 未验证 / 后续
+
+1. **守卫触发的日志 —— 已捕到**（§6.2 flight 18）。判据原本是"开机 → 菜单出现后不按 Fn2 直接关机 →
+   开机 → 菜单出现"，实际那一趟正是这样做的。
+2. **仍未分辨**：是"开机期间 armed 的过滤器改记录"还是"第一次交换重放旧记录"弄坏了画面。修复把两个
+   一起去掉，所以不影响结论，但对"能不能只靠其中一个恢复 OSDOFF"有意义。若将来要让 `OSDOFF`
+   在旧钩子残留时也能立即生效，需要这个分辨。
+3. `sys_ticks` 在软关机后归零只有间接证据（§3.4 + flight 18 的 `stale=1`），没有直接读数。
+4. OSD 那段没有真实 builder 的离线测试（缺 `out/ramdump/A1-liveview.BIN`），只有 E15 的植入状态测试。
+   flight 18 的 `osdoff=1 osdarm=1 osd0=0x10001C40` 是它在真机装成功的证据，但"旧钩子残留时过滤器的
+   让位"只有代码和 E15。
 5. 复现时不要开 `LOGPERIOD`：周期写卡排在记录读取和释放判断之前，旧钩子会在开机更早时写卡。
 
 ## 8. 对旧结论的更正
@@ -154,8 +169,9 @@ reopen=3 held_ms=7560 osdreq=1 osdarm=0 osdst=255 rbad=0 apst=0 apcalls=1086 apw
 
 ## 9. 文件
 
-- 卡包：`out/card-stale-guard-2026-12-13/`（本地，不入库），含三份日志副本
-  `LOG-white-before-fix-0113.TXT`、`LOG-osdoff0-variantA.TXT`、`LOG-fix-flight15.TXT`。
+- 卡包：`out/card-stale-guard-2026-12-13/`（本地，不入库），含四份日志副本
+  `LOG-white-before-fix-0113.TXT`、`LOG-osdoff0-variantA.TXT`、`LOG-fix-flight15.TXT`、
+  `LOG-guard-fired-flight18.TXT`。
 - 卡上备份：`_pre_staleguard_20261213/GX9LDR.BIN`（`119daf95`）、`_bisect_20261213/`（三个 CFG 变体）。
 - 回滚点：`119daf95`。不换载荷的规避：`OSDOFF=0`。
 

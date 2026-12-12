@@ -1,9 +1,10 @@
 # GX9 × NOVA 进度与待办（事实版）
 
-> **2026-12-13 01:55 · 菜单内重启白屏：定位到 OSD 钩子残留，修复 `f741f9e0…`（237,096 B）已上机。**
-> 三趟未复现白屏，但守卫触发的日志（`prevopen=1`、`stale=1` 或 `3`）还没捕到，证据待补。
-> 本线源码 @ `7ea72b4`（工作树干净），补丁到 `0017`。卡上回滚点 `119daf95`。
-> 详见 §29 与 [`out/analysis-white-screen-osd-leftover-2026-12-13.md`](out/analysis-white-screen-osd-leftover-2026-12-13.md)。
+> **2026-12-13 02:10 · 菜单内重启白屏：已修复并闭环 —— `f741f9e0…`（237,096 B）。**
+> 根因：菜单开着关机后上一趟的 OSD 钩子留到下一次开机，并在载荷重新进入之前动了显示路径。
+> 上机八趟不白屏；flight 18 捕到守卫触发（`when=install stale=1 prevopen=1 left=0 fail=0`），同一趟取景正常。
+> 本线源码 @ `e9b861f`（工作树干净，51 个提交），补丁到 `0017`。卡上回滚点 `119daf95`。
+> 详见 §29、§30 与 [`out/analysis-white-screen-osd-leftover-2026-12-13.md`](out/analysis-white-screen-osd-leftover-2026-12-13.md)。
 
 > **2026-12-12 12:00 · 兄弟基线同步（文档层，未动代码/卡）**：兄弟
 > `angelevil-code/gx9-nova-menu` 的 `origin/main` 已从 `01af662`（navv22–24）推进到
@@ -3079,5 +3080,46 @@ reopen=3 held_ms=7560 osdreq=1 osdarm=0 osdst=255 rbad=0 apst=0 apcalls=1086 apw
   `LOG-white-before-fix-0113.TXT`、`LOG-osdoff0-variantA.TXT`、`LOG-fix-flight15.TXT`。
 - 卡上备份：`_pre_staleguard_20261213/GX9LDR.BIN`（`119daf95`）；`_bisect_20261213/`（CFG 副本与三个变体）。
 - 回滚：`119daf95` 复制回卡根。不换载荷的规避：`OSDOFF=0`。
+
+**未刷固件、EEPROM 未写。**
+
+---
+
+## §30 2026-12-13 02:10：白屏闭环——捕到守卫触发的现场（flight 18）
+
+**动作**：按 §29 的判据复测：开机 → 菜单出现后**不按 Fn2** 直接关机 → 开机。共三趟（计数 15→18）。
+
+**证据（A）**：`NOVAHOLD.LOG`，`when=install`（这一趟的第一个日志，菜单刚起来）：
+
+```
+when=install verdict=HOOKED why=0x00000000 boot=18 fail=0 stage=2
+cleaned=1 left=0 stale=1 prevopen=1  rbad=0 cfgover=0
+composed=1 pl0m=1 pl0n=0  osdoff=1 osdarm=1 osd0=0x10001C40
+```
+
+读法（与 §29 预设判据逐条对照）：
+
+| 字段 | 值 | 含义 |
+|---|---|---|
+| `prevopen` | 1 | 上一趟关机时菜单还开着 —— 白屏的触发条件 |
+| `stale` | 1 | 只置 bit0：上一趟的交换钩子确实还在，并在新一趟 entry 之前认出"后来的开机"、让位了 |
+| `stale` bit1 | 0 | OSD 过滤器在收到第一条可见性记录之前就被 `leftover_recover` 恢复了站点，所以没机会自己判定 |
+| `left` | 0 | 守卫自己已经归还，`leftover_recover` 找不到东西 —— 印证 O1 判据的更正 |
+| `fail` | 0 | 这把位干净，没有崩溃 |
+| 取景 | 正常 | 同一趟用户确认不白屏；PANA4397/4398 正常 |
+
+3 趟里只要有一趟是"退出菜单后关机"，日志就会被它覆盖（`stale=0 prevopen=0`），这是 §6.3 那三趟
+没留下证据的原因；本条能留下，是因为最后那趟关机时菜单是开着的。
+
+**结论**：白屏 = 菜单开着关机后，上一趟的钩子在下一次开机、载荷重新进入之前动了显示路径。
+`f741f9e0` 的新开机守卫挡住了这个窗口。反向预测也成立：分析里写"若 `prevopen=1` 仍白屏，说明坏事
+发生在关机瞬间" —— 现在 `prevopen=1` 且不白屏。
+
+**留档**：OPEN-ISSUES 把 O1、O3 标为 ✅，新增 C7；报告
+`out/analysis-white-screen-osd-leftover-2026-12-13.md` §6.2 记 flight 18 原文；卡包目录第四份日志
+`LOG-guard-fired-flight18.TXT`。
+
+**仍未分辨**（不影响结论）：是"开机期间 armed 的过滤器改记录"还是"第一次交换重放旧记录"弄坏了画面。
+两者被一起删掉；若将来要让 OSDOFF 在旧钩子残留时也立即生效，需要这个分辨。
 
 **未刷固件、EEPROM 未写。**

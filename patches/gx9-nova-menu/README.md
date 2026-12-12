@@ -1,11 +1,11 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
 > ⚠️ **状态（2026-12-13 01:55，已核对）**：本目录到 **`0017`**。
-> `0017` = `882e638..7ea72b4`（新开机守卫：菜单开着关机后不再白屏；修复已上机、证据待补）；
+> `0017` = `882e638..e9b861f`（新开机守卫：菜单开着关机后不再白屏；已闭环，flight 18 捕到守卫触发）；
 > `0016` = `4c6b9c1..882e638`（rbad 误报 + CFG 超长守卫）；
 > `0015` = `6ef711e..4c6b9c1` 的**一次提交**（23 文件 / +796 −211）：真机三次飞行驱动的修复集
 > （遗留钩子恢复、LUT 选择、keyfilter 组 B、fuse/闸门加固，见下节）。
-> 源码工作树 @ **`7ea72b4`**，**工作树干净**；50 个提交仍未 push（远端 `angelevil-code` 无写权限，
+> 源码工作树 @ **`e9b861f`**，**工作树干净**；51 个提交仍未 push（远端 `angelevil-code` 无写权限，
 > 本目录记录我们相对该参考树的差异，用于重建与重放；**不是交付给对方**）。
 > 当前卡 **`f741f9e0…`**（237,096 B，全量门禁全绿）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
 > `b80f55fa…`；CFG 里 **`LUTSEL=1`**、**`OSDOFF=1`**。
@@ -214,7 +214,7 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 
 | 补丁 | 内容 | 基线 |
 |---|---|---|
-| `0017-our-line-2026-12-13-later-boot-guard.patch` | **普通 diff**（`git apply`）：`882e638..7ea72b4`，2 个提交（`7bd23d9` 修复 + `7ea72b4` 模块文档），8 文件 / +386 −45 | `f2b-lut-apply-hook` @ `882e638` |
+| `0017-our-line-2026-12-13-later-boot-guard.patch` | **普通 diff**（`git apply`）：`882e638..e9b861f`，3 个提交（`7bd23d9` 修复 + `7ea72b4`/`e9b861f` 模块文档），8 文件 / +387 −46 | `f2b-lut-apply-hook` @ `882e638` |
 
 - **根因**（报告 `out/analysis-white-screen-osd-leftover-2026-12-13.md`）：GX9 软关机不清 RAM。
   菜单开着关机后，上一趟的钩子留到下一次开机，并在载荷重新进入之前走了上一趟的释放分支
@@ -227,5 +227,5 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
   全量 477 + 375 + 38 + 405 + 168 + 124，0 failed。OSDOFF 套件在本机被跳过（缺 A1-liveview dump）。
 - 产物 **`f741f9e0…`（237,096 B）**，全量构建 2026-12-13 01:48。
 
-**上机**：2026-12-13 01:50 起三趟未复现白屏；守卫触发的日志（`prevopen=1`、`stale=1` 或 `3`）待补，
-判据见 `docs/OPEN-ISSUES.md` O1/O3。**未刷固件、EEPROM 未写。**
+**上机**：2026-12-13 01:50–02:07 八趟不白屏；flight 18（关机时菜单开着）日志
+`stale=1 prevopen=1 left=0 fail=0` 且取景正常 —— 守卫确认被触发并让位。**未刷固件、EEPROM 未写。**

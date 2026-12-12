@@ -1,8 +1,8 @@
 diff --git a/port/gx9/navv4/README.md b/port/gx9/navv4/README.md
-index 122d7ee..43e7da4 100644
+index 122d7ee..71de6c0 100644
 --- a/port/gx9/navv4/README.md
 +++ b/port/gx9/navv4/README.md
-@@ -31,6 +31,29 @@
+@@ -31,6 +31,31 @@
    GX9S 探针确认 sealed→`seal=0`、旧格式→`seal=1`、坏 CRC/坏长度/多余字节/截尾→无日志无卡写。
  - **2026-12-10 上机通过**（`1cda2a30`）：`seal=0 stage=2 fail=0 refuse=-`、`GX9BOOT.RUN` 64 B。首版 `bac6338b` 曾因本机版本字 `0x0153` 不在白名单被 `why=0x33` 拒，已补 `0x0152/0x0153`。FUSE 是卡上持久状态（同一张卡才有连续计数）。
  
@@ -26,8 +26,10 @@ index 122d7ee..43e7da4 100644
 +- **门禁**：静态检查 466 → 477。新增的钉住：守卫是 `hook_swap` 的第一条语句；这条路径里不得
 +  出现 `log_final` / `osd_off_disarm` / `nav_persist` / `nav_release_all` / `compose`；tick 字进
 +  地址白名单；让位链的栈预算（168 B）。`test_navv4_edit.py` 新增 E14（16 项）与 E15（11 项）。
-+- **上机**：`f741f9e0…`（237,096 B），2026-12-13 01:50 起三趟未复现白屏。守卫触发的日志证据
-+  （`prevopen=1`、`stale=1` 或 `3`）还没捕到，见 OPEN-ISSUES O3。
++- **上机**：`f741f9e0…`（237,096 B）。2026-12-13 01:50–02:07 八趟都没有再白屏，其中 flight 18
++  （关机时菜单开着）的日志是 `when=install verdict=HOOKED stale=1 prevopen=1 left=0 fail=0`，同一趟
++  取景正常 —— 守卫确实被触发并让位。`stale=1` 只有 bit0：交换钩子先认出了新开机，过滤器在收到
++  第一条记录之前就被 `leftover_recover` 恢复了站点。
 +
  ## LUT 静态收口（2026-12-10）
  

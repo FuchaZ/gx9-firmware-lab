@@ -38,7 +38,7 @@
 | 文档 | 内容 |
 |---|---|
 | [gx9_menu_pages.json](gx9_menu_pages.json) | **菜单地图**：11 页 / 48 行 / 32 个值表（`nav_pages_v4.c` 的结构快照，纯数据） |
-| [analysis-white-screen-osd-leftover-2026-12-13.md](analysis-white-screen-osd-leftover-2026-12-13.md) | **菜单内重启白屏：OSD 钩子残留 + 新开机守卫**（现行结论）：`apst=-1` 指纹、`OSDOFF=0` 单变量对照、白屏时照片正常、下一次开机第一次交换走上一趟的释放分支；修复 `f741f9e0`（`0017`），上机三趟未复现、守卫触发的日志待补 |
+| [analysis-white-screen-osd-leftover-2026-12-13.md](analysis-white-screen-osd-leftover-2026-12-13.md) | **菜单内重启白屏：OSD 钩子残留 + 新开机守卫**（**已闭环**）：`apst=-1` 指纹、`OSDOFF=0` 单变量对照、白屏时照片正常、下一次开机第一次交换走上一趟的释放分支；修复 `f741f9e0`（`0017`），八趟不白屏，flight 18 捕到守卫触发（`stale=1 prevopen=1 left=0`） |
 | [analysis-blank-screen-convergence-2026-12-12.md](analysis-blank-screen-convergence-2026-12-12.md) | **白屏边界收敛**：四次日志横向对比，排除 9 个方向。**其中"OSD 位已排除"已被 12-13 报告更正**（只看了 final 日志时刻的使能位） |
 | [analysis-nova-port-interfaces-2026-12-12.md](analysis-nova-port-interfaces-2026-12-12.md) | **NOVA 菜单移植接口盘点**：分层表、`nav_camset` 三个 setter、`eep_ow_a` 基址、Video 页只显示不写相机、两处数据修正 |
 | [analysis-restart-blank-rootcause-2026-12-12.md](analysis-restart-blank-rootcause-2026-12-12.md) | **菜单内重启白屏/花屏的静态根因**（历史）：`rec_load` 的 TOCTOU、`PL0` bit28 别名、`dAB=0` 陷阱。**方案 A 已由作者作废**，结论以 12-13 报告为准 |
