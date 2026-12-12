@@ -110,25 +110,37 @@ PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
 
 ## 3. 已验证能力 / 已知限制
 
-### 已验证
+### 已验证（**本机真机**，2026-12-12 23:45 的 `a5a1f433`/`119daf95` 飞行）
 
-- 卡载荷从 SD 卡启动；菜单 11 页、中文界面、改值持久化。
-- LUT 页（完整表 `Off` + 15 个 LUT；当前测试卡为 GR-HI 单表）；GR-HI 黑白 LUT 在预览和
-  JPEG 文件中均生效。
-- 按键隔离（`SWALLOW=3`）；黑屏救回与三键冷启动。
-- 代码补丁改用 SMP 广播 + IRQ 锁后，菜单/LUT 行为与旧版一致。
+- 卡载荷从 SD 卡启动；菜单 **11 页 / 48 行 / 402 值**；中文界面；改值持久化（`NOVAUI.CFG`）。
+- **实时 3D LUT 冷启动即生效**：`apst=0 apsel=1 apcalls=1008 apwrite=1003 apwmode=7 apwflags=7`，
+  dispatcher 路径写 section，回放/固定图被跳过（`apfix=2`），签名与固件 shadow 一致。
+- **LUT 强度 0/25/50/75/100% 实时重打包并落盘**（`NOVAUI.LUT`，`lutstr` 2→3 实测）。
+- 按键：↑ ↓ ← → / MENU-SET / Fn2 / AF-AE / PLAY 实测；`PERSIST` 常驻键钩子唤回（`reopen=2`）。
+- 安全闸门：`FUSE` / `SAFE` / `IDGATE` + `GX9S` 自校验；`rbad=0`（只审计本趟装过的站点）。
+- 救回：三键 `PLAYBACK + Q.MENU` + 官方包；service mode 刷机（见 `docs/flash/`、`docs/rescue/`）。
 
-### 已知限制
+### 已知限制（按线标注；**兄弟线**的结论未在本机复验就不算我们的）
 
-- **主动呼出**：N12 常驻键钩子（`PERSIST=1`）已上机；Fn2 退出后 AF/AE 半秒长按可呼出，
-  可多次复现。限制：`PERSIST` 是测试模式（钩子活过 `entry()`，换卡前拔电池 ≥10 s）；
-  重开只重装 SWALLOW，OSDOFF/UIHOOK/LUT 不在重开路径；LUT 靠 `LUTKEEP=1` 常驻。
-- **LUT 菜单是单表**：多表实时切换未验证；`nav_lut_set()` 只改索引，重打包发生在安装时。
-- **`0x05` vs `0x07`**：纯亮度 LUT 的判据未做；GR-HI 黑白高对比只能作为旁证。
+**本线（`navv4`，本仓库直接出卡）**
+
+- **不含相机页 0/9 的真读真写**：那是兄弟线 navv10/11 起的特性，本仓库**未复验**。
+- **单表**：多表实时切换未验证（兄弟 navv32/41 声称多槽可切，**据其报告，未在本机复验**）。
+- **`0x05` vs `0x07`**：纯亮度 LUT 的 A/B 未做；GR-HI 黑白只能作旁证。
 - **`apu1` 不是 still/JPEG 判据**：`apu1=0` 时 JPEG 仍可能带 LUT，以 PC 上的文件为准。
-- **navv10 / navv11**：navv10 三卡从未上机；navv11（navv10 + LUT）未开始。
+- **唤回后不再重装 OSDOFF**（`osdst=255`）：水平仪/直方图会回来，直到下次插卡
+  （在按键任务里装 OSD builder 有死锁风险，故意不做）。
+- **菜单内重启白屏**：**未解**。已证明"把 READY 写进 `hook_swap`（显示钩子里做卡 I/O）"会
+  独立造成**插卡即重启**，该改动已回退；白屏本身仍无根因。
+- **串键**：已定位到默认 `MUTE_MASK` 与组 B 拨盘位（`0x8` 既是 `K_UP` 又是转盘 2 负方向）的冲突并修，
+  **待真机复核**。
 - 触摸后 AF 框、AWAY 日常化、`0x8407D030` 刷写、camset、EEPROM 等仍未验证。
 - 单台国行 GX9，不能保证其他区域/批次。
+
+**兄弟线（`angelevil-code/gx9-nova-menu` → navv41；以下均据其报告，未在本机复验）**
+
+- 3 槽 LUT 切换、Fn2 直通、`AWAY` 常驻、CFG 上限 511 B（其版本）—— 与我们 `navv4`
+  **只做特性级互移**（见 `docs/PROJECT-MAP.md` §3）。
 
 ---
 
