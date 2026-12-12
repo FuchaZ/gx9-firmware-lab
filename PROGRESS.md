@@ -2747,3 +2747,52 @@ EDIT 长按快速换档；NAV 长按只移动一次。
    依次执行；一次 press 带两个位就会触发两个动作。
 
 **未改代码**；白屏仍未解。下一轮先取串键当轮的日志与复现步骤，再决定是否给 latch/repeat 加隔离。
+
+## §20 2026-12-12 深夜–12-13：三次飞行、一次回退、LUT 根因（本线 @ `4c6b9c1`）
+
+**产物**：`out/GX9LDR_NAVV4.BIN` **236,636 B / `a5a1f433…`**（sealed）。门禁：静态 466 + EDIT 348 +
+持久化 38 + 页模型 405 + navv5 168 + novahold 124，全 0 failed；两次链接同哈希；0 告警。
+本线工作树 `D:Agents\LUMIX\gx9-nova-menu`（上游仓库，我们无写权限）@ `4c6b9c1`；
+改动以 `patches/gx9-nova-menu/0015-our-line-2026-12-12-fix-set.patch` 交付。
+
+### 飞行 1：`896881c1` 插卡即重启（已回退）
+- 日志：`when=install`（死在释放之前）、`GX9BOOT.RUN stage=ARMED`、`boot=3 / fail=0`、
+  `apcalls=0 / apwrite=0`、`frames=0`。
+- 判读：`fail=0` 而 `boot=3` ⇒ 前两趟都写到过 READY 才崩；READY 当时只由我们新加到
+  `hook_swap` 的那行写 ⇒ **显示钩子里做了卡 I/O**（`fs_open/write/read/close`），违反
+  `hook_swap` 的"除 final 日志外不做文件 I/O"契约。第三趟起不来（白屏）是因为显示路径已被
+  前一次崩溃破坏，再无 swap。
+- 处置：READY 回到 `entry()`；同时撤掉 pix_guard 的逐点 `clean+inv`（它让守卫在挂载后
+  ~50 ms 就接受 `0x010101FF` 空画面），fuse 改回 `p_file_read`（只把判据从 `n<0` 收紧为 `n==-1`）。
+
+### 飞行 2：`47a5e32a` 不重启、LUT 不生效（已修）
+- 日志：`apst=-5`、`apsel=0`、`apcalls=0`，但 `lutsel=1 / luton=1 / lutstr=2`、`luterr=0`。
+- 判读：`luterr=0` ⇒ 表记录读根本没执行；`-5` 是"选择 ≤ 0"。释放时的 `lutsel=1` 来自菜单里
+  按 SET 时 `nav_lut_set()` 直接赋值。也就是说 **装表那一刻 `nav_lut_sel()` 是 0**，
+  而两个输入（store 的 `LUT_IDX`、包的记录数）都是刚挂载时可能失败的卡读，失败结果被缓存整趟。
+- 处置：`lut_want` 记住显式请求（CFG `LUTSEL` / 菜单）、包读失败就地重试、**被 clamp 的值不落盘**；
+  `nav_lut_table()` 记录读 3 次重试；新增 `lutn=` / `lutld=` / `luterr=` 诊断。
+  主机夹具 + 卡上真实 `NOVALUTS.BIN`（ASan/UBSan）10 组全过（open/seek/read 三类瞬时失败均恢复）。
+
+### 顺带修掉（审计 P0/P1）
+- `nav_lut_lookup_install()` 永久拒绝（该站点真机切断过相机电源）；释放字 `30 d2` → `18 d2`
+  （= `bhs 0x840505A2`，与跳板一致，错了两月）。
+- `leftover_recover()`：上一趟未释放的漏斗/键发布口/keyfilter/OSD/lookup 在闸门之前按"精确字"恢复
+  （`left=`）。此前只有 keyhook 有收尸路径 ⇒ 一次掉电后就是"拒绝 + 键全死 + 拔电池"。
+- 默认 `MUTE_MASK` 与组 B 拨盘位冲突（`0x8` 既是 `K_UP` 又是转盘 2 负方向）—— 串键的具体嫌疑；
+  组 B 不再清拨盘 nibble，`kf_filter()` 的错误注释一并改正。
+- `GX9BOOT.RUN` 读错误不再当"新卡"；`rbad=` 补审键发布口/触摸/UI recv；`nav_reopen()` 不再在
+  按键任务里调 OSD builder；`LOGPERIOD=`（默认 0，swap 钩子不再周期写卡）。
+
+### 兄弟工作树 navv41 的教训（要抄）
+他们 `origin/main` 到 `521a8b5`：**CFG 616 B 被 511 B 缓冲截断，丢掉第 529 字节的 `AWAY=1`**，
+整趟按 AWAY=0 跑、arm 段没进、继电器跑 926 次但 section 一个字节没写（`apbl=0`）。同一张卡 A/B：
+navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）目前安全（卡上 370 B），
+但"超长静默截断、可能截在数字中间"必须补：记 `cfgtrunc=1` 并拒绝。
+
+### 待做
+1. 把 `a5a1f433` 写卡（读卡器未挂载时卡上是 `7966b1c4`）→ 判据：`apst=0`、`apcalls>0`、
+   `apwrite>0`、`apsel=1`，异常时看 `lutn/lutld/luterr`。
+2. 卡上 CFG 超长守卫（`cfgtrunc`）。
+3. 串键复核（`KEYFILTER=1` 下拨后盘两个方向；`kfcleared` 不应随拨盘涨）。
+4. 菜单内重启白屏仍未解（今晚证明 READY-in-hook 会独立造成重启，已回退）。

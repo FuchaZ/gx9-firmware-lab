@@ -1,19 +1,19 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
-> ⚠️ **状态（2026-12-12 15:55，已核对）**：本目录到 **`0014`**。
-> `0013` = 兄弟工作树 `f2b-lut-apply-hook` @ **`cdc35f5`** 的快照；
-> `0014` = `cdc35f5..6ef711e` 的 **5 个提交**（LUT 强度接入生效路径、`NOVAUI.LUT` 持久化、
-> LUT 页状态同步、apply 站点收养、签名强制换新 + EDIT 长按连发）。
-> 源码工作树 @ **`6ef711e`**，**工作树干净**；这 5 个提交尚未 push（远端是 `angelevil-code`，
-> 无写权限）。
-> 当前卡 **`8ddeecb3…`**（235,720 B）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
-> `b80f55fa…` + `NOVAUI.LUT`（`LUTSTR=4`）。已上机：LUT 强度/持久化/页面同步/apply 收养/
-> AF-AE 唤回；**签名强制 + 长按连发已上机，用户报告疑似串键，未定位**；白屏未解。
-> **上游 `origin/main` 已到 `e27be0e`（navv33：直通 LUT + 3 槽 + Fn2 修复）**；
-> 自 fork 点 `18e93af` 起，本线 **46** 个提交、上游 **48** 个提交、零共享；
-> `navv4/` 只在本分支演进，与上游 `navv2x/` 只能特性级互移。
-> 兄弟对 `0001–0013` 的分诊（`reports/teammate-patches-2026-12-12.md`，对我方 `66bb54c`）不变：
-> 仅 `0001`、`0009` 可干净 apply。
+> ⚠️ **状态（2026-12-13 凌晨，已核对）**：本目录到 **`0015`**。
+> `0015` = `6ef711e..4c6b9c1` 的**一次提交**（23 文件 / +796 −211）：真机三次飞行驱动的修复集
+> （遗留钩子恢复、LUT 选择、keyfilter 组 B、fuse/闸门加固，见下节）。
+> 源码工作树 @ **`4c6b9c1`**，**工作树干净**；47 个提交仍未 push（远端 `angelevil-code` 无写权限，
+> 本目录就是我们对外的唯一交付通道）。
+> 当前卡 **`a5a1f433…`**（236,636 B，全量门禁全绿）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
+> `b80f55fa…`；CFG 里 **`LUTSEL=1`**、`NOVAUI.LUT` = `LUTSTR=2`（50%）。
+> 真机：`8ddeecb3` 能飞；`896881c1` **插卡即重启**（本批已回退 READY-in-hook）；
+> `47a5e32a` 不重启但 LUT 不生效（根因 = 装表时"选择"=0，`apst=-5`/`luterr=0`，本批修）；
+> **`a5a1f433` 尚未上机**。串键有了具体嫌疑并已修（组 B 拨盘位 `0x8`），待复核。
+> **上游 `origin/main` 已到 `521a8b5`（navv41）**：他们的 P0 是 **CFG 截断**（616 B 卡被 511 B 缓冲
+> 截断，丢掉 `AWAY=1`，整趟 LUT 没开）—— 我们的缓冲是 1024（可用 1023），卡上 370 B 安全，
+> 但"超长静默截断"这一条要按他们的教训补（记 `cfgtrunc=1` 并拒绝）。
+> 自 fork 点 `18e93af` 起，本线 **47** 个提交、上游 **58** 个提交、零共享。
 > 重建仍用兄弟工作树；`0014` 是普通 diff（`git apply`），本目录不保存完整源码树。
 
 > 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
@@ -161,3 +161,38 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 **产物 / 上机**：`GX9LDR` **235,720 B / `8ddeecb3…`** + `NOVALANG ff9575e7…` + GR-HI +
 `NOVAUI.LUT`；已上机验证 LUT 强度/持久化/页面同步/apply 收养/唤回；签名强制与长按已上机，
 **用户报告疑似串键，未定位**；白屏未解。离线全量 458/348/38/405/… 全过。
+
+## 0015（2026-12-12 深夜）：真机三次飞行驱动的修复集
+
+| 补丁 | 内容 | 基线 |
+|---|---|---|
+| `0015-our-line-2026-12-12-fix-set.patch` | **普通 diff**（`git apply`）：23 文件 / +796 −211，`6ef711e..4c6b9c1` | `f2b-lut-apply-hook` @ `6ef711e` |
+
+**两类"上机后回退"（有真机证据，不是判断）**：
+
+1. **FUSE READY 不能在 swap 钩子里写**。`896881c1` 插卡即重启：日志 `when=install`（死在释放前）、
+   `GX9BOOT.RUN stage=ARMED`、`boot=3 fail=0`（前两趟都写到过 READY 才崩）。钩子内做卡 I/O 违反
+   `hook_swap` 的契约；READY 回到 entry。
+2. **pix_guard 的逐点 clean+inv 撤掉**。它让守卫在挂载后约 50 ms 就接受 `0x010101FF` 空画面
+   （旧包靠旧缓存重试到约 3 s 才有真画面），菜单被合成到显示层还在初始化的帧上。
+
+**LUT 的两件事**：
+
+3. `nav_lut_apply_prepare()` 不再把 `Off` 强改成表 1（那也会经 store 落盘，导致 Off 永远回不去）。
+4. 选择逻辑：`lut_want` 记住显式请求（CFG `LUTSEL`/菜单），包读失败就地重试，**被 clamp 的值不落盘**；
+   `nav_lut_table()` 记录读 3 次重试；新增 `lutn=`/`lutld=`/`luterr=`/`lutsig` 类诊断字段。
+   主机夹具 + 卡上真实 `NOVALUTS.BIN`（ASan/UBSan）10 组全过：open/seek/read 三类瞬时失败都能恢复。
+
+**安全与加固**：
+
+5. `nav_lut_lookup_install()` 永久拒绝（`-6`，该站点真机切断过相机电源），并把错了两月的释放字
+   `30 d2` → `18 d2`（= `bhs 0x840505A2`，与跳板一致）。
+6. `leftover_recover()`：上一趟未释放的漏斗 / 键发布口 / keyfilter / OSD / lookup 在闸门之前按
+   "精确字"恢复（日志 `left=`）。以前只有 keyhook 有收尸路径，一次掉电后就是"拒绝 + 键全死 + 拔电池"。
+7. 默认 `MUTE_MASK` 与组 B 的转盘位冲突（`0x8` 既是 `K_UP` 又是转盘 2 的负方向）→ 组 B 不再清拨盘 nibble；
+   `kf_filter()` 里那条错误注释一并改正。
+8. `GX9BOOT.RUN` 读错误不再当"新卡"（`n == -1` 才算不存在）；`rbad=` 补审键发布口/触摸/UI recv；
+   `nav_reopen()` 不再在按键任务里调 OSD builder；`LOGPERIOD=`（默认 0）。
+
+**门禁**：静态 466 + EDIT 348 + 持久化 38 + 页模型 405 + navv5 168 + novahold 124，全 0 failed；
+两次独立链接同哈希；0 编译告警；`v4-edits.patch` 49 hunk，`base + patch == 源` 逐字节。
