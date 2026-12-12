@@ -1,4 +1,13 @@
 # GX9 × NOVA 进度与待办（事实版）
+> **2026-12-12 12:00 · 兄弟基线同步（文档层，未动代码/卡）**：兄弟
+> `angelevil-code/gx9-nova-menu` 的 `origin/main` 已从 `01af662`（navv22–24）推进到
+> **`7eef63e`**（2026-12-12 11:30，navv29）：navv28 `AWAY` 让实时 LUT 在真机成立
+> （取景整幅反相 + JPEG 反相，`awaylut=1 lutstr=4`），navv29 是拍照链只读仪表；
+> 下一步 navv31 修 Fn2 切换。本线源码基线仍是本地分支 `f2b-lut-apply-hook` @ `cdc35f5`
+> （fork 点 `18e93af`；本线 41 提交 / 上游 44 提交，零共享；上游 navv5 起改为每版一目录），补丁集仍只到 `0013`；
+> 该工作树另有 3 处未提交的 PROBE-1/2 探针改动。
+> 详见 [`README.md`](README.md) §6 与 [`patches/gx9-nova-menu/README.md`](patches/gx9-nova-menu/README.md)。
+
 
 > **2026-12-11 凌晨更新**：12:18 原包已确认 = `out/card-flash-minimal/GX9__V15.bin`
 > （`347AC656…`，0x0153，program `fa7b3d2b…`）；与当前 `v171_restore` 的固件分区
@@ -2641,3 +2650,100 @@ if (!cfg.persist && keyhook_armed()) keyhook_release();
 **完整报告**：[`out/analysis-blank-screen-convergence-2026-12-12.md`](out/analysis-blank-screen-convergence-2026-12-12.md)
 
 **本轮未写卡**（用户要求先收敛）。**未刷固件、未写 EEPROM。**
+
+
+---
+
+## 66. 2026-12-12 14:06：LUT 强度 / 唤回 / 吞键修复上机通过（卡 `a044df8a`）
+
+**载荷**：`GX9LDR.BIN` 234,852 B / `a044df8a…`；`NOVALANG` 62,256 B / `ff9575e7…`；
+卡包 `out/card-lut-strength-fix-2026-12-12/`。
+
+**真机日志**（`when=final`）：
+
+- `reopen=3 reopenf=0`：AF/AE 长按唤回 3 次全成功。
+- `rbad=0`：回读校验按 PERSIST 期望本构建 BL，不再误报。
+- `keys=23 keyreads=328 kh_n=3016`：菜单解码 23 次按键，常驻键钩子执行 3016 次。
+- `kfcleared=73`：keyfilter 仍吞掉相机对菜单键的动作；`keybad=0`。
+- `apwrite=1715 apwmode=7 apwflags=7`：LUTAPPLY 路径实际写 section。
+- `verdict=HOOKED-THEN-RELEASED`、`fail=0 stage=2`、`pix=0 composed=1 intact=39/39`。
+- 最终 `lutstr=4`（100%）；25/50/75 的逐档视觉确认待补。
+
+- 用户体感（2026-12-12）：菜单操作更流畅，未再出现吞键（主观观察，未量化）。
+
+**代码修复**：
+
+1. `nav_release_all()`：`if (!cfg.persist && keyhook_armed()) keyhook_release();`；
+   回读期望改为 PERSIST 时的 `keyhook_patch()`。
+2. `nav_lut_apply_prepare()`：调用 `lut_effective(t)`；`nav_lut_set_strength()` 变化时
+   触发 `nav_lut_select_hook()` repack；repack 前清 `g_apply_prepared`。
+3. 键捕获：`nav_keyhook_event()` 在每次键扫描把 0→1 边沿 latch 到 `st.kh_press`，
+   `hook_swap` / `away_tick` 合并消费。
+
+**已实现待上机**：LUT 强度持久化（`a:\NOVAUI.LUT`，提交 `a44b849`）。**未做**：25/50/75 逐档真机记录、白屏。
+
+
+---
+
+## 67. 2026-12-12 15:1x：第二次启动 LUT 不生效（`apst=-1`）——收养自己的 apply 站点
+
+**用户日志（第二次启动）**：`lutstr=1`（持久化读到了 25%）、
+`apst=0xFFFFFFFF`（-1）、`apcalls=0 apwrite=0 apsig=0/0`、`verdict=HOOKED-THEN-RELEASED`。
+菜单/持久化/按键正常，只有 LUT 不生效。
+
+**根因**：`0x0403E990` 是 RAM 里的 program 代码。上一轮没走释放路径就关机，
+站点保留本构建的 B.W；`nav_lut_apply_install()` 只接受官方原值，看到自己的 B.W 就返回 -1，
+LUT 引擎没安装。toggling/强度只改 RAM 变量，不会重装。
+
+**修复**（提交 `b704ae79` 构建）：
+1. `nav_lut_apply_install()`：`p_peek32(APPLY_SITE) == 本构建 B.W` 时**收养**——
+   不重写站点，只刷新 relay 字面量并 arm；官方原值正常写；外来字仍拒绝。
+2. `nav_lut_strength_load()` 改用 `nav_lut_set_strength_raw()`，启动读档不触发
+   上一轮残留的 repack 钩子。
+
+**待上机复测**：复现“菜单开着直接软关机 → 再开机”，日志应为 `apst=0`、`apcalls>0`、
+`apwrite>0`、`apsig` 非 0，取景/JPEG 有 look。
+
+
+---
+
+## 68. 2026-12-12 15:4x：重启后 LUT 需再点一次 + EDIT 长按连发
+
+**现象**：收养修复后 `apst=0`，但重启后仍要进菜单点一次 LUT 才真正生效。
+
+**根因**：固件 `0x0403E87E` 把 section 签名与 per-unit shadow（`0x86359738` / `+8`）比较，
+相同就跳过上传。软关机后 shadow 还在，而本次 `h + serial(1)` 与上次相同 → 被当成“已应用”，
+直到操作员点一次 LUT 改变 serial。
+
+**修复**：`nav_lut_apply_prepare()` 算完签名后，按固件规则（byte0/1/2 + u16@4 + u16@6，
+byte3 忽略）与两个 unit 的 shadow 比较；相同就递增 serial 重算，直到两个都不同。
+这样每次 install/repack 都强制固件重新上传。
+
+**长按连发**：`nav_key_repeat()` 只在 `MODE_EDIT` 生效——首次按下仍一步，
+400 ms 后每 100 ms 重复值切换；`MODE_NAV` 不连发，选中行只移动一次。
+
+**产物**：`GX9LDR.BIN` 235,720 B / `8ddeecb3…`；卡包
+`out/card-lut-immediate-repeat-2026-12-12/`。**待上机**：重启不点 LUT 即生效；
+EDIT 长按快速换档；NAV 长按只移动一次。
+
+
+---
+
+## 69. 2026-12-12 15:5x：签名强制 / 长按连发已上机；用户报告疑似串键
+
+**本轮卡**：`GX9LDR 8ddeecb3…`（235,720 B）+ `NOVALANG ff9575e7…` + GR-HI +
+`NOVAUI.LUT`（当前 `LUTSTR=4`）。已上机：LUT 强度/持久化/页面同步/apply 收养/唤回正常；
+签名强制换新与 EDIT 长按连发已上机。
+
+**新问题（未定位）**：用户报告**疑似串键**——按键出现串扰/一次按键触发多项的现象。
+现象细节、具体按键组合与当轮 `NOVAHOLD.LOG` 尚未记录，**不做推断**。
+
+候选排查方向（未验证）：
+1. `kh_press` 边沿 latch：键钩子每次扫描 latch，交换钩子合并消费；多核/扫描时序可能重复或
+   把相邻按键合并成一次多 bit press。
+2. EDIT 长按连发：`nav_key_repeat()` 依赖 held 位与 `p_ticks()`；若键字残留或时间基准异常，
+   可能在松开后继续重复。
+3. 多 bit 同时解码：`nav_key()` 对 `press` 里的多个位按 BACK→PREV→NEXT→UP→DOWN→SET 顺序
+   依次执行；一次 press 带两个位就会触发两个动作。
+
+**未改代码**；白屏仍未解。下一轮先取串键当轮的日志与复现步骤，再决定是否给 latch/repeat 加隔离。

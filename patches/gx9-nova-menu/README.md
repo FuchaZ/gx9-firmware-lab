@@ -1,13 +1,20 @@
 # gx9-nova-menu · 本地改动补丁集（2026-12-09）
 
-> ⚠️ **状态（2026-12-12 凌晨，已核对）**：本目录到 **`0013`**，对应兄弟工作树
-> `D:\1Agents\LUMIX\gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`cdc35f5`**（工作树干净）。
-> 构建产物 **234,352 B / `f6efe704…`** + `NOVALANG ff9575e7…`（62,256 B）+ GR-HI，
-> 与 `out/card-lut-strength-2026-12-12/` 一致；**尚未上机**。
-> `0013` 覆盖：pix_guard 重开修复、首页语言行一项、navv22 式统一释放 + 回读、LUT 强度。
-> 上游 `origin/main` 已到 **`01af662`**（navv22/23/24 + 中文包 + USB readback）；
-> `navv2x/` 与我们的 `navv4/` 仍完全分叉，只能特性级移植。
-> 重建仍用兄弟工作树；本目录不保存完整源码树。
+> ⚠️ **状态（2026-12-12 15:55，已核对）**：本目录到 **`0014`**。
+> `0013` = 兄弟工作树 `f2b-lut-apply-hook` @ **`cdc35f5`** 的快照；
+> `0014` = `cdc35f5..6ef711e` 的 **5 个提交**（LUT 强度接入生效路径、`NOVAUI.LUT` 持久化、
+> LUT 页状态同步、apply 站点收养、签名强制换新 + EDIT 长按连发）。
+> 源码工作树 @ **`6ef711e`**，**工作树干净**；这 5 个提交尚未 push（远端是 `angelevil-code`，
+> 无写权限）。
+> 当前卡 **`8ddeecb3…`**（235,720 B）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
+> `b80f55fa…` + `NOVAUI.LUT`（`LUTSTR=4`）。已上机：LUT 强度/持久化/页面同步/apply 收养/
+> AF-AE 唤回；**签名强制 + 长按连发已上机，用户报告疑似串键，未定位**；白屏未解。
+> **上游 `origin/main` 已到 `e27be0e`（navv33：直通 LUT + 3 槽 + Fn2 修复）**；
+> 自 fork 点 `18e93af` 起，本线 **46** 个提交、上游 **48** 个提交、零共享；
+> `navv4/` 只在本分支演进，与上游 `navv2x/` 只能特性级互移。
+> 兄弟对 `0001–0013` 的分诊（`reports/teammate-patches-2026-12-12.md`，对我方 `66bb54c`）不变：
+> 仅 `0001`、`0009` 可干净 apply。
+> 重建仍用兄弟工作树；`0014` 是普通 diff（`git apply`），本目录不保存完整源码树。
 
 > 上游：<https://github.com/angelevil-code/gx9-nova-menu>，基线 **`18e93af`**。
 > 本目录是我们在该基线上做的工作，以 `git format-patch` 形式保存；作者仓库无我们的写权限，
@@ -126,3 +133,31 @@ NOVA_CJK_FONT="<...>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" sh build_navv4_local.
 产物 sealed **234,352 B / `f6efe704…`**。
 
 **未上机**：SD 已写 `f6efe704`，但**尚未真机测试**；固件未刷、EEPROM 未写。
+
+## 0014（2026-12-12 下午）：LUT 强度真正生效 / 持久化 / 页面同步 / apply 收养 / 签名强制 / 长按连发
+
+| 补丁 | 内容 | 基线 |
+|---|---|---|
+| `0014-our-line-2026-12-12-lut-fixes.patch` | **普通 diff**（`git apply`）：`cdc35f5..6ef711e` 的 5 个提交 | `f2b-lut-apply-hook` @ `cdc35f5`..`6ef711e` |
+
+**五个提交**：
+
+1. **`04f7059` 唤回 + 强度路径 + 键边沿 latch**
+   `nav_release_all()` 仅在 `!PERSIST` 释放 keyhook；`nav_lut_apply_prepare()` 调用
+   `lut_effective()`；`nav_lut_set_strength()` 改档触发 repack；键钩子每次键扫描 latch
+   0→1 边沿，交换钩子合并消费。
+2. **`a44b849` 强度持久化**
+   `a:\NOVAUI.LUT` = `LUTSTR=0..4`；`entry()` 在 LUT section 打包前读入；`nav_persist()`
+   在释放时写出（不在显示钩子里写卡）。
+3. **`9c0bd5a` 页面同步 + 内容哈希签名**
+   `ui_value_set_page()` + `nav_lut_ui_sync()`：LUT 页第 0/1 行跟随
+   `nav_lut_sel()`/`nav_lut_strength()`；签名 serial = `FNV-1a(有效表 2187 B) + 计数`。
+4. **`b01fd19` apply 站点收养**
+   上一轮未释放留下的本构建 B.W 被收养（`apst=0`），不再 `-1` 拒绝。
+5. **`6ef711e` 签名强制换新 + EDIT 长按连发**
+   签名按固件规则与两个 unit shadow 比较，相同就递增 serial 重算；EDIT 按住 UP/DOWN
+   400 ms 后每 100 ms 重复值切换，NAV 只移动一次。
+
+**产物 / 上机**：`GX9LDR` **235,720 B / `8ddeecb3…`** + `NOVALANG ff9575e7…` + GR-HI +
+`NOVAUI.LUT`；已上机验证 LUT 强度/持久化/页面同步/apply 收养/唤回；签名强制与长按已上机，
+**用户报告疑似串键，未定位**；白屏未解。离线全量 458/348/38/405/… 全过。

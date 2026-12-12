@@ -22,17 +22,18 @@
 
 ---
 
-## 2. 当前状态（2026-12-12 11:20）
+## 2. 当前状态（2026-12-12 15:55）
 
-> **最新：已回滚到 `c810662e`（能唤起）。`f6efe704` 因 navv22 统一释放拆掉常驻 keyhook
-> 导致 AF/AE 唤不起，已确认并回滚（§64）。白屏问题已收敛边界——与本轮所有改动无关（§65）。**
+> **最新：卡载荷 `8ddeecb3…`（235,720 B）。LUT 强度/持久化/页面同步/唤回/adopt 已上机通过；
+> “重启后必须点一次 LUT”的 shadow 跳过已修（签名强制换新），EDIT 长按连发也已上机。
+> **用户报告疑似串键，尚未定位**；白屏仍未解（§65）。**
 >
 > | 项 | 当前值 |
 > |---|---|
 > | flash program | 不变：`GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030 = 21f6e6ff`（卡钩子）+ `0x03E9F000` 152 B stub；`0x8407CF9A`、`0x84758000`、`0x83F79020` 均为官方 |
-> | 卡载荷 | **`c810662e…`**（233,668 B：pix_guard 修复 + 首页语言行一项；**已回滚，能唤起**）+ `NOVALANG 0dc32f42…`（60,520 B，`Chinese = 中文`）+ GR-HI |
-> | CFG | `SETTLE=3000`、`PERSIST=1 KEYFILTER=1 PIXGUARD=1 OSDOFF=1 SWALLOW=0 LUTAPPLY=2` |
-> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（`c810662e` 实测 `reopen=1`）** · **首页语言行只剩「中文」✅** · **LUT 强度：`f6efe704` 上机生效过，但该版唤不起，已回滚 🟡** · **菜单内重启白屏 ⚠️ 未解；已排除平面层/LUT/释放路径（§65）** |
+> | 卡载荷 | **`8ddeecb3…`**（235,720 B：LUT 强度 + `NOVAUI.LUT` 持久化 + 页面同步 + apply 站点收养 + 签名强制换新 + EDIT 长按连发）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI `b80f55fa…` |
+> | CFG | `SETTLE=3000`、`PERSIST=1 KEYFILTER=1 PIXGUARD=1 OSDOFF=1 SWALLOW=0 LUTAPPLY=2`；卡上 `NOVAUI.LUT` 当前 `LUTSTR=4`（100%） |
+> | 真机状态 | 菜单呼出/隐藏 ✅ · **AF/AE 重开 ✅（`reopen=3/0`、后续 `reopen=5`）** · **LUT 强度 ✅（0/25/50/75/100，25% 可区分）** · **持久化/页面同步 ✅（`lutstr=1` 重启读回）** · **apply 站点收养 ✅（`apst=0`）** · **疑似串键 ⚠️ 未定位** · **菜单内重启白屏 ⚠️ 未解** |
 >
 > **事故一句话**：读卡 hook 被前移到 `0x8407CF9A`（媒体循环第一轮、FS 未就绪）→ 插卡必崩。
 > 解法 = 三键 **↑** + 官方 `MC282.upd` 让卡在 program 启动前挂载（崩溃前提消失）+ 回放刷高版本包；
@@ -48,32 +49,36 @@
 | 模块 | 状态 | 摘要 |
 |---|---|---|
 | 相机 / 刷机 / 救回 | ✅ | **开发基线（2026-12-11 傍晚恢复）**：卡加载点固件 `0x0154`（`0x8407D030` + 152 B stub）；无事故 hook；插卡正常 |
-| 卡载荷菜单 | ✅ | 11 页 / 48 行 / 403 值（语言行一项 + LUT 页两行）；上一张 `c810662e` 上机呼出/隐藏正常；当前 `f6efe704` 待上机 |
+| 卡载荷菜单 | ✅ | 11 页 / 48 行 / 403 值（语言行一项 + LUT 页两行）；**`8ddeecb3…` 上机**：呼出/隐藏、Fn2 退出、AF/AE 重开均正常；**疑似串键待定位** |
 | LUT 页 + apply | ✅ | 菜单选 LUT，预览与 JPEG 均生效；Cb/Cr 修正表已验证 |
-| LUT 强度 | 🟡 | LUT 页第 2 行 0/25/50/75/100（默认 100%）；**`f6efe704` 曾上机生效**，但该版唤不起，**已回滚**；待随「修好唤起的版本」重新上机 |
+| LUT 强度 | ✅ | 0/25/50/75/100，`LUTAPPLY=2` 路径实测写 section（`apwrite>0`）；25% 不再等于 0；EDIT 长按 UP/DOWN 连发（400 ms 后 100 ms/步）；**疑似串键待定位** |
+| LUT 持久化 / 页面同步 | ✅ | `a:\NOVAUI.LUT` = `LUTSTR=0..4`；重启读回（`lutstr=1` 实测）；菜单第 0/1 行跟随真实 `nav_lut_sel()`/`nav_lut_strength()`，不再显示 Off/旧档位 |
+| apply 站点收养 | ✅ | 上一轮未释放留下的本构建 B.W 被收养（`apst=0`），不再 `-1` 拒绝；签名按 unit shadow 强制换新，重启后无需再点一次 LUT |
 | 菜单守卫 | ✅ | alpha 90%→50%；`pixres=0`、`composed=1`，菜单与 LUT 页真机 |
-| 载荷安全闸门 | ⚠️ | 2026-12-10 历史真机通过（`stage=2 fail=0 refuse=-`）；当前回滚后最新测试没有 `NOVAHOLD.LOG`/`GX9BOOT.RUN`，载荷未进入 FUSE，未决 |
+| 载荷安全闸门 | ✅ | 最近一轮日志 `stage=2 fail=0 refuse=-`、`verdict=HOOKED-THEN-RELEASED`；FUSE/SAFE/IDGATE 正常 |
 | LUT 静态收口 | ✅ | `LUTFLAGS=0x07` 路径 2026-12-10 上机通过（`lutflags=7`、`apwrite=295/apwflags=7`）；`0x05` A/B、`LUTPROBE`、多表 UI、`LUT3D_HOOK` 仍未上机；见 `out/lut-static-report-2026-12-10.md` |
 | SMP 跨核缓存 | ✅ | 五条代码补丁路径 IRQ 锁 + `ICIALLUIS/BPIALLIS`；跨核实测待补 |
-| 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出；**`c810662e` 实测 `reopen=1`**。⚠️ `f6efe704` 起被 navv22 统一释放破坏（§64），已回滚 |
+| 主动呼出 | ✅ | N12 常驻键钩子（`PERSIST=1`）：Fn2 退出后 AF/AE 半秒长按可呼出；**`8ddeecb3` 实测 `reopen=3/0`，后续 `reopen=5`**。`nav_release_all()` 仅在 `!PERSIST` 时释放 keyhook |
 | 菜单内重启 | ⚠️ | 白屏/花屏未解。**已排除**：平面地址、`rec_load` 快照、画面被覆盖、pix_guard、OSD 位、页模型、`SETTLE`、LUT 强度、navv22 释放（§65）。剩下的方向：合成/后处理层、EGL front、重启后"场"尺寸配置 |
 | 多表实时切换 | 🟡 | 单表 GR-HI 已验证；2 表包已备，未上机 |
 | 值写相机 | 🟡 | navv10 页 0：24 读 / 22 写，仅离线；从未上机 |
 | 触摸隔离 | 🟡 | 构造器 patch 已应用；点屏 AF 框待复验 |
 | 新卡加载点 `0x8407D030` | ✅ | 当前 hybrid 固件已刷入；canary 在挂载成功时写出 `GX9TRIG.TXT`；菜单载荷仍待复测 |
 
-**当前相机（2026-12-12 凌晨，最新事实）**：**开发基线**。
+**当前相机（2026-12-12 15:55，最新事实）**：**开发基线**。
 flash 仍是 `GX9_minimal_v154_signed`（`669ca9d4…`），service mode 只读 8 项全部符合：
 `0x8407D030 = 21 f6 e6 ff`（卡钩子）、`0x8407CF9A = 40 f1 55 fa`（官方）、`0x84758000` 全 `FF`、
 `0x83F79020 = 3c f2 cc fe`（官方）、`0x83F7905E = 02 f0 99 ff`（官方）、
 `0x83F60000 = 51 01 54 01`（program `0x0154`）、`0x03E9F000 = 7f b5 88 b0…`（152 B stub）、
 公钥块 `0x84622BAA = 5457292f…`（官方）。
-卡上 5 件套 = `out/card-lut-strength-2026-12-12/`（**`f6efe704…`** + `ff9575e7…` 中文 + GR-HI；
-CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1`）。
-**2026-12-12 凌晨**：离线全量 442/348/38/405/168/124 全过；**尚未真机测试**。
-上一张 `c810662e` 已上机：pix_guard 修复后 AF/AE 前四步正常、首页语言行只剩「中文」；
-**菜单内重启**第一次正常（`SETTLE=10s`），第二次白屏、OSD 正常、回放也白屏——未解，见
-[`PROGRESS.md`](PROGRESS.md) §55–§56。
+卡上 6 件套 = `out/card-lut-immediate-repeat-2026-12-12/`
+（`GX9LDR 8ddeecb3…` 235,720 B + `NOVALANG ff9575e7…` 62,256 B + `NOVALUTS b80f55fa…` GR-HI
++ `NOVAUI.LUT` 当前 `LUTSTR=4`；CFG `SETTLE=3000`、`SWALLOW=0 KEYFILTER=1 PIXGUARD=1
+PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
+**2026-12-12 15:5x**：离线全量 458/348/38/405/… 全过；上机已证 **LUT 强度 / 持久化 /
+页面同步 / apply 站点收养 / AF-AE 唤回**；**签名强制换新 + EDIT 长按连发**已上机，
+**用户报告疑似串键，未定位**；白屏仍按 §65 未解。
+旧 `c810662e` 基线备份仍在 `_card_backup_2026-12-12/`，可随时回滚。
 **注意（2026-12-12 更正）**：`0x8407D030` 位于**事件回调**（`0x8407CF78`）内，
 **不是启动早期路径**——「不插卡开机 → 进正常界面 → 热插卡」实测会再次进入该回调
 （[地址表 §3.2](docs/analysis/GX9-地址表-v0.md)），所以**插卡读完即出菜单，无需拍照**。
@@ -192,15 +197,17 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
 
 - **P/取景插卡**，等 3–10 秒接管显示；`←/→` 翻页、`↑/↓` 选行、`MENU/SET` 编辑/确认、
   `Fn2` 或 `AF/AE LOCK` 退出。
-- 当前 SD 卡包：`out/card-lut-strength-2026-12-12/`（**`f6efe704…`** 234,352 B + `ff9575e7…` 中文
-  + GR-HI；`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PERSIST=1 OSDOFF=1 LUTAPPLY=2`）。
-  LUT 页两行：`Live LUT`（选卡表）+ `LUT strength`（0/25/50/75/100，默认 100%）。
+- 当前 SD 卡包：**`8ddeecb3…`**（235,720 B：LUT 强度 + `NOVAUI.LUT` 持久化 + 页面同步 +
+  apply 站点收养 + 签名强制换新 + EDIT 长按连发）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
+  `b80f55fa…`；`NOVAUI.LUT` 当前 `LUTSTR=4`。卡包：
+  `out/card-lut-immediate-repeat-2026-12-12/`。**疑似串键未定位**，白屏未解。
   稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
   旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
-- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ `cdc35f5`
-  （= `patches/gx9-nova-menu/0013-our-line-2026-12-12.patch`，覆盖 pix_guard 修复、一项语言行、
-  统一释放回读、LUT 强度）。上游 `origin/main` 已到 `01af662`（navv22/23/24），
-  目录是 `navv2x/`，与本线 `navv4/` 完全分叉，只能特性级移植。
+- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`6ef711e`**
+  （工作树干净；`04f7059`–`6ef711e` 5 个本地提交尚未 push）。上游 `origin/main` 已到
+  **`e27be0e`**（navv33：直通 LUT + 3 槽 + Fn2 修复）。自 fork 点 `18e93af` 起，
+  **本线 46 个提交、上游 48 个提交，零共享**；`navv4/` 只在本分支演进，与上游 `navv2x/`
+  只能特性级互移。
 - 实验卡（AWAY 呼出、多表等）在 `out/card-*`，不要日常使用；AWAY 卡会清相机 OSD 信息。
 
 ---
