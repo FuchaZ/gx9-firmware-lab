@@ -1,6 +1,6 @@
 # NOVA 菜单触发变化排查（2026-12-11，修正版）
 
-> 本文对象：**我们自己的项目 `FuchaZ/gx9-firmware-lab`（当前仓库）**。
+> 本文对象：**我们自己的项目 `FuchaZ/gx9-nova-lab`（当前仓库）**。
 > `frxncyyy/nova`（上游 NOVA）与 `hoangphi01/novax9` 是外部参考；
 > `<兄弟工作树>` 是载荷源码工作树，不是项目本体。
 >

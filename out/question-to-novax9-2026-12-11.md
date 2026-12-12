@@ -1,13 +1,13 @@
 # 致 novax9 作者：几个关于 GX9 payload 残留与显示平面写入的问题
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**（独立 GX9 移植，卡上 payload，不写 flash）。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**（独立 GX9 移植，卡上 payload，不写 flash）。
 > 可直接发到 novax9 issue #4 或新开一个 issue。
 
 ---
 
 ## 0. 先说明我们是谁、做了什么
 
-我们是 `FuchaZ/gx9-firmware-lab`，一条与 novax9 / gx9-nova-menu 平行的 GX9 移植路线：
+我们是 `FuchaZ/gx9-nova-lab`，一条与 novax9 / gx9-nova-menu 平行的 GX9 移植路线：
 
 - 卡上 payload（`GX9LDR.BIN`，只改 RAM），不写 flash、不写 EEPROM；
 - 自己实现了 NOVA 菜单（11 页）、LUT 页 + apply、常驻键钩子、安全闸门、CJK 字体；

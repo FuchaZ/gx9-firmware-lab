@@ -271,4 +271,4 @@ If your entry reset includes a "re-enable the video plane" or "clear unit/plane 
 
 - We agree with staged open-sourcing. A contract-first document like `CAPTURE-LUT-SPEC.md` helps us more than source would — it is directly usable.
 - No changes to suggest for your page/doc layout yet; if you ever reorganise `contrib`, we are happy to turn the four items above into citable sections.
-- Every claim on our side has a hardware log or byte-level evidence; the repo is `FuchaZ/gx9-firmware-lab`, with an evidence level on each address.
+- Every claim on our side has a hardware log or byte-level evidence; the repo is `FuchaZ/gx9-nova-lab`, with an evidence level on each address.

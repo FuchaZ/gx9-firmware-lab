@@ -1,6 +1,6 @@
 # 给 novax9 的独立 issue 草稿（中文版）
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**。
 > 你看完确认后，我翻成英文发成一个新 issue。
 
 ---
@@ -15,7 +15,7 @@
 
 你好，
 
-我是 **FuchaZ/gx9-firmware-lab** 的维护者，一条独立的 GX9 卡上 payload 移植线（只改 RAM，不写 flash）。
+我是 **FuchaZ/gx9-nova-lab** 的维护者，一条独立的 GX9 卡上 payload 移植线（只改 RAM，不写 flash）。
 你们在 `DEVELOPER.md` 里致谢过我们的 issue #1，我们也在 #4 里看到了 Muyky 的回复。
 
 我们的方案和 NOVAX9 不一样：**冻结画面 + 菜单**，不是实时重绘。所以我们遇到的问题也不完全一样。

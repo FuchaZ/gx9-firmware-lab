@@ -1,6 +1,6 @@
 # Reply draft for novax9 issue #5 (AF half-press stretch/flicker)
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**。
 > 可直接发到 `hoangphi01/novax9` issue #5。英文版在下，中文说明在上。
 
 ---
@@ -24,7 +24,7 @@
 
 ## English reply (ready to post)
 
-Hi — I'm from **FuchaZ/gx9-firmware-lab**, the independent GX9 RAM-only port you credited in
+Hi — I'm from **FuchaZ/gx9-nova-lab**, the independent GX9 RAM-only port you credited in
 `DEVELOPER.md`. Our approach is different from NOVAX9's (we *freeze* the frame instead of
 re-grading every exchange), so I can't hand you a drop-in fix. But there are three things that
 may save you a hardware round-trip.

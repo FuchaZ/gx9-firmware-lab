@@ -76,7 +76,7 @@ if (g_apply_write) {
 
 ## 6. 相关提交
 
-**仓库关系**：本项目远端是 `FuchaZ/gx9-firmware-lab`（本文所在仓库）。
+**仓库关系**：本项目远端是 `FuchaZ/gx9-nova-lab`（本文所在仓库）。
 `gx9-nova-menu` 是**兄弟工作树**（本地 `<兄弟工作树>`，上游
 `angelevil-code/gx9-nova-menu`），**不是本项目的远端，也不从本项目推送**；
 本仓库只提交文档与分析，源码提交留在兄弟工作树。

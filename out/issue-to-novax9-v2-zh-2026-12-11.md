@@ -1,6 +1,6 @@
 # 给 novax9 的独立 issue（v2 · 按已知架构重写 · 中文稿）
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**。
 > v2 相对 v1 的变化：读完了 `DEVELOPER.md` 的 "How NOVAX9 loads"，删掉已经能自答的问题，
 > 只保留真正缺的；新增"软关机唤醒时 loader 是否重跑"和"小药丸浮窗的 overlay 路径"两问。
 > 你确认后我翻成英文，作为一个独立 issue 发出。
@@ -17,7 +17,7 @@
 
 你好，
 
-我是 **FuchaZ/gx9-firmware-lab** 的维护者——你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 卡上 payload 线。
+我是 **FuchaZ/gx9-nova-lab** 的维护者——你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 卡上 payload 线。
 
 昨天我还在按"纯 RAM patch"的思路查我们自己的显示问题；读完你们的 **"How NOVAX9 loads"** 之后，
 有几个问题一下子清楚了，也冒出了两个新的。这份 issue 分三块：**我们能帮你们确认的**、

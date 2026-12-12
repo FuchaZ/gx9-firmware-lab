@@ -1,6 +1,6 @@
 # 给 novax9 的独立 issue（合并版 · 中文草稿）
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**。
 > 你确认后我翻成英文，作为**一个独立 issue** 发出去（不拆成多条）。
 
 ---
@@ -15,7 +15,7 @@
 
 你好，
 
-我是 **FuchaZ/gx9-firmware-lab** 的维护者——就是你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 卡上 payload 线
+我是 **FuchaZ/gx9-nova-lab** 的维护者——就是你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 卡上 payload 线
 （只改 RAM，不写 flash、不写 EEPROM）。
 
 这份 issue 分三部分：**我们能帮你们确认的一件事（#5 的半按拉伸）**、**我们想请教的六件事**、

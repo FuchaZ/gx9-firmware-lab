@@ -1,6 +1,6 @@
 Hi,
 
-I'm the maintainer of **FuchaZ/gx9-firmware-lab**, an independent card-side payload for the GX9
+I'm the maintainer of **FuchaZ/gx9-nova-lab**, an independent card-side payload for the GX9
 (RAM-only, no flash writes).
 
 This issue has three parts: **one thing we can help you confirm (#5's half-press stretch)**,

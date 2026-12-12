@@ -111,7 +111,7 @@
 | 12:51 | `RESCUE-PLAN` 顶部标注方案 A 已执行；`PROGRESS` 追加 §20 | `[mtime]` |
 | 12:52–12:53 | 建立 `docs/{rescue,flash,analysis,status}` 分类 + 各 README；重写 `docs/INDEX.md` | `[mtime]` |
 | 12:54 | 提交文档整理（25 files） | `[git]` `116b0b6` |
-| 12:5x | 推送到 `FuchaZ/gx9-firmware-lab`（`2397c4f..116b0b6`） | `[git]` |
+| 12:5x | 推送到 `FuchaZ/gx9-nova-lab`（`2397c4f..116b0b6`） | `[git]` |
 | 16:45 | 卡根写入 `GX9_minimal_v154_signed.bin` 改名 `GX9__V15.bin`（`669ca9d4…`） | `[mtime]` |
 | 16:4x | service mode（`04DA:2370`）写项目公钥：`--inspect` = official → `--apply` 读回一致，63 字节变化 | `[seq]` |
 | 16:4x | 不关机拔线 → 插卡 → 回放 → 弹更新 → 按「是」→ 25% 重启提示 → 照做 | `[seq]` |

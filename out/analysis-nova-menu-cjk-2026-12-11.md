@@ -1,6 +1,6 @@
 # NOVA 卡载荷中文菜单显示异常：排查、根因与修复
 
-2026-12-11 · 目标仓库 `FuchaZ/gx9-firmware-lab`（本仓库）· 载荷源码基线
+2026-12-11 · 目标仓库 `FuchaZ/gx9-nova-lab`（本仓库）· 载荷源码基线
 `gx9-nova-menu` @ `f2b-lut-apply-hook` / `2a6a941`
 
 > 现象（用户描述）：NOVA 菜单中文出现"乱码 / 错字 / 方块"。

@@ -1,13 +1,13 @@
 # 给 novax9 issue #5 的回复草稿（中文版）
 
-> 起草于 2026-12-11。来自 **FuchaZ/gx9-firmware-lab**。
+> 起草于 2026-12-11。来自 **FuchaZ/gx9-nova-lab**。
 > 你看完确认后，我再翻成英文发到 `hoangphi01/novax9` issue #5。
 
 ---
 
 ## 正文
 
-你好，我是 **FuchaZ/gx9-firmware-lab** 的维护者——就是你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 移植线。
+你好，我是 **FuchaZ/gx9-nova-lab** 的维护者——就是你们在 `DEVELOPER.md` 里致谢的那条独立 GX9 移植线。
 
 先说我这边一个可能对你有用的实测结论：**我们的 LUT 管线下没有半按对焦拉伸/闪烁的 bug，而且我们一直是在自动对焦镜头下测的。**
 

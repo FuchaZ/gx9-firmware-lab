@@ -281,7 +281,7 @@ lwd1u=0x3776FB70         # kind=1 槽 0 unit 未变
 
 ### 1.13 社区 issue #1（2026-12-09）：可吸收内容
 
-`https://github.com/FuchaZ/gx9-firmware-lab/issues/1`（作者 Muyky）声称在 DC-GX9 v1.5
+`https://github.com/FuchaZ/gx9-nova-lab/issues/1`（作者 Muyky）声称在 DC-GX9 v1.5
 （`0x0151`）上已用 **`0x0403F31E` 单点 hook** 跑通 **Live View + JPEG 同步 9×9×9 硬件 3D LUT**
 与零闪烁 HUD。可吸收/需核对的点：
 
@@ -1491,7 +1491,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 
 **来源**：`hoangphi01/novax9` issue #4（"把 film LUT 接进 stills/JPEG 编码"）。
 评论者 **Muyky**（`Muyky/gx9-film-test`）给出了真机验证的方案，并**明确引用
-`FuchaZ/gx9-firmware-lab#1`** 作为独立佐证。
+`FuchaZ/gx9-nova-lab#1`** 作为独立佐证。
 
 **Muyky 的核心结论**
 
@@ -2815,7 +2815,7 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 停在 12-11/12-12。这次按用户给的血缘关系一次性定死口径。
 
 **新增**：`docs/PROJECT-MAP.md` —— 唯一口径：
-- **本体** = 本仓库 `FuchaZ/gx9-firmware-lab`（刷机/救回/卡包/工具/文档；唯一写通道）
+- **本体** = 本仓库 `FuchaZ/gx9-nova-lab`（刷机/救回/卡包/工具/文档；唯一写通道）
 - **兄弟** = `angelevil-code/gx9-nova-menu`（载荷源码 + 门禁 + 装机报告；我们无写权限，
   交付走 `patches/gx9-nova-menu/0001..0016`；它的 `main` 是 navv33→41 另一条线）
 - **同类型** = `hoangphi01/novax9`（只作参考，未安装）
@@ -2879,3 +2879,13 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 4.6 GB 全在 `out/`（packages 3.4 GB、卡备份 ~0.9 GB、mem 52 MB）与 gitignored 的
 `firmware/ 98 MB`、`.nova-src/ 18 MB`、`.reasonix/ 4.8 MB` —— 这些**不该进 git**，属于"归档策略"问题，
 不是仓库结构问题。
+
+## §24 2026-12-13 凌晨：仓库改名 `gx9-firmware-lab` → `gx9-nova-lab`
+
+- GitHub：`FuchaZ/gx9-firmware-lab` → **`FuchaZ/gx9-nova-lab`**（公开；GitHub 自动保留旧名的 redirect，
+  旧链接仍可用）。本地 `origin` 已同步成新 URL，`git fetch` 通过。
+- 本地工作目录：`未命名项目/` → **`gx9-nova-lab/`**（与远端同名，不再"未命名"）。
+- 文档：19 个文件里的旧仓库名/旧目录名全部替换（README 标题、PROJECT-MAP 的"本体"行、
+  POSTMORTEM 的推送记录、novax9 往来信、`out/font-w300/README.md` 的相对路径等）。
+  旧名残留 `grep` = 0。
+- 兄弟工作树 `gx9-nova-menu` 里指向旧名的链接**未改**（我们无写权限）；GitHub redirect 会兜住。

@@ -1,4 +1,4 @@
-# gx9-firmware-lab
+# gx9-nova-lab
 
 > **Panasonic Lumix DC-GX9（国行，固件 1.5）固件研究 · 刷机/救回链 · NOVA 卡载荷移植**
 >
