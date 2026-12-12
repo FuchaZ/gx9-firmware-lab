@@ -2924,3 +2924,28 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 **新增 §1.1「为什么载荷源码没有搬进本仓库」**：构建输入是参考树的 `navv3/ navv2/ novahold/
 novanav/ hookdraw/ repo/developer/src/ + protected-before.txt`，硬搬要连四类输入一起搬
 （5 MB 仓库会变成 ~40 MB 源码副本，还要重做许可标注），所以采用"参考克隆 + 补丁"。
+
+## §27 2026-12-13 凌晨：项目区（工作区根）整理
+
+整理前根目录 14 项、6.8 GB，混着"仓库 / 参考 / 备份 / 中间产物 / 未版本化通信"。整理后 6 项：
+
+```
+backups/  _refs/  _tmp/  gx9-nova-lab/  gx9-nova-menu/  README.md
+```
+
+1. **退休 `gx9-main/`（42 MB）**：它是 `gx9-nova-menu` 的 **linked worktree**（分支 `wip/2026-12-10-1.53-menu-blocker` @56b0221）。
+   先把 4 个未提交文档落账（`d57431f`：12-11 的 LUT 组合 / N12 boot3 报告 + 固件还原记录），
+   打 tag `archive/wip-153-menu-blocker-2026-12-11`，再 `git worktree remove`；
+   残留只有一个指向 `gx9-nova-menu/repo` 的符号链接（无内容），已删。**分支与提交都还在**。
+2. **协作信归位**：根目录 8 封 → `archive/collab/`。5 封与归档副本**逐字节相同**（哈希核对后删根副本），
+   3 封根上独有的（`collab-2026-12-08.md` / `collab-25-addresses.md` / `collab-requests.md`）移入。
+   `.gitignore` 新增 `archive/collab/*` + `!archive/collab/README.md` —— 正文仍**不入库**，
+   与既有"过程性通信不进公开仓库"的策略一致。
+3. **根目录三分**：`_tmp_*`（20 个日志/中间补丁，1.6 MB）→ `_tmp/2026-12/`；
+   `novax9/ _recon/ _audit_scratch/ _stage_navv28_lut/`（357 MB）→ `_refs/`；
+   `_card_backup_*` ×2 + `_git_backup_*`（1.4 GB）→ `_backups/`。
+4. **四份索引**（都在仓库外，本地说明）：工作区根的 `README.md`（布局/铁律/找东西）、
+   `_tmp/README.md`、`_refs/README.md`、`_backups/README.md`。
+
+**结果**：根目录一眼能看懂 —— 两个仓库 + 参考 + 备份 + 临时 + 一份总览；
+"仓库里 4.6 GB 只有 5.5 MB 是 tracked"这件事也写清楚了（其余是 `out/` 产物与 gitignored 输入）。

@@ -100,3 +100,7 @@ p2/b2_probe.py
 
 # 2026-12-10: 安全闸门/修正版载荷的裸产物（卡包 out/card-* 已忽略）
 out/GX9LDR_NAVV4.BIN
+
+# 协作文档：只保留索引（README），正文属于过程性通信，不入库（2026-12-13 归位）
+archive/collab/*
+!archive/collab/README.md
