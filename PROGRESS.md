@@ -2796,3 +2796,15 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 2. 卡上 CFG 超长守卫（`cfgtrunc`）。
 3. 串键复核（`KEYFILTER=1` 下拨后盘两个方向；`kfcleared` 不应随拨盘涨）。
 4. 菜单内重启白屏仍未解（今晚证明 READY-in-hook 会独立造成重启，已回退）。
+
+### 飞行 3：`a5a1f433` 上机 **通过**（2026-12-12 23:45 的日志）
+- `verdict=HOOKED-THEN-RELEASED`、`when=final`、`stage=2`、`fail=0`、`boot=4`、`left=0`、`reopen=2`。
+- LUT：`apst=0 · apsel=1 · apcalls=1008 · apbl=1006 · apbw=2 · apfix=2 · apwrite=1003 ·
+  apwmode=7 · apwflags=7 · apwsig == apsh0/1`；`lutn=1 lutld=0 luterr=0`。
+  冷启动就生效；dispatcher 路径写了 1003 次 section，回放/固定图那 2 次被正确跳过（`apfix=2`）。
+- 强度：`lutstr` 2→3（用户调到 75%），`NOVAUI.LUT` 已落盘 ⇒ repack 钩子在跑。
+- 页：`page=10 sel=1 pagesw=1`，`composed=1 panelw=864`。
+- **`rbad=1` 是误报**（`kswreq=0 kswinst=0 uihook=0`）⇒ 已改为"只审计这趟真装过的站点"；
+  并把兄弟 navv41 的 **CFG 超长**教训做成闸门（`cfgover` / `why=0x37`）。新产物 `119daf95`。
+- 有意行为：`osdst=255 osdoff=0` —— 唤回（PERSIST）后不再在按键任务里重装 OSDOFF，
+  所以唤回之后相机的水平仪/直方图会回来，直到下次插卡。
