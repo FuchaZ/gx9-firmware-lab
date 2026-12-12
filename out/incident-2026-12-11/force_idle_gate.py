@@ -16,8 +16,6 @@ import sys
 from pathlib import Path
 
 CANDIDATES = [
-    Path(r"D:/Python3.1/libusb-1.0.dll"),
-    Path(r"D:/Python3.1/Lib/site-packages/libusb_package/libusb-1.0.dll"),
 ]
 _orig = ctypes.util.find_library
 
@@ -31,7 +29,7 @@ def _find(name):
 
 
 ctypes.util.find_library = _find
-sys.path.insert(0, r"D:/1Agents/LUMIX/未命名项目/usb")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]) + "/usb")
 from gx80_policy_probe import LibUSB, read_word, write_word  # noqa: E402
 
 LIT = 0x847580D0          # &status 字面量

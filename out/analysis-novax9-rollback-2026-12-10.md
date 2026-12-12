@@ -105,7 +105,7 @@ auto hook/桩 + 卡钩子/stub**。
   - SD 卡金手指/写保护锁片；
   - 相机卡座触点。
 - 卡上照片已备份到
-  `D:\1Agents\LUMIX\_card_backup_2026-12-10`：
+  `<项目区>\_card_backup_2026-12-10`：
   72 个文件，955,285,122 B。
 
 ### 4.3 canary 版本
@@ -228,7 +228,7 @@ auto hook/桩 + 卡钩子/stub**。
 | `out/packages/GX9_minimal_v153.bin` | 基包 |
 | `out/card-safety-gates-2026-12-10/` | `1cda2a30…` 安全闸门卡 |
 | `gx9-nova-menu/out/canary-build/canary.bin` | 本次重建 canary |
-| `D:\1Agents\LUMIX\_card_backup_2026-12-10` | 卡上照片备份 |
+| `<项目区>\_card_backup_2026-12-10` | 卡上照片备份 |
 | `_recon/novax9-v0.1.0/` | novax9 发布物与静态分析 |
 | `out/analysis-novax9-2026-12-10.md` | novax9 原始调研（历史） |
 

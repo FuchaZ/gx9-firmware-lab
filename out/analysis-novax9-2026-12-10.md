@@ -2,7 +2,7 @@
 
 > 来源：<https://github.com/hoangphi01/novax9>（v0.1.0 pre-release，2026-12-09/10）。
 > 许可证：**MIT + Commons Clause**；源码未公开（只有站点与发布二进制）。
-> 静态分析物：`D:\1Agents\LUMIX\_recon\novax9-v0.1.0\`（只读，未执行其中任何脚本）。
+> 静态分析物：`<项目区>\_recon\novax9-v0.1.0\`（只读，未执行其中任何脚本）。
 > 对照基线：本仓库 `firmware/GX9__V15.bin`（官方 GX9 1.5，102,538,240 B）。
 >
 > **边界：本文所有结论均为离线静态分析。novax9 未安装到本机、未上机；未运行
@@ -232,7 +232,7 @@ novax9 是对 GX9 官方 1.5 UPD 打 policy 补丁 + 自建 loader 的独立预�
 
 | 路径 | 内容 |
 |---|---|
-| `D:\1Agents\LUMIX\_recon\novax9-v0.1.0\` | 发布物与静态分析物（只读，未修改） |
+| `<项目区>\_recon\novax9-v0.1.0\` | 发布物与静态分析物（只读，未修改） |
 | `…\GX9LDR.BIN` | 206,688 B / `d72fbdb1…` |
 | `…\NOVALUTS.BIN` | 721,120 B / `bd14acf9…`（326 表 NLUT） |
 | `…\MC282.upd` | 102,538,240 B / `e74d9bc9…`（`MC282e.upd` 同 hash） |

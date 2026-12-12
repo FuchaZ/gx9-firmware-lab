@@ -108,7 +108,7 @@ gate patch 之所以能生效，是因为它服务的三键门在**开机早期*
 | `check_gate.py` | 检查 gate patch 的两个字面量是否仍在 RAM（判断是否被重启清掉） |
 | `force_idle_gate.py` | 把字面量 `0x847580D0` 改指向假 status（`0x04758000`，`[+0x14]=1`）。**实测：会被刷回** |
 | `write_status_flag.py` | 直接写原 `status[0x14]`（`0x847580A8`）= 1。**实测：写入成功但 D-cache 刷新后失效** |
-| `run_pubkey_win.py` / `run_policy_win.py` | Windows 下 `libusb-1.0.dll` 加载包装（`D:/Python3.1/libusb-1.0.dll`），分别驱动 `gx9_pubkey.py` / `gx80_policy_probe.py` |
+| `run_pubkey_win.py` / `run_policy_win.py` | Windows 下 `libusb-1.0.dll` 加载包装（`<Python>/libusb-1.0.dll`），分别驱动 `gx9_pubkey.py` / `gx80_policy_probe.py` |
 | `make_official.py` | 造「官方原样 + 版本号抬高 + 项目签名」包（program 与官方逐字节相同） |
 
 复现本次结论的最小验证：
@@ -123,7 +123,7 @@ py out/incident-2026-12-11/write_status_flag.py
 ```
 
 Windows 上如报 `Could not find module 'libusb-1.0.so.0'`，用 `run_*_win.py` 包装，
-或设 `GX80_LIBUSB=D:/Python3.1/libusb-1.0.dll`（`gx9_gate_patch.py` 支持该变量）。
+或设 `GX80_LIBUSB=<Python>/libusb-1.0.dll`（`gx9_gate_patch.py` 支持该变量）。
 
 ## 8. 教训
 

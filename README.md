@@ -184,20 +184,23 @@ python -I tools/test_novaluts_cbcr.py
 
 ### 5.1 构建卡载荷（迭代默认 `FAST=1`）
 
-载荷源码在兄弟工作树 `D:\1Agents\LUMIX\gx9-nova-menu`（`port/gx9/navv4/`）。
+载荷源码在**兄弟工作树**的 `port/gx9/navv4/`（仓库 `angelevil-code/gx9-nova-menu`，
+放在本机哪里都行 —— 下面用变量 `NOVA_SRC` 指它，**不写死盘符**）。
 **日常迭代默认用 `FAST=1`**，不要每次跑全量：
 
 ```powershell
+$env:NOVA_SRC="<兄弟工作树的绝对路径>"      # 例：X:\work\gx9-nova-menu
 $env:FAST=1
 $env:PY="py"
-$env:NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf"
-sh D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/navv4/build_navv4_local.sh
+$env:NOVA_CJK_FONT="$env:NOVA_SRC/port/gx9/cjk/fonts/NotoSansSC-VF.ttf"
+sh "$env:NOVA_SRC/port/gx9/navv4/build_navv4_local.sh"
 ```
 
 ```bash
 # Git Bash 等价写法
-FAST=1 PY=py NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
-  sh D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/navv4/build_navv4_local.sh
+NOVA_SRC=<兄弟工作树的绝对路径>
+FAST=1 PY=py NOVA_CJK_FONT="$NOVA_SRC/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
+  sh "$NOVA_SRC/port/gx9/navv4/build_navv4_local.sh"
 ```
 
 - `FAST=1` 跳过 `test_navv4_edit.py`、`test_navv4_pages.py`、`test_navv5_pages.py` 和 OSDOFF
@@ -229,10 +232,10 @@ LUT 卡再加 `NOVALUTS.BIN` + `NOVAUI.CFG`（`LUT_IDX`）。
   `rbad` 只审计装过的站点 + CFG 超长闸门）+ `NOVALANG ff9575e7…`（62,256 B）+ GR-HI
   `b80f55fa…`；CFG `LUTSEL=1`、`NOVAUI.LUT` = `LUTSTR` 2→3 可调。
   **上机已证**：冷启动 LUT 生效（`apst=0 apcalls=1008 apwrite=1003`）、强度实时重打包、AF/AE 唤回。
-  回滚基线 `8ddeecb3…`（235,720 B）留在 `F:\_pre_fix1212_20261212\`。白屏未解。
+  回滚基线 `8ddeecb3…`（235,720 B）留在 `<卡>\_pre_fix1212_20261212\`。白屏未解。
   稳定基线对照：`out/card-n12-lut-cjk-2026-12-11/`（`88bac8f7…` + w300 中文，兄弟 `@2a6a941`）；
   旧基线备份：`out/card-root-backup-2026-12-10/n12-pre/`（`1cda2a30…`）。
-- 源码基线：兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu` 分支 `f2b-lut-apply-hook` @ **`882e638`**
+- 源码基线：兄弟工作树 `<兄弟工作树>` 分支 `f2b-lut-apply-hook` @ **`882e638`**
   （工作树干净；48 个本地提交尚未 push，交付走 `patches/gx9-nova-menu/0001..0016`）。
   上游 `origin/main` 已到 **`521a8b5`（navv41：CFG 截断根因 + 3 槽 + Fn2）**。
   自 fork 点 `18e93af` 起 **本线 48 / 上游 58，零共享**；`navv4/` 只在本分支演进，

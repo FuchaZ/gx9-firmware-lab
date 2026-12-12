@@ -73,7 +73,7 @@ SD:  NOVAHOLD.CFG / NOVAUI.CFG / NOVALUTS.BIN ← 不变
 应用：
 
 ```bash
-cd D:/1Agents/LUMIX/gx9-nova-menu
+cd <兄弟工作树>
 git apply ../未命名项目/out/font-w300/0009-cjk-font-weight.patch
 git apply ../未命名项目/out/font-w300/0010-cjk-regression-test.patch
 ```
@@ -81,8 +81,8 @@ git apply ../未命名项目/out/font-w300/0010-cjk-regression-test.patch
 ### 3.3 可复现命令（不应用 patch 也能出这份包）
 
 ```bash
-cd D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk
-NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
+cd <兄弟工作树>/port/gx9/cjk
+NOVA_CJK_FONT="<兄弟工作树>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
 NOVA_CJK_WGHT=300 \
 python mklang.py ../navv4/out/NOVALANG.BIN
 ```

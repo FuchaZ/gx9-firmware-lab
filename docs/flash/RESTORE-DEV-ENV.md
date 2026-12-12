@@ -50,7 +50,7 @@
 验证：
 
 ```
-sha256sum F:/GX9__V15.bin
+sha256sum <卡>/GX9__V15.bin
 # 669ca9d4daba9ad2af76af7cb14a34a6a7f3aec6baf4050f5fe40e523bed493e
 ```
 

@@ -63,7 +63,7 @@
 
 ## 技术证据（想深挖时看）
 
-- 源码树：`D:\1Agents\LUMIX\gx9-nova-menu` 的 `port/gx9/navv4/`
+- 源码树：`<兄弟工作树>` 的 `port/gx9/navv4/`
   - `nav_lut.c` / `nav_lut_img.c` / `nav_lut.h`：flags、探针、多表重打包、serial
   - `lut3d_exp/`：兄弟 navv13 的调用点钩、packer、测试（默认关）
   - `README.md` 的“LUT 静态收口”一节

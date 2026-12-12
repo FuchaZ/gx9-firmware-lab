@@ -2,7 +2,7 @@
 
 > 本文对象：**我们自己的项目 `FuchaZ/gx9-firmware-lab`（当前仓库）**。
 > `frxncyyy/nova`（上游 NOVA）与 `hoangphi01/novax9` 是外部参考；
-> `D:\1Agents\LUMIX\gx9-nova-menu` 是载荷源码工作树，不是项目本体。
+> `<兄弟工作树>` 是载荷源码工作树，不是项目本体。
 >
 > 修正说明：本文早前版本把差异归因于“novax9 的 `0x8407D06A` 钩子点”。
 > 用户澄清后，结合本仓库 `GX9-刷机成功记录-2026-12-08.md` 与字节级反汇编，
@@ -304,9 +304,9 @@ program+0x1fd030      4 B   ← 卡钩子 21 f6 e6 ff
 | `out/hwlogs/20261210/N12-SUCCESS-20261211-BOOT3-88bac8f7.NOVAHOLD.LOG` | `boot=3`、`held_ms=12533`、`reopen=3` |
 | `out/hwlogs/20261210/N12-LUT-COMBO-BOOT7-IDGATE35.NOVAHOLD.LOG` | keyhook 残留 `why=0x35` |
 | `.nova-src/developer/src/fw.c` / `DEVELOPERS.md` | 上游 NOVA 的 entry→task→fw_ready 模型 |
-| `D:\1Agents\LUMIX\_recon\novax9-v0.1.0\dec\program.bin` | novax9 `0x8407D06A` 与 loader 反汇编 |
-| `D:\1Agents\LUMIX\gx9-nova-menu\port\gx9\navv4\navanav.c` | 我们的 `entry()` 同步 settle/install 实现 |
-| `D:\1Agents\LUMIX\gx9-nova-menu\port\gx9\sdk\gx9.h` | `acre_tsk`/`T_CTSK`/`TA_ACT`/`dly_tsk`/`sys_ticks` |
+| `<项目区>\_recon\novax9-v0.1.0\dec\program.bin` | novax9 `0x8407D06A` 与 loader 反汇编 |
+| `<兄弟工作树>\port\gx9\navv4\navanav.c` | 我们的 `entry()` 同步 settle/install 实现 |
+| `<兄弟工作树>\port\gx9\sdk\gx9.h` | `acre_tsk`/`T_CTSK`/`TA_ACT`/`dly_tsk`/`sys_ticks` |
 
 ---
 
@@ -318,11 +318,11 @@ program+0x1fd030      4 B   ← 卡钩子 21 f6 e6 ff
 
 | 文件 | 值 |
 |---|---|
-| `F:\GX9LDR.BIN` | 229,776 B / `1cda2a30…`（安全闸门版，不是 N12） |
-| `F:\NOVAHOLD.CFG` | 372 B / `49c70e89…`：**`SETTLE=8000`、`FUSE=1 SAFE=1 IDGATE=1`**、无 `PERSIST` |
-| `F:\NOVALANG.BIN` | 53,360 B / `72400a95…` |
-| `F:\NOVALUTS.BIN` | 2,220 B / `b80f55fa…`（GR-HI） |
-| `F:\NOVAUI.CFG` | 54 B / `66597508…`，`LUT_IDX=1` |
+| `<卡>/GX9LDR.BIN` | 229,776 B / `1cda2a30…`（安全闸门版，不是 N12） |
+| `<卡>/NOVAHOLD.CFG` | 372 B / `49c70e89…`：**`SETTLE=8000`、`FUSE=1 SAFE=1 IDGATE=1`**、无 `PERSIST` |
+| `<卡>/NOVALANG.BIN` | 53,360 B / `72400a95…` |
+| `<卡>/NOVALUTS.BIN` | 2,220 B / `b80f55fa…`（GR-HI） |
+| `<卡>/NOVAUI.CFG` | 54 B / `66597508…`，`LUT_IDX=1` |
 | 根目录安全/日志文件 | **无** `GX9SAFE.TXT`、**无** `GX9BOOT.RUN`、**无** `NOVAHOLD.LOG` |
 | `_baseline_1cda2a30_20261211/` | `CURRENT-FW.NOVAHOLD.LOG` 3,408 B、`CURRENT-FW.GX9BOOT.RUN` 64 B、`CANDIDATE_8FA2D101_0x0172.bin` 102,538,240 B（未刷） |
 
@@ -331,10 +331,10 @@ program+0x1fd030      4 B   ← 卡钩子 21 f6 e6 ff
 
 ### 9.2 写入的 trigger-only CFG
 
-备份：`F:\NOVAHOLD.CFG.bak-20261211`（`49c70e89…`），
+备份：`<卡>/NOVAHOLD.CFG.bak-20261211`（`49c70e89…`），
 并另存到 `out/card-root-backup-2026-12-10/NOVAHOLD.CFG.sd-20261211`。
 
-新 CFG：`F:\NOVAHOLD.CFG`，491 B / `3f08f810…`
+新 CFG：`<卡>/NOVAHOLD.CFG`，491 B / `3f08f810…`
 
 ```text
 SETTLE=3000
@@ -363,7 +363,7 @@ SWALLOW=3
 ## 10. 2026-12-11 01:37 实测：事件源是“拍照写卡”，不是卡插入/开机
 
 trigger-only CFG（`SETTLE=3000`、`FUSE=0 SAFE=0 IDGATE=0`、`LUTAPPLY=0`）上机后，
-卡根写出了 `F:\NOVAHOLD.LOG`（3,401 B，01:37）。关键字段：
+卡根写出了 `<卡>/NOVAHOLD.LOG`（3,401 B，01:37）。关键字段：
 
 ```text
 gxld=0x00038168  seal=0  when=final  verdict=HOOKED-THEN-RELEASED  why=0
@@ -516,7 +516,7 @@ auto-boot loader。auto loader 的骨架就是本项目 2026-12-06 设计过的
 
 ### 12.2.1 Step 2 dump 搜索（2026-12-11）
 
-- 搜索范围：`D:\1Agents\LUMIX`、`D:\1Agents`、`C:\Users\FuChaZ`（Downloads/Desktop/Documents，
+- 搜索范围：`<项目区>`、`<项目区>`、`<用户目录>`（Downloads/Desktop/Documents，
   深度 7），按 `GX9F*`/`GX9A*`/`GX9U*`/`*policy1*` 和 `EEPROM DATA INFORMATION` 文本搜索。
 - 结果只有三套：
   - 12-06 `out/eep_dump/GX9F/GX9A/GX9U.TXT` + `latest/` + `GX9U.reset.TXT`；

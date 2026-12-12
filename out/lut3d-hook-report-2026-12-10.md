@@ -4,10 +4,10 @@
 > “调用点钩 + 8 B 跳板 + relay”，并补齐 LUT packer/hook 的静态测试。
 >
 > **边界（已遵守）**：只读/静态；**不真机、不刷写、不出卡**；**未改主工作树**
-> `D:/1Agents/LUMIX/gx9-nova-menu`；**未改现有 `LUTAPPLY` 默认路径**；许可证保留出处。
+> `<兄弟工作树>`；**未改现有 `LUTAPPLY` 默认路径**；许可证保留出处。
 >
 > **产物**：
-> - worktree：`D:/1Agents/LUMIX/gx9-nova-menu-lut3d`，分支 `lut3d-static`（基于 `eeb7c03`）
+> - worktree：`<兄弟工作树>-lut3d`，分支 `lut3d-static`（基于 `eeb7c03`）
 > - 新目录：`port/gx9/navv4/lut3d_exp/`（8 个文件）
 > - 接线 diff：`out/lut3d-hook.patch`（87,296 B，8 个新增文件）
 > - 本报告
@@ -65,9 +65,9 @@ port/gx9/navv4/lut3d_exp/
 | Python | `py` 3.13.14（`/c/Windows/py`） |
 | unicorn | 2.1.4 |
 | clang / ld.lld / llvm-nm / llvm-objcopy | PATH 上的 llvm-mingw（`tools/env.sh` 同源） |
-| 固件站点来源 | `D:/1Agents/LUMIX/未命名项目/out/fw15/program.bin`（GX9 v1.5，base `0x03E80000`） |
-| NOVA 原版（pack 对比） | `D:/1Agents/LUMIX/gx9-nova-menu/repo/developer/src/lut3d.c`（只读） |
-| 本地 v8 BIN | `D:/1Agents/LUMIX/gx9-nova-menu/out/GX9LDR_NAVV4.BIN`（226,924 B，sha256 `faf23504…`） |
+| 固件站点来源 | `<repo>/out/fw15/program.bin`（GX9 v1.5，base `0x03E80000`） |
+| NOVA 原版（pack 对比） | `<兄弟工作树>/repo/developer/src/lut3d.c`（只读） |
+| 本地 v8 BIN | `<兄弟工作树>/out/GX9LDR_NAVV4.BIN`（226,924 B，sha256 `faf23504…`） |
 | 载荷链接基址 | `0x00A13000`（与 `nova_payload_gx9.ld` 一致） |
 
 测试全部用**真实模块代码**（`lut3d_lite.c` + `lut_hook.c`）编译成 `armv7a-none-eabi` 后在 unicorn 里执行，
@@ -237,7 +237,7 @@ py port/gx9/navv4/lut3d_exp/gen_lut_bin.py --out a:/NOVALUT.BIN
 
 ```sh
 # 在 worktree 根目录
-cd D:/1Agents/LUMIX/gx9-nova-menu-lut3d
+cd <兄弟工作树>-lut3d
 py port/gx9/navv4/lut3d_exp/test_lut3d_pack_local.py     # 39/39
 py port/gx9/navv4/lut3d_exp/test_lut3d_hook_local.py     # 95/95
 ```

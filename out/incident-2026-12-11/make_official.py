@@ -16,7 +16,7 @@ import sys
 import zlib
 from pathlib import Path
 
-ROOT = Path(r"D:/1Agents/LUMIX/未命名项目")
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import gx9_build as B
 

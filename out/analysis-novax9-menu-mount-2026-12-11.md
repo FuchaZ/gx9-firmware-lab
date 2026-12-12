@@ -1,6 +1,6 @@
 # novax9 菜单挂载逆向（v0.1.0 / v0.1.3-beta，2026-12-11）
 
-> 对象：`D:\1Agents\LUMIX\novax9`（v0.1.0 发布物）与 GitHub `hoangphi01/novax9`
+> 对象：`<项目区>\novax9`（v0.1.0 发布物）与 GitHub `hoangphi01/novax9`
 > v0.1.3-beta 的 `GX9LDR.BIN`。**只读二进制分析，未上机、未运行其 payload。**
 > 本文回答“novax9 的菜单挂载是怎么实现的、有哪些线索、能不能借”。
 
@@ -22,7 +22,7 @@ novax9 的菜单不是走我们 N12 的 **swap funnel `0x0480A442`**，而是：
 
 ## 1. 本地文件夹与上游版本
 
-`D:\1Agents\LUMIX\novax9` 只有 5 个发布文件，**没有源码、没有 `.git`、没有隐藏目录**：
+`<项目区>\novax9` 只有 5 个发布文件，**没有源码、没有 `.git`、没有隐藏目录**：
 
 | 文件 | 值 |
 |---|---|
@@ -158,9 +158,9 @@ Payload 头：
 
 | 路径 | 内容 |
 |---|---|
-| `D:\1Agents\LUMIX\novax9\GX9LDR.BIN` | v0.1.0 payload 206,688 B / `d72fbdb1…` |
-| `D:\1Agents\LUMIX\_recon\novax9-v0.1.0\dec\program.bin` | 1.6 program（loader `0x847E0000`） |
-| `D:\1Agents\LUMIX\未命名项目\out\fw15\program.bin` | 官方 1.5（对照 `0x041D82C8`/`0x041D8348` 原函数） |
+| `<项目区>\novax9\GX9LDR.BIN` | v0.1.0 payload 206,688 B / `d72fbdb1…` |
+| `<项目区>\_recon\novax9-v0.1.0\dec\program.bin` | 1.6 program（loader `0x847E0000`） |
+| `<repo>\out\fw15\program.bin` | 官方 1.5（对照 `0x041D82C8`/`0x041D8348` 原函数） |
 | GitHub `hoangphi01/novax9` releases | v0.1.1/0.1.2/0.1.3-beta card-only；release notes |
 | v0.1.3 `GX9LDR.BIN` | 206,812 B / `99d454a9…`（本地临时下载，只做 diff） |
 

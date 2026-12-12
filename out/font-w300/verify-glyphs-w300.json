@@ -88,6 +88,6 @@
   "滤",
   "镜"
  ],
- "font": "D:/1Agents/LUMIX/未命名项目/tmp/cjkbuild/port/gx9/cjk/fonts/NotoSansSC-VF.ttf",
+ "font": "<repo>/tmp/cjkbuild/port/gx9/cjk/fonts/NotoSansSC-VF.ttf",
  "cjk_wght": 300
 }

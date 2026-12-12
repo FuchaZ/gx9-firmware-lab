@@ -202,8 +202,8 @@ RLE round-trip 343/343 bytes identical
 
 ```bash
 # 生成 wght=300 的语言包（打完 0009 patch 之后）
-cd D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk
-NOVA_CJK_FONT="D:/1Agents/LUMIX/gx9-nova-menu/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
+cd <兄弟工作树>/port/gx9/cjk
+NOVA_CJK_FONT="<兄弟工作树>/port/gx9/cjk/fonts/NotoSansSC-VF.ttf" \
 NOVA_CJK_WGHT=300 \
 python mklang.py ../navv4/out/NOVALANG.BIN
 # 期望：block 61488 B, fits (4048 B spare), file 61540 B

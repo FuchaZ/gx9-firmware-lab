@@ -78,7 +78,7 @@ py gx80_policy_probe.py 0x83F1801A 1 --allow-any
 
 > **Windows 上 `libusb` 加载**：若报 `Could not find module 'libusb-1.0.so.0'`，
 > 用 `$TMPDIR/run_pubkey_win.py` / `run_policy_win.py` 包装（把
-> `ctypes.util.find_library("usb-1.0")` 指向 `D:/Python3.1/libusb-1.0.dll`）。
+> `ctypes.util.find_library("usb-1.0")` 指向 `<Python>/libusb-1.0.dll`）。
 
 ### 3.3 关键动作：不关机、直接拔线
 

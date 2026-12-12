@@ -11,12 +11,13 @@ import sys
 import zlib
 from pathlib import Path
 
-sys.path.insert(0, r"D:/1Agents/LUMIX/未命名项目/tools")
+HERE = Path(__file__).resolve().parent       # out/hookmsg-2026-12-11
+ROOT = HERE.parents[1]                        # 仓库根（可移植：不再写盘符）
+sys.path.insert(0, str(ROOT / "tools"))
 import gx9_patch as P
 import gx9_build as B
 
-ROOT = Path(r"D:/1Agents/LUMIX/未命名项目")
-BLOB_PATH = Path(r"D:/1Agents/LUMIX/未命名项目/out/hookmsg-2026-12-11/GX9HOOKMSG.BIN")
+BLOB_PATH = ROOT / "out" / "hookmsg-2026-12-11" / "GX9HOOKMSG.BIN"
 HOOK = 0x8407CF9A
 BLOB_BASE = 0x84758000
 VER_BYTE = 0x83F60002

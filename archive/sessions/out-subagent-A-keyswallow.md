@@ -442,7 +442,7 @@ git apply --check -v port/gx9/navv4/keyswallow-integration.patch
 
 ```bash
 # 0) 静态索引（工作区，一次性）
-cd /d/1Agents/LUMIX/未命名项目/out/keyswallow
+cd <repo>/out/keyswallow
 python iref.py                 # 精确 BL/字面量索引 -> iref.pkl（约 3 s）
 python q.py 0x000E8001 0x000E8410 0x062191A8 0x041B4EE4 0x041F8A8A
 
@@ -452,14 +452,14 @@ python ctx.py 0x03F79462 0x18 0x20     # touch_scan 调用点 + 0xE8410 发送
 python gx.py   0x041F8A8A 0x40         # 触摸事件构造器
 
 # 2) 编译新文件（payload 的 CF）
-cd /d/1Agents/LUMIX/gx9-nova-menu/port/gx9/navv4 && . ../../../tools/env.sh
+cd <兄弟工作树>/port/gx9/navv4 && . ../../../tools/env.sh
 clang $CF -fstack-usage -c keyswallow.c -o /d/tmp/ksw/keyswallow.o
 
 # 3) 沙箱整包构建 + 链接（不碰 out/）
-sh /d/1Agents/LUMIX/未命名项目/out/keyswallow/verify_build.sh
+sh <repo>/out/keyswallow/verify_build.sh
 
 # 4) 离线测试
-cd /d/1Agents/LUMIX/gx9-nova-menu && python -B port/gx9/navv4/test_keyswallow.py --verbose
+cd <兄弟工作树> && python -B port/gx9/navv4/test_keyswallow.py --verbose
 
 # 5) 接入 patch 自检
 git apply --check -v port/gx9/navv4/keyswallow-integration.patch

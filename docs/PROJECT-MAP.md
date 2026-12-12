@@ -64,10 +64,10 @@
 
 | 项 | 值 |
 |---|---|
-| 本线源码 | 兄弟工作树 `D:/1Agents/LUMIX/gx9-nova-menu`，分支 `f2b-lut-apply-hook` @ **`882e638`**（48 个提交尚未 push） |
+| 本线源码 | 兄弟工作树 `<兄弟工作树>`，分支 `f2b-lut-apply-hook` @ **`882e638`**（48 个提交尚未 push） |
 | 交付补丁 | `patches/gx9-nova-menu/0001..0016`（`0015` = 12-12 修复集，`0016` = rbad/cfgover） |
 | 当前卡载荷 | **`119daf95…`（236,912 B）** + `NOVALANG ff9575e7…` + GR-HI `b80f55fa…`；CFG `LUTSEL=1` |
-| 上一版（回滚） | `8ddeecb3…`（235,720 B，`F:\_pre_fix1212_20261212\`） |
+| 上一版（回滚） | `8ddeecb3…`（235,720 B，`<卡>\_pre_fix1212_20261212\`） |
 | 兄弟上游 | `origin/main` @ **`521a8b5`（navv41）**；我们 fork 后 **本线 48 / 上游 58** 个提交，零共享 |
 | 固件 | `GX9_minimal_v154_signed`（`0x0154`）：`0x8407D030` 卡钩子 + `0x03E9F000` 152 B stub |
 
@@ -82,3 +82,31 @@
 | 刷机 / 回滚 / 救砖 | [`flash/`](flash/README.md)、[`rescue/`](rescue/README.md) |
 | 我们的载荷改动交付了什么 | [`../patches/gx9-nova-menu/README.md`](../patches/gx9-nova-menu/README.md) |
 | 全仓库 Markdown 地图 | [`INDEX.md`](INDEX.md) |
+
+---
+
+## 6. 路径约定（仓库里不写死盘符/个人目录）
+
+本仓库**不出现任何本机盘符或个人目录**。面向使用者的路径统一用下面这组占位符：
+
+| 占位符 | 含义 | 落到你的机器 |
+|---|---|---|
+| `<repo>` | 本仓库根 | clone 到哪就是哪 |
+| `<兄弟工作树>` | `angelevil-code/gx9-nova-menu` 的本地克隆 | 建议与 `<repo>` 同级；构建脚本用环境变量 `NOVA_SRC` 指它 |
+| `<卡>` | 相机的 SD 卡 | Windows 常见 `F:`，Linux `/media/$USER/<label>` |
+| `<项目区>` | 放多个工作树的父目录（`_recon/`、`_card_backup_*` 在本仓库之外） | 任意 |
+| `<用户目录>` / `<Python>` | 本机用户目录 / Python 安装目录 | 只在描述历史环境时出现 |
+| `a:\NAME.EXT` | **固件自己的卡内路径**（协议的一部分，不是本机路径） | 原样保留，不要替换 |
+
+规则：
+
+1. 命令示例用变量（`$NOVA_SRC` 等），不写字面盘符；
+2. 脚本里需要外部目录时，从 `__file__` 推导或读环境变量，不写死绝对路径；
+3. 历史报告/日志里的绝对路径已换成上面的占位符，**语义不变**（当时就是那台机器、那张卡）；
+4. `a:\` 开头的串是固件侧卡路径，**不是**本机盘符，不要动。
+
+相关环境变量：
+
+- `NOVA_SRC` —— 兄弟工作树的位置（`build_navv4_local.sh` 的输入）；
+- `GX80_LIBUSB` —— 指定 `libusb-1.0.dll`（`usb/` 下 service mode 工具用；不设时按
+  `%LOCALAPPDATA%` 与系统搜索路径找）。

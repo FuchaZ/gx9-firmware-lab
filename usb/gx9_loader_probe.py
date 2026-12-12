@@ -31,7 +31,7 @@ from pathlib import Path
 
 _DLL_CANDIDATES = [
     os.environ.get("GX80_LIBUSB", ""),
-    r"C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll",
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll"),
 ]
 for _c in _DLL_CANDIDATES:
     if _c and Path(_c).is_file():

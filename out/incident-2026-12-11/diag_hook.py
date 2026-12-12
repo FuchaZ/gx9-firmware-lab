@@ -9,14 +9,21 @@
 """
 import ctypes
 import ctypes.util
+import os
 import sys
 from pathlib import Path
 
-CANDIDATES = [
-    Path(r"D:/Python3.1/libusb-1.0.dll"),
-    Path(r"D:/Python3.1/Lib/site-packages/libusb_package/libusb-1.0.dll"),
-]
 _orig = ctypes.util.find_library
+
+# 可移植：先看环境变量，再看系统能不能自己找到，最后接受裸文件名（交给系统搜索 PATH）。
+# 不再写死任何本机盘符 —— 换一台机器只要设 GX80_LIBUSB 即可。
+CANDIDATES = []
+if os.environ.get("GX80_LIBUSB"):
+    CANDIDATES.append(Path(os.environ["GX80_LIBUSB"]))
+_sys_dll = _orig("usb-1.0")
+if _sys_dll:
+    CANDIDATES.append(Path(_sys_dll))
+CANDIDATES.append(Path("libusb-1.0.dll"))
 
 
 def _find(name):
@@ -28,7 +35,7 @@ def _find(name):
 
 
 ctypes.util.find_library = _find
-sys.path.insert(0, r"D:/1Agents/LUMIX/未命名项目/usb")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]) + "/usb")
 from gx80_policy_probe import LibUSB, read_word  # noqa: E402
 
 usb = LibUSB()

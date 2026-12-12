@@ -1,8 +1,8 @@
 # NOVA 菜单推进路线（2026-12-10 三方核查）
 
 > **范围**：只看“推进 GX9 上的 NOVA 菜单”这件事。核对三处实现：
-> 上游 NOVA（GX80，`D:\1Agents\LUMIX\未命名项目\.nova-src`，commit `a9cc1b0`）、
-> 兄弟项目 `angelevil-code/gx9-nova-menu`（本地工作树 `D:\1Agents\LUMIX\gx9-nova-menu`，
+> 上游 NOVA（GX80，`<repo>\.nova-src`，commit `a9cc1b0`）、
+> 兄弟项目 `angelevil-code/gx9-nova-menu`（本地工作树 `<兄弟工作树>`，
 > 分支 `f2b-lut-apply-hook` @ `5442577`；`origin/main` = navv10 @ `f78a2ad`）、
 > 以及本仓库（证据/文档/卡包）。
 >
@@ -47,7 +47,7 @@
 
 | 项 | 值 | 证据 |
 |---|---|---|
-| 载荷 | **229,776 B / `1cda2a307f86042b05016edfbb05ef48e62e96a4fc1f4b11dd910f93f86a3d42`** | `out/GX9LDR_NAVV4.BIN`、卡包、兄弟 `out/`、SD 卡 `F:\GX9LDR.BIN` 四处同 hash |
+| 载荷 | **229,776 B / `1cda2a307f86042b05016edfbb05ef48e62e96a4fc1f4b11dd910f93f86a3d42`** | `out/GX9LDR_NAVV4.BIN`、卡包、兄弟 `out/`、SD 卡 `<卡>/GX9LDR.BIN` 四处同 hash |
 | 语言包 | 53,360 B / `72400a95…` | 卡包与 SD 卡 |
 | LUT 表 | 2,220 B / `b80f55fa…`（单表 GR-HI） | 卡包与 SD 卡 |
 | `NOVAHOLD.CFG` | 372 B；`SWALLOW=3 LUTAPPLY=2 LUTKEEP=1 LUTSEL=1 LUTFLAGS=0x07 FUSE=1 SAFE=1 IDGATE=1 LUT3D_HOOK=0 AWAY=0` | SD 卡 |
@@ -70,7 +70,7 @@ apu0=295 apu1=0 awayreq=0 uihook=0
 
 ### 1.2 源码、分支与构建
 
-- **载荷源码不在本仓库**：真实工作树是 `D:\1Agents\LUMIX\gx9-nova-menu`（`port/gx9/navv4/`）。
+- **载荷源码不在本仓库**：真实工作树是 `<兄弟工作树>`（`port/gx9/navv4/`）。
   本仓库 `patches/gx9-nova-menu/` 只是早期补丁快照（只到 `0008`，基线 `18e93af`），
   **不包含** `f047e30`（SMP）、`eeb7c03`（AWAY v7/v8）、`5442577`（安全闸门/LUT 静态/UI 原型）。
 - 兄弟仓库当前分支 `f2b-lut-apply-hook` @ `5442577`；**工作树不干净**：`idgate.c/h` 有未提交的
@@ -79,7 +79,7 @@ apu0=295 apu1=0 awayreq=0 uihook=0
   **没有** LUT/守卫/安全闸门，也**从未上真机**。
 - 构建入口：只能 `build_navv4_local.sh`（`build_navv4.sh` 缺 fuse/idgate/payload_verify/lut3d 对象，
   链接会失败）。
-- `lut3d-static` worktree（`D:\1Agents\LUMIX\gx9-nova-menu-lut3d`）停在 `eeb7c03`，
+- `lut3d-static` worktree（`<兄弟工作树>-lut3d`）停在 `eeb7c03`，
   其 8 个 `lut3d_exp` intent-to-add 文件与 `5442577` 已提交内容逐 blob 相同；是重复工作树，可清理。
 
 ### 1.3 已验证 / 未验证（菜单相关）

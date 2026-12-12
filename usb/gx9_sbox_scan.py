@@ -2,10 +2,11 @@
 # -*- coding: utf-8 -*-
 """扫 AES S-box 定位加密实现。慢（每次 1 KiB），建议后台跑。"""
 import sys
+import os
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-DLL = r"C:\Users\FuChaZ\AppData\Local\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll"
+DLL = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Escrcpy\resources\extra\win\scrcpy\libusb-1.0.dll")
 import ctypes.util as _cu
 _o = _cu.find_library
 _cu.find_library = lambda n: DLL if n in ("usb-1.0", "libusb-1.0") else _o(n)

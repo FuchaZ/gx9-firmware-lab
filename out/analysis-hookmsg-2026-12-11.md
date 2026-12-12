@@ -151,7 +151,7 @@ program+0x8d807f     93 B   loader blob 后半（中间 1 B 与官方 0xFF 相�
 
 ### 5.0 2026-12-11 首次上机：未弹更新提示 —— 根因与修正
 
-**现象**：包已写入卡根（`F:\GX9__V15.bin` = `c4937402…`），插卡进回放，**没有弹更新确认**。
+**现象**：包已写入卡根（`<卡>/GX9__V15.bin` = `c4937402…`），插卡进回放，**没有弹更新确认**。
 
 **排查结论**（依据项目既有记录，不靠猜测）：
 
@@ -168,7 +168,7 @@ program+0x8d807f     93 B   loader blob 后半（中间 1 B 与官方 0xFF 相�
 **已做的修正**：把卡根所有非固件文件移到子目录：
 
 ```
-F:\_nova_off_20261211\
+<卡>\_nova_off_20261211\
     GX9LDR.BIN  GX9A.TXT  GX9F.TXT  GX9U.TXT
     NOVAHOLD.CFG  NOVAHOLD.LOG  NOVALANG.BIN  NOVALUTS.BIN  NOVAUI.CFG
 ```
@@ -227,7 +227,7 @@ F:\_nova_off_20261211\
 6. 屏幕提示固件更新/发现新版本 → **确认**；
 7. 全程不要断电、不要拔卡，等更新完成后自动重启；
 8. 拔电池 **≥10 秒**；
-9. 把 `F:\_nova_off_20261211\` 里的 5 件套移回卡根（否则新 hook 读不到 `a:\GX9LDR.BIN`）；
+9. 把 `<卡>\_nova_off_20261211\` 里的 5 件套移回卡根（否则新 hook 读不到 `a:\GX9LDR.BIN`）；
 10. 插卡冷启动 → 测 A/B。
 
 ### 5.2 测
@@ -279,7 +279,7 @@ F:\_nova_off_20261211\
 | `out/packages/GX9_restore_v174_signed.bin` | 回滚包（`07285b73…`，`0x0174`，项目签名），未刷 |
 | `firmware/GX9__V15.bin` | 官方原包（`c08354c9…`） |
 | `out/packages/GX9_restore_v174.bin` | 高版本回滚包（版本 `0x0174`） |
-| `F:\GX9__V15.bin` | 卡上已改为**官方原包** `c08354c9…`（原 `c4937402…` 的 v173 包已弃用） |
+| `<卡>/GX9__V15.bin` | 卡上已改为**官方原包** `c08354c9…`（原 `c4937402…` 的 v173 包已弃用） |
 | `out/hookmsg-2026-12-11/GX9HOOKMSG.BIN` | 220 B loader blob |
 | `out/hookmsg-2026-12-11/gx9_loader_blob_v2.py` | 修复版生成器 |
 | `out/hookmsg-2026-12-11/make_hookmsg_pkg.py` | 造主包脚本（`--version` 可调） |
