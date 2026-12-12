@@ -174,4 +174,4 @@ persist=0  keyhook=255  kh_n=0  reopen=0
 ---
 
 > 2026-12-11 02:44 已写入 `F:`；旧卡根（旧 payload/CFG/lang/log）备份在
-> `<卡>\_pre_task_model_20261211\`。本文只记录 card-only 实验；未刷固件/EEPROM。
+> `<卡>/_pre_task_model_20261211/`。本文只记录 card-only 实验；未刷固件/EEPROM。

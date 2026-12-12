@@ -1115,7 +1115,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 风险：card-only，不刷固件，最坏黑屏/卡死，拔卡/拔电池恢复；与 v6 / auto loader 的固件风险不同。
 - 上机顺序：A 开机取景插卡；B 插卡冷启动；C 拍照写卡。A/B 出菜单 → task 解决 entry 时序；
   只有 C → 事件源仍未解决，再决定是否做 auto-boot loader。**2026-12-11 02:44 已写入 F:；
-  旧卡根备份在 `<卡>\_pre_task_model_20261211\`；未刷固件/EEPROM。**
+  旧卡根备份在 `<卡>/_pre_task_model_20261211/`；未刷固件/EEPROM。**
 - **2026-12-11 02:45 上机结果**：行为仍一致，只有第二次开机第一次拍照写卡才触发；
   日志 `gxld=0x38C04`（新 payload）、`composed=1`、`waited=0`、`held_ms=5366`、`stub=48`。
   task 模型没有改变事件源；entry 时序不是瓶颈。下一步转固件 auto-boot loader 或继续定位
@@ -1314,7 +1314,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
 - 卡包 `out/card-transplant-2026-12-11/`：`GX9LDR d80601d5…`（233,504 B）+ `adbf9eac…` 中文
   + GR-HI + CFG `2c6c1866…`（`SWALLOW=0 KEYFILTER=1 PIXGUARD=1 PIXRETRY=300 PERSIST=1 OSDOFF=1`）。
 - 已写入 `<卡>`：5 件套哈希逐项校验通过。
-- 旧文件备份：`<卡>\_pre_transplant_20261211\`（`5c0492ab…` + 旧 CFG + 18:36 日志 + `GX9BOOT.RUN`）。
+- 旧文件备份：`<卡>/_pre_transplant_20261211/`（`5c0492ab…` + 旧 CFG + 18:36 日志 + `GX9BOOT.RUN`）。
 - FUSE 计数：`boot=13 fail=0 stage=2`，不会拒绝。
 - 判据：`out/card-transplant-2026-12-11/README.md`（A 首次插入 / B 按码过滤 / C 电源快门 /
   D 花屏 / E 免拔电池 / F 周期日志）。
@@ -1351,7 +1351,7 @@ navv5 167/0；OSDOFF）；`NOVALANG.BIN` 重建后 hash 不变（`72400a95…`�
   `0x0032`（`writes=[]`，只调 `0x0413E53A`）。
 
 **产物**：`233524 B / 8fb217aa…`，已写 SD（`GX9LDR.BIN`）。run1 日志备份在
-`out/card-transplant-2026-12-11/NOVAHOLD.LOG.run1-kf51` 与 `<卡>\_pre_transplant_20261211\`。
+`out/card-transplant-2026-12-11/NOVAHOLD.LOG.run1-kf51` 与 `<卡>/_pre_transplant_20261211/`。
 **未刷固件、未写 EEPROM。**
 
 ---
@@ -1894,7 +1894,7 @@ stub `PAYLOAD_MAX = 1 MiB`，247,500 B 远低于上限。
 
 - `<卡>` 已回滚到 `2f4ed003` 开发卡（7 文件，逐项核对：`GX9LDR 2f4ed003…`、CFG `60a24278…`、
   `NOVALANG adbf9eac…`、`NOVALUTS b80f55fa…`、`NOVAUI 66597508…`、`NOVAHOLD.LOG`、`GX9BOOT.RUN`）。
-  备份目录 `<卡>\_pre_navv21_20261211\` 保留。
+  备份目录 `<卡>/_pre_navv21_20261211/` 保留。
 - **上游 navv21 的触发行为与本线相同**（用户真机观察）：菜单不是插卡即出，而是要第二次开机后
   **第一次拍摄/写卡**时才出现。原因是触发点由**固件** `0x8407D030` + 媒体 type 0/2 决定，
   与卡上跑哪份载荷无关；上游 navv21 与我们共用同一个 152 B stub。
@@ -2008,7 +2008,7 @@ plane `sel/addr` 后再决定是否只在回放/就绪后接管。
 **全量构建 PASS**：442/348/38/401/167/124 checks、0 failed；
 产物 sealed **233,668 B / `c810662e…`**。卡包 `out/card-lang-zh-only-2026-12-12/`。
 
-**已写 `<卡>`**（备份 `<卡>\_pre_lang_20261212\` = 上一张 `efe11a41` pix_guard 修复卡）。
+**已写 `<卡>`**（备份 `<卡>/_pre_lang_20261212/` = 上一张 `efe11a41` pix_guard 修复卡）。
 
 ### 54.1 2026-12-12 00:46：语言行的「??」修复
 
@@ -2093,7 +2093,7 @@ page=10 pages=11 reopen=3 held_ms=2990
 - 与 §39（绿屏）/§53（白屏）同源：软关机重启后的取景显示路径，不是菜单逻辑。
 
 **零代码对照（已写 SD）**：`out/card-restart-settle10-2026-12-12/` 把 `SETTLE` 3000 → 10000，
-只改 `NOVAHOLD.CFG`（`7aeeff85…`），载荷/语言包不变；旧 CFG 备份 `<卡>\_pre_settle10_20261212\`。
+只改 `NOVAHOLD.CFG`（`7aeeff85…`），载荷/语言包不变；旧 CFG 备份 `<卡>/_pre_settle10_20261212/`。
 
 **下一步**：若 SETTLE=10000 仍花屏 → 做 first-flight warm-up（先放行 N 帧真实 swap 再冻结）
 或按 §48 B 用 `0x05EC0B4C` 判 live view；若好了 → 只是初始化时机，需换更可靠的等待条件。
@@ -2125,7 +2125,7 @@ front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
   说明还有 RAM 残留/显示状态累积（或 plane 表与 EGL front 不同步）。
 
 **已恢复日常 CFG**：`SETTLE=3000`（`60a24278…`）。10000 版备份在
-`<卡>\_pre_settle10_20261212\NOVAHOLD.CFG.settle10000`。
+`<卡>/_pre_settle10_20261212\NOVAHOLD.CFG.settle10000`。
 
 **下一步**（按优先级）：
 
@@ -2156,7 +2156,7 @@ front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
 **全量构建 PASS**：442/348/38/401/167/124 checks、0 failed；产物 **233,896 B / `abb33a24…`**。
 
 **卡包**：`out/card-release-readback-2026-12-12/`（+ 语言包 `0dc32f42…`，`Chinese = 中文`）。
-**已写 `<卡>`**（备份 `<卡>\_pre_release_20261212\` = 上一张 `c810662e` 卡）。
+**已写 `<卡>`**（备份 `<卡>/_pre_release_20261212/` = 上一张 `c810662e` 卡）。
 
 **待真机判据**：退出后 `rbad=0`、`osd0` bit0=1、`verdict=HOOKED-THEN-RELEASED`；
 菜单内重启是否改善（若 `rbad` 非 0，日志直接指出哪个站点没还原）。
@@ -2194,7 +2194,7 @@ front=0x09A2C800 pshown=0x09A2C800 PL0 addr=0x19DB0800
 页模型变为 LUT 页 2 行、48 rows / 403 values。
 
 **卡包**：`out/card-lut-strength-2026-12-12/`。**已写 `<卡>`**
-（备份 `<卡>\_pre_lutstr_20261212\` = 上一张 `abb33a24` 卡）。
+（备份 `<卡>/_pre_lutstr_20261212/` = 上一张 `abb33a24` 卡）。
 
 **已知边界**：强度目前只在 RAM，重启回 100%；`LUTSTR=` 持久化（`lut_cfg.c`）还没接。
 强度只影响卡表路径，`Live LUT=Off` 时无效。
@@ -2475,7 +2475,7 @@ what the row shows until a camera-state writer is wired**"。该页 8 行里有 
 - ⚠️ `check_navv4.py` 报 1 项 `size word == file size` FAIL ——**是过时断言**：
   封尾（`GX9S` 40 B）引入后，header 只计镜像不计封尾。旧卡（已验证的 `f6efe704`）
   同样是 `234,312` vs `234,352`（差 40），口径完全一致。**不影响上机。**
-- SD 卡：`<卡>/GX9LDR.BIN` 已替换；备份在 `<卡>\_pre_probe1_20261212\`（旧 `f6efe704`）。
+- SD 卡：`<卡>/GX9LDR.BIN` 已替换；备份在 `<卡>/_pre_probe1_20261212/`（旧 `f6efe704`）。
   CFG **未改动**（`SETTLE=3000 PROBE=1 INTACT=1 PIXGUARD=1`），保证只有一个变量。
 
 **上机步骤（按用户实测行为修正，2026-12-12 10:45）**
@@ -2587,10 +2587,10 @@ if (!cfg.persist && keyhook_armed()) keyhook_release();
 
 **本轮已做：恢复到 `c810662e`**
 
-- 恢复源：`<卡>\_pre_release_20261212\`（`reopen=1` 的实测备份）。
+- 恢复源：`<卡>/_pre_release_20261212/`（`reopen=1` 的实测备份）。
 - 恢复后核对：`GX9LDR c810662e…`(233,668 B)、`NOVAHOLD.CFG 60a24278…`、
   `NOVALANG 0dc32f42…`(60,520 B，含中文 `Chinese`)、`NOVALUTS b80f55fa…`、`NOVAUI 66597508…`。
-- 实验状态已另存 `<卡>\_pre_restore_20261212\`（PROBE-2 卡 + 其日志）。
+- 实验状态已另存 `<卡>/_pre_restore_20261212/`（PROBE-2 卡 + 其日志）。
 
 **未刷固件、未写 EEPROM。**
 
@@ -2841,7 +2841,7 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 
 ## §22 2026-12-13 凌晨：去掉仓库里写死的盘符与本机绝对路径
 
-**动机**：README/文档/脚本里到处是 `D:/1Agents/...`、`F:\...`、`C:\Users\...`、`D:/Python3.1/...`。
+**动机**：README/文档/脚本里到处是写死的绝对路径（项目区 / 卡 / 用户目录 / Python 安装目录）。
 别人 clone 下来照着跑必然失败，也泄露本机布局。
 
 **做法**（分三类，不是一键替换）：
@@ -2860,7 +2860,7 @@ navv40 `apbl=0` vs navv41 `apbl>0`。我们的 `cfgbuf[1024]`（可用 1023）�
 **没有动的**：固件侧 `a:\GX9LDR.BIN` / `a:\NOVALUTS.BIN` 这类**卡内路径**（协议的一部分，
 不是本机盘符）；README 里的 `X:\work\gx9-nova-menu` 是示例占位，明确标了"例"。
 
-**复查**：`D:/`、`D:\`、`F:/`、`F:\`、`/d/1Agents`、`1Agents`、`C:\Users`、`Python3.1`
+**复查**：所有盘符开头的绝对路径、Git-Bash 的 `/d/...` 形式、用户目录与 Python 安装目录前缀
 在所有 tracked 的 md/py/sh/ps1/json 里 **0 命中**；脚本内无占位符残留。
 
 **遗留**：`out/keyswallow/write_h.py` 是 `.gitignore` 里的本地草稿（且在我动它之前就编译不过），

@@ -168,7 +168,7 @@ program+0x8d807f     93 B   loader blob 后半（中间 1 B 与官方 0xFF 相�
 **已做的修正**：把卡根所有非固件文件移到子目录：
 
 ```
-<卡>\_nova_off_20261211\
+<卡>/_nova_off_20261211\
     GX9LDR.BIN  GX9A.TXT  GX9F.TXT  GX9U.TXT
     NOVAHOLD.CFG  NOVAHOLD.LOG  NOVALANG.BIN  NOVALUTS.BIN  NOVAUI.CFG
 ```
@@ -227,7 +227,7 @@ program+0x8d807f     93 B   loader blob 后半（中间 1 B 与官方 0xFF 相�
 6. 屏幕提示固件更新/发现新版本 → **确认**；
 7. 全程不要断电、不要拔卡，等更新完成后自动重启；
 8. 拔电池 **≥10 秒**；
-9. 把 `<卡>\_nova_off_20261211\` 里的 5 件套移回卡根（否则新 hook 读不到 `a:\GX9LDR.BIN`）；
+9. 把 `<卡>/_nova_off_20261211/` 里的 5 件套移回卡根（否则新 hook 读不到 `a:\GX9LDR.BIN`）；
 10. 插卡冷启动 → 测 A/B。
 
 ### 5.2 测
